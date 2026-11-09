@@ -170,16 +170,48 @@ def extract_raw_job_title(
     return raw_or_none(json_ld_data.get("title"))
 
 
+def _jsonld_experience(json_ld_data: Dict[str, Any]) -> Optional[str]:
+    """ITviec JSON-LD `experienceRequirements` (verified on live pages 09/11/2026).
+
+    The page body shows no experience badge; the only machine-readable value is
+    the JSON-LD field, which takes one of two shapes:
+      {"@type": "OccupationalExperienceRequirements", "monthsOfExperience": 37}
+      "No requirements"
+    The month count is emitted as "<n> months" (the source number, unchanged);
+    a string is emitted verbatim unless it is a work-mode/metadata string.
+    """
+    exp = json_ld_data.get("experienceRequirements")
+    if isinstance(exp, list):
+        exp = exp[0] if exp else None
+    if isinstance(exp, dict):
+        months = exp.get("monthsOfExperience")
+        if isinstance(months, (int, float)) and not isinstance(months, bool):
+            return f"{int(months) if float(months).is_integer() else months} months"
+        if isinstance(months, str) and months.strip():
+            return f"{months.strip()} months"
+        return None
+    if isinstance(exp, str):
+        check = clean_text(exp)
+        if check and not is_working_model_or_metadata(check):
+            return raw_or_none(exp)
+    return None
+
+
 def extract_raw_experience(
     soup: BeautifulSoup,
     json_ld_data: Dict[str, Any]
 ) -> Optional[str]:
     """
-    Extract genuine experience requirement string (e.g. '3+ years of experience', 'Senior').
-    Under NO circumstances stores working models ('At office', 'Hybrid', 'Remote')
-    or location/posting date strings.
-    Assigns None (null in JSON) if no explicit experience metadata string is found.
+    Extract the experience requirement.
+    1. JSON-LD `experienceRequirements` (the only place ITviec exposes it).
+    2. Fallback: candidate HTML tags matching an experience pattern.
+    Never stores working models ('At office', 'Hybrid', 'Remote') or
+    location/posting date strings. Returns None if nothing is found.
     """
+    from_jsonld = _jsonld_experience(json_ld_data)
+    if from_jsonld:
+        return from_jsonld
+
     candidate_selectors = [
         ".job-experience",
         "[data-testid='experience']",
@@ -189,28 +221,14 @@ def extract_raw_experience(
         ".preview-header-item",
         ".itag",
     ]
-
-    # 1. Check candidate HTML tags
     for selector in candidate_selectors:
         for elem in soup.select(selector):
             raw_text = element_raw_text(elem)
             check_text = clean_text(raw_text)
-            if not check_text:
+            if not check_text or is_working_model_or_metadata(check_text):
                 continue
-            # Strictly reject working models, locations, and timestamps
-            if is_working_model_or_metadata(check_text):
-                continue
-            # Accept if matches actual experience pattern; store the source text unchanged
             if is_valid_experience_string(check_text):
                 return raw_text
-
-    # 2. Check JSON-LD experienceRequirements if it's a string
-    json_exp = json_ld_data.get("experienceRequirements")
-    if isinstance(json_exp, str):
-        check_exp = clean_text(json_exp)
-        if check_exp and is_valid_experience_string(check_exp):
-            return raw_or_none(json_exp)
-
     return None
 
 
@@ -222,22 +240,36 @@ def extract_company(soup: BeautifulSoup, json_ld_data: Dict[str, Any]) -> Option
     return element_raw_text(soup.select_one(".employer-name, .job-details__sub-title, .job-header-info a"))
 
 
+_LOCATION_PLACEHOLDERS = {"", "not available", "n/a", "none", "unknown"}
+
+
+def _address_parts(addr: Any) -> list:
+    """locality (district) and region (city) of one JSON-LD PostalAddress, skipping placeholders."""
+    if not isinstance(addr, dict):
+        return []
+    parts = []
+    for key in ("addressLocality", "addressRegion"):
+        val = addr.get(key)
+        if isinstance(val, str) and val.strip().lower() not in _LOCATION_PLACEHOLDERS and val not in parts:
+            parts.append(val)
+    return parts
+
+
 def extract_location(soup: BeautifulSoup, json_ld_data: Dict[str, Any]) -> Optional[str]:
-    """Extract raw location."""
+    """Extract raw location from JSON-LD jobLocation.
+
+    ITviec writes addressLocality = "Not Available" for many postings while
+    addressRegion (the city) is always filled (verified on live pages 09/11/2026),
+    so each place contributes "locality, region" with placeholders dropped,
+    e.g. "Quận 7, Hồ Chí Minh" or "Hồ Chí Minh". Several places are joined with ", ".
+    """
     job_loc = json_ld_data.get("jobLocation")
+    places = job_loc if isinstance(job_loc, list) else [job_loc]
     loc_list = []
-    if isinstance(job_loc, list):
-        for loc in job_loc:
-            if isinstance(loc, dict):
-                addr = loc.get("address", {})
-                if isinstance(addr, dict) and addr.get("addressLocality"):
-                    loc_list.append(str(addr.get("addressLocality")))
-    elif isinstance(job_loc, dict):
-        addr = job_loc.get("address", {})
-        if isinstance(addr, dict) and addr.get("addressLocality"):
-            loc_list.append(str(addr.get("addressLocality")))
+    for loc in places:
+        if isinstance(loc, dict):
+            loc_list.extend(_address_parts(loc.get("address")))
     if loc_list:
-        # Multiple JSON-LD localities are joined as listed by the source.
         return raw_or_none(", ".join(loc_list))
 
     return element_raw_text(

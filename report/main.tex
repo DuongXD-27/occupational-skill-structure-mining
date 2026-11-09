@@ -494,7 +494,7 @@ Số chức danh chuẩn hoá khác nhau & 347 cho 402 tin \\
 \end{tabular}
 \end{table}
 
-\textbf{Dữ liệu thiếu.} Chức danh, công ty, mô tả, yêu cầu và ngày đăng đủ 100\%. Địa điểm không lấy được ở 29\% tin, kinh nghiệm ở 100\%. Kiểm tra lại cho thấy cả hai chủ yếu là \textbf{giới hạn của crawler}, không phải ITviec không có thông tin: crawler chỉ đọc một trường địa điểm trong JSON-LD (130 tin ở đó ghi ``Not Available'') và tìm kinh nghiệm ở các vị trí đoán trước chưa từng khớp trang thật. Phải sửa crawler trước đợt 15/11.
+\textbf{Dữ liệu thiếu.} Chức danh, công ty, mô tả, yêu cầu và ngày đăng đủ 100\%. Địa điểm không lấy được ở 29\% tin, kinh nghiệm ở 100\%. Kiểm tra lại cho thấy cả hai chủ yếu là \textbf{giới hạn của crawler}, không phải ITviec không có thông tin: crawler chỉ đọc một trường địa điểm trong JSON-LD (130 tin ở đó ghi ``Not Available'') và tìm kinh nghiệm ở các vị trí đoán trước chưa từng khớp trang thật. \textbf{Đã sửa ở parser v0.4 (09/11/2026)}: kiểm tra trên 6 trang thật, JSON-LD luôn có \code{addressRegion} (thành phố) kể cả khi \code{addressLocality} ghi ``Not Available'', và có \code{experienceRequirements} dạng số tháng (\code{monthsOfExperience}) hoặc chuỗi ``No requirements''. Từ đợt 15/11, \code{raw\_location} có dạng ``Quận 7, Hồ Chí Minh'' hoặc ``Hồ Chí Minh'', \code{raw\_experience} có dạng ``37 months'' hoặc ``No requirements''. Hai đợt 30/09 và 03/11 vẫn giữ nguyên số liệu thiếu ở trên.
 
 \textbf{Ngôn ngữ.} 37\% tin viết tiếng Việt (ước lượng bằng tỉ lệ chữ có dấu tiếng Việt, ngưỡng 5\%). Taxonomy hiện chỉ có một tên gọi tiếng Việt, nên các tin này bị bỏ sót kỹ năng nhiều hơn (mục~\ref{sec:res-parser}).
 
@@ -721,7 +721,7 @@ QC8 & Tin thiếu \code{normalized\_job\_title} & 0 & Tin rơi khỏi RQ1, RQ3, 
 
 \textbf{Bảy vai trò} \dachot{} (07/11/2026): \code{DA} phân tích dữ liệu và BI; \code{DE} kỹ nghệ và quản trị dữ liệu; \code{DS} khoa học dữ liệu; \code{MLE} kỹ sư học máy, gồm MLOps; \code{AIE} kỹ sư ứng dụng AI/LLM; \code{BA} phân tích nghiệp vụ; \code{OTHER} không phải Data/AI. Câu hỏi quyết định khi gán: \textit{đầu ra chính của người này là gì?} Định nghĩa đầy đủ, cách phân xử các cặp dễ nhầm và ví dụ ở Phụ lục~\ref{app:role-guideline}. MLOps gộp vào MLE vì chỉ có 2 tin; BA làm SQL và dashboard xếp vào DA, BA nghiệp vụ là lớp riêng để ứng dụng cảnh báo được người dùng.
 
-\textbf{Mẫu gán nhãn} \dacoi{} (\code{scripts/sample\_role\_labeling.py}, \code{data/labels/role\_sample.csv}). 300 tin gồm \textbf{toàn bộ 65 tin bị bộ lọc loại} (không tính tin trùng), để đánh giá lại bộ lọc, cộng 235 tin hợp lệ chọn theo hàm băm \code{sha256("role-sample-v1:" + job\_id)}. Chia lô theo \code{sha256("role-batch-v1:" + job\_id)}: lô K gồm 60 tin, hai người gán độc lập để đo kappa; năm lô B1--B5, mỗi lô 48 tin, mỗi người một lô. Khối lượng khoảng 1--2 phút mỗi tin.
+\textbf{Mẫu gán nhãn} \dacoi{} (\code{scripts/sample\_role\_labeling.py}, \code{data/labels/role\_sample.csv}). 300 tin gồm \textbf{toàn bộ 65 tin bị bộ lọc loại} (không tính tin trùng), để đánh giá lại bộ lọc, cộng 235 tin hợp lệ chọn theo hàm băm \code{sha256("role-sample-v1:" + job\_id)}. Chia lô theo \code{sha256("role-batch-v1:" + job\_id)}: lô K gồm 60 tin, hai người gán độc lập để đo kappa; năm lô B1--B5, mỗi lô 48 tin. Dương gán cả 300 tin; Cường gán thêm lô K. Khối lượng khoảng 1--2 phút mỗi tin.
 
 \textbf{Công cụ} \dacoi{} \code{tools/role\_labeling/} dựng trang \code{index.html} chạy offline. Trang \textbf{ẩn chức danh và tên công ty} để người gán không bị tên dẫn dắt, có phím 1--7, vai trò phụ, ô ``phân vân'' và ghi chú; xuất tệp JSON chỉ chứa mã tin và nhãn. Vì nhúng văn bản tin, \code{index.html} không được commit (kho mã công khai). \code{scripts/merge\_role\_labels.py} gộp các tệp, tính kappa từng cặp người gán, liệt kê bất đồng vào \code{role\_conflicts.csv}; kết quả họp thống nhất ghi vào \code{role\_adjudicated.csv}.
 
@@ -936,7 +936,7 @@ Nhóm dùng trợ lý AI để viết mã, gán nhãn nháp kỹ năng (Codex), 
 
 \textbf{Tin tuyển dụng không phải công việc thực tế.} Tin thường liệt kê kỹ năng mong muốn quá rộng hoặc chép mẫu cũ. Kết quả trả lời ``nhà tuyển dụng \textit{viết} gì'', không phải ``người làm nghề \textit{làm} gì''.
 
-\textbf{Crawler.} Chưa lấy được địa điểm ở 29\% tin và kinh nghiệm ở mọi tin. Pilot dùng parser v0.2 nên khoảng trắng gốc không còn. Trùng gần khác chức danh (cặp MB Bank \#36/\#40) chưa bị bắt vì luồng chỉ dựa vào mô tả đang tắt.
+\textbf{Crawler.} Hai đợt đầu thiếu địa điểm ở 29\% tin và kinh nghiệm ở mọi tin; parser v0.4 đã sửa cho các đợt sau, nhưng dữ liệu hai đợt đầu vẫn thiếu. Pilot dùng parser v0.2 nên khoảng trắng gốc không còn. Trùng gần khác chức danh (cặp MB Bank \#36/\#40) chưa bị bắt vì luồng chỉ dựa vào mô tả đang tắt.
 
 \textbf{Bộ trích xuất.} Dựa trên từ điển, không hiểu ngữ cảnh và phủ định; thiếu tên tiếng Việt và nhiều tên gọi khác; đọc cả phần giới thiệu công ty. Recall thấp làm danh sách kỹ năng ngắn hơn thực tế, làm phồng độ phân tán ở RQ3 và làm yếu liên kết ở RQ2; mốc ngẫu nhiên ở RQ3 chịu cùng mức thiếu nên phép so vẫn công bằng. Taxonomy khoá ngày 23/11 nên kỹ năng mới sau đó không được bắt.
 
@@ -1101,6 +1101,7 @@ Trưởng nhóm (Dương) chốt mọi thay đổi về phạm vi, lược đồ
 05/11/2026 & Quy ước API Design (Cường): tin nhắc xây dựng, tích hợp hay làm việc với API đều gán API Design; không gán khi ``API'' là một phần tên sản phẩm. \\
 07/11/2026 & Sau góp ý của giảng viên: đặt lại bài toán quanh người tìm việc với ba nhiệm vụ (mục~\ref{sec:problem}); bảy vai trò và hướng dẫn gán nhãn vai trò; giữ BA làm một lớp riêng, BA làm dữ liệu thuộc DA; MLOps gộp vào MLE; mẫu 300 tin gồm toàn bộ tin bị bộ lọc loại. \\
 08/11/2026 & Gộp mọi tài liệu README và Markdown rải rác (trừ README ở thư mục gốc) vào báo cáo duy nhất \code{report/main.tex}. \\
+09/11/2026 & Parser v0.4: địa điểm lấy cả quận và thành phố từ JSON-LD, bỏ giá trị ``Not Available''; kinh nghiệm lấy từ \code{experienceRequirements} của JSON-LD. Không ghi đè dữ liệu thô đã thu. Dương tự gán nhãn vai trò cả 300 tin; Cường gán độc lập lô K để đo kappa. \\
 \bottomrule
 \end{longtable}
 
@@ -1203,7 +1204,7 @@ Quản lý sản phẩm AI: lộ trình, ưu tiên tính năng, phối hợp đ�
 \bottomrule
 \end{longtable}
 
-\textbf{D.5 Cách làm việc và phân công đề xuất.} Lô K (60 tin) do Dương \textbf{và} Cường gán độc lập; B1 Dương, B2 Cường, B3 Đức, B4 Đạt, B5 Triều (mỗi lô 48 tin). Không trao đổi về các tin lô K cho đến khi cả hai đã xuất tệp. Sau khi gộp, nhóm họp thống nhất các tin bất đồng; bất đồng lặp lại theo một kiểu (ví dụ \code{DS}/\code{MLE}) thì sửa mục D.3, ghi ngày, và rà lại các tin cùng kiểu. Tiêu chí $\kappa \ge 0{,}6$ trên lô K; thấp hơn thì sửa hướng dẫn và gán lại lô K. Không sửa nhãn của mình sau khi đã thấy nhãn người khác ở lô K (chỉ sửa ở bước thống nhất, có lý do).
+\textbf{D.5 Cách làm việc và phân công đề xuất.} Dương gán cả 300 tin (lô K rồi B1--B5) để nhãn nhất quán; Cường gán độc lập thêm lô K (60 tin) để đo kappa (quyết định 09/11/2026). Không trao đổi về các tin lô K cho đến khi cả hai đã xuất tệp. Sau khi gộp, nhóm họp thống nhất các tin bất đồng; bất đồng lặp lại theo một kiểu (ví dụ \code{DS}/\code{MLE}) thì sửa mục D.3, ghi ngày, và rà lại các tin cùng kiểu. Tiêu chí $\kappa \ge 0{,}6$ trên lô K; thấp hơn thì sửa hướng dẫn và gán lại lô K. Không sửa nhãn của mình sau khi đã thấy nhãn người khác ở lô K (chỉ sửa ở bước thống nhất, có lý do).
 
 % =====================================================================
 \section{Quy tắc chất lượng dữ liệu: chi tiết}

@@ -322,7 +322,7 @@ def main():
     else:
         output_data = args.output_data or f"data/raw/itviec/jobs_itviec_{day}.jsonl"
         output_log = args.output_log or f"data/raw/itviec/crawl_log_itviec_{day}.csv"
-        parser_version = args.parser_version or "v0.3"
+        parser_version = args.parser_version or "v0.4"  # v0.4: location/experience from JSON-LD
     runner = CrawlerRunner(
         output_data=output_data,
         output_log=output_log,
