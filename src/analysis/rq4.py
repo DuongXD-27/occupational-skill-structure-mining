@@ -36,8 +36,42 @@ def check_minimum_size(
 # Bước 1 — Clustering theo skill
 
 def _fit(X, k, seed):
-    """Chia dữ liệu thành k cụm. X chỉ chứa skill, không có title."""
-    return KMeans(n_clusters=k, n_init=10, random_state=seed).fit_predict(X)
+    """Chia dữ liệu thành k cụm. X chỉ chứa skill, không có title.
+
+    Mỗi dòng được chuẩn hoá về độ dài 1 trước khi chạy K-Means (28/11/2026). Với vector đơn vị,
+    khoảng cách Euclid bình phương bằng 2 − 2·cosine, nên K-Means gom theo cosine — cùng thước đo
+    với silhouette. Không chuẩn hoá thì tin nhiều kỹ năng và tin ít kỹ năng bị tách chỉ vì độ dài.
+    """
+    return KMeans(n_clusters=k, n_init=10, random_state=seed).fit_predict(_unit_rows(X))
+
+
+def _unit_rows(X):
+    """Chuẩn hoá L2 từng dòng; dòng toàn 0 giữ nguyên."""
+    X = np.asarray(X, dtype=float)
+    n = np.linalg.norm(X, axis=1, keepdims=True)
+    return X / np.where(n == 0, 1.0, n)
+
+
+def shuffled_baseline(M, k, iterations=config.SHUFFLE_ITERATIONS,
+                      stability_iterations=config.SHUFFLE_STABILITY_ITERATIONS,
+                      seed=config.RANDOM_SEED):
+    """Mốc dữ liệu xáo trộn: xáo độc lập từng cột kỹ năng giữa các tin.
+
+    Giữ nguyên tần suất mỗi kỹ năng và số tin, nhưng phá mọi quan hệ "kỹ năng nào đi cùng kỹ năng
+    nào". Nếu silhouette và độ ổn định trên dữ liệu thật không cao hơn rõ trên dữ liệu xáo trộn,
+    cụm tìm được chỉ phản ánh độ phổ biến của kỹ năng chứ không phải cấu trúc nghề.
+    Trả bảng một dòng mỗi lần xáo.
+    """
+    rng = np.random.default_rng(seed)
+    X = M.values.astype(float)
+    rows = []
+    for i in range(iterations):
+        Xs = np.column_stack([rng.permutation(X[:, j]) for j in range(X.shape[1])])
+        nhan = _fit(Xs, k, seed + i)
+        sil = float(silhouette_score(Xs, nhan, metric="cosine")) if len(set(nhan)) > 1 else np.nan
+        rows.append({"iteration": i, "k": k, "silhouette": round(sil, 4),
+                     "stability": round(compute_stability(Xs, k, stability_iterations, seed=seed + i), 4)})
+    return pd.DataFrame(rows)
 
 
 # Bước 3-5 — Độ ổn định
@@ -354,5 +388,21 @@ def run_rq4(
 
     result["method_comparison"], result["method_agreement"] = compare_methods(
         M, labels, hier, titles)
+
+    sh = shuffled_baseline(M, k)
+    result["shuffled"] = sh
+    thuc = sweep.loc[sweep["k"] == k].iloc[0]
+    result["vs_shuffled"] = {
+        "k": k,
+        "silhouette_real": float(thuc["silhouette"]),
+        "silhouette_shuffled_mean": round(float(sh["silhouette"].mean()), 4),
+        "silhouette_shuffled_max": round(float(sh["silhouette"].max()), 4),
+        "stability_real": float(thuc["stability"]),
+        "stability_shuffled_mean": round(float(sh["stability"].mean()), 4),
+        "stability_shuffled_max": round(float(sh["stability"].max()), 4),
+        # cấu trúc thật chỉ được công nhận khi vượt mọi lần xáo
+        "structure_above_shuffled": bool(thuc["silhouette"] > sh["silhouette"].max()
+                                         and thuc["stability"] > sh["stability"].max()),
+    }
 
     return result

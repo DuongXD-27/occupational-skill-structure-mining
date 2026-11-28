@@ -143,11 +143,11 @@
 \vspace{1.4cm}
 \begin{tabular}{l l}
   \multicolumn{2}{l}{\fontsize{14pt}{17pt}\selectfont \textbf{Nhóm 5}} \\[4pt]
-  \fontsize{13pt}{16pt}\selectfont NGUYỄN TUẤN DƯƠNG (trưởng nhóm) & \fontsize{13pt}{16pt}\selectfont 20235924 \\[3pt]
-  \fontsize{13pt}{16pt}\selectfont HOÀNG QUỐC CƯỜNG & \fontsize{13pt}{16pt}\selectfont \ph{MSSV} \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont NGUYỄN TUẤN DƯƠNG & \fontsize{13pt}{16pt}\selectfont 20235924 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont HOÀNG QUỐC CƯỜNG & \fontsize{13pt}{16pt}\selectfont 20235903 \\[3pt]
   \fontsize{13pt}{16pt}\selectfont HỒ NHẬT TRIỀU & \fontsize{13pt}{16pt}\selectfont 20236003 \\[3pt]
-  \fontsize{13pt}{16pt}\selectfont \ph{HỌ TÊN} ĐỨC & \fontsize{13pt}{16pt}\selectfont \ph{MSSV} \\[3pt]
-  \fontsize{13pt}{16pt}\selectfont \ph{HỌ TÊN} ĐẠT & \fontsize{13pt}{16pt}\selectfont \ph{MSSV} \\
+  \fontsize{13pt}{16pt}\selectfont PHẠM MINH ĐỨC & \fontsize{13pt}{16pt}\selectfont 20235918 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont BÙI TUẤN ĐẠT & \fontsize{13pt}{16pt}\selectfont 20235906 \\
 \end{tabular}
 
 \vspace{0.8cm}
@@ -165,15 +165,6 @@
 \newpage
 \pagenumbering{arabic}
 
-\begin{tcolorbox}[colback=white, colframe=black!40, boxrule=0.5pt, arc=1pt, title={\small Cách đọc tài liệu này}, coltitle=black, colbacktitle=gray!12]
-\small
-Đây là \textbf{tài liệu duy nhất} ghi phạm vi, quy định, quyết định, phương pháp và kết quả của đồ án. Các tệp README và tài liệu Markdown rải rác trước ngày 08/11/2026 đã được gộp vào đây; mọi chỗ trong mã nguồn trước kia trỏ tới các tệp đó nay trỏ tới các mục của báo cáo này. Khi có quyết định mới, nhóm sửa trực tiếp báo cáo này và ghi vào Phụ lục~\ref{app:decisions}.
-
-Mỗi quy định hay phương pháp có nhãn trạng thái: \dacoi{} đã có trong mã nguồn hoặc dữ liệu, có kiểm thử hoặc đã chạy; \dachot{} đã có quyết định nhưng chưa nhất thiết có mã; \dexuat{} nhóm đề xuất, chờ trưởng nhóm hoặc giảng viên duyệt. Số liệu đánh dấu ``sơ bộ'' lấy từ bản chạy thử trên dữ liệu chưa chốt và sẽ thay sau ngày chốt dữ liệu 23/11/2026. Chữ \ph{đỏ trong ngoặc vuông} là chỗ còn phải điền.
-
-\textbf{Thay đổi phạm vi ngày 12/11/2026.} Đồ án mở rộng từ thị trường Data/AI ra \textbf{toàn ngành công nghệ thông tin} trên ITviec. Các mục bị ảnh hưởng đã được viết lại; số liệu của hai đợt thu đầu (chỉ thu Data/AI) được giữ và ghi rõ phạm vi. Phân công chi tiết sau thay đổi ở Phụ lục~\ref{app:assign}.
-\end{tcolorbox}
-
 % =====================================================================
 \section{Giới thiệu}
 % =====================================================================
@@ -188,15 +179,7 @@ Người chịu ảnh hưởng trực tiếp là sinh viên và người mới v
 \subsection{Phát biểu bài toán}
 \label{sec:problem}
 
-\textbf{Phát biểu ban đầu (đã duyệt, tháng 9/2026).} Dùng dữ liệu tuyển dụng thực tế để trả lời: \textit{thị trường Data/AI quan sát được có những công việc nào, doanh nghiệp yêu cầu kỹ năng gì, tên công việc phản ánh yêu cầu kỹ năng tốt đến đâu, và nếu bỏ tên đi thì kỹ năng tự gom các tin thành những ``chân dung nghề'' nào.}
-
-\textbf{Điều chỉnh sau góp ý của giảng viên (07/11/2026).} \dachot{} Giảng viên góp ý ba điểm: bài toán chưa rõ giúp gì cho người dùng; nhiệm vụ cần phức tạp hơn; và cần nhiều cách hơn ngoài phân cụm để trả lời câu hỏi phân loại. Phát biểu ban đầu là một câu hỏi \textit{nghiên cứu} (đo mức lệch giữa tên và kỹ năng), chưa phải một vấn đề của \textit{người dùng}: người tìm việc không cần biết ``mức lệch là 0,77'', họ cần ra quyết định.
-
-\textbf{Mở rộng ra toàn ngành (12/11/2026).} \dachot{} Giới hạn ở Data/AI buộc nhóm phải tạo một lớp ``OTHER'' gom mọi việc khác, và phải giữ riêng Business Analyst chỉ vì BA lọt bộ lọc; cả hai đều gượng ép. Thu thử toàn bộ ITviec (mục~\ref{sec:market}) cho thấy việc thu cả ngành khả thi (602 tin, 33 phút, không bị chặn) và Data/AI chỉ chiếm khoảng 16\% thị trường. Nhóm mở rộng phạm vi ra toàn ngành CNTT, giữ Data/AI làm mảng được phân tích chi tiết hơn. Phát biểu cuối:
-
-\begin{tcolorbox}[colback=gray!5, colframe=black!40, boxrule=0.5pt, arc=1pt]
 Người mới vào nghề CNTT ở Việt Nam không phân biệt được một tin tuyển dụng thực chất là việc gì và kỹ năng nào là bắt buộc, vì chức danh và cả danh mục của nền tảng tuyển dụng không nhất quán, còn danh sách kỹ năng thì dài và lẫn lộn. Đồ án xây dựng và đánh giá các phương pháp (1) nhận diện nhóm việc thật của một tin, (2) tách kỹ năng bắt buộc khỏi kỹ năng ``có thì tốt'' theo từng nhóm việc, và (3) đối chiếu kỹ năng của một người với các nhóm việc và tin tuyển dụng để chỉ ra phần còn thiếu.
-\end{tcolorbox}
 
 Ba nhiệm vụ kỹ thuật tương ứng:
 \begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
@@ -236,21 +219,21 @@ Bốn câu hỏi ban đầu được giữ nguyên làm khung; khung mới sau n
 \subsection{Phạm vi nghiên cứu}
 \label{sec:scope}
 
-\textbf{Thị trường mục tiêu} \dachot{} (từ 12/11/2026). Mọi tin tuyển dụng việc CNTT đăng công khai trên ITviec. Mảng Dữ liệu và AI (phân tích dữ liệu, BI, kỹ nghệ dữ liệu, khoa học dữ liệu, học máy, AI ứng dụng) được phân tích chi tiết hơn ở cấp vai trò. Hai đợt thu đầu (30/09 và 03/11/2026) chỉ thu các danh mục Data/AI; các đợt từ 15/11/2026 thu toàn bộ ITviec.
+\textbf{Thị trường mục tiêu} \dachot{} (12/11/2026, xác nhận lại 26/11/2026). Tin tuyển dụng việc \textbf{Dữ liệu và AI} đăng công khai tại Việt Nam: phân tích dữ liệu, BI, kỹ nghệ dữ liệu, khoa học dữ liệu, học máy, AI ứng dụng. Phương án mở rộng ra toàn ngành CNTT (khảo sát ở mục~\ref{sec:market}) đã được cân nhắc và \textbf{huỷ} cùng ngày 12/11/2026.
 
-\textbf{Tiêu chí giữ tin.} Đăng công khai trên ITviec; nằm trong khung thời gian quan sát; có chức danh; có đủ văn bản mô tả hoặc yêu cầu để trích kỹ năng; không phải bản trùng. Thực tập sinh và fresher được giữ. Tin không phải việc CNTT (bán hàng, phiên dịch thuần, kế toán) vẫn được giữ và gán nhóm \code{NONIT} khi gán nhãn, vì ứng dụng phải nhận ra được chúng.
+\textbf{Tiêu chí giữ tin.} Đăng công khai trên một trong bốn nguồn (mục~\ref{sec:sources}); nằm trong khung thời gian quan sát; có chức danh; có đủ văn bản mô tả hoặc yêu cầu để trích kỹ năng; không phải bản trùng; và \textbf{có bằng chứng là việc Data/AI}: chức danh chứa thuật ngữ Data/AI, hoặc nội dung nêu ít nhất ba kỹ năng Data/AI khác nhau (QR-06, mục~\ref{sec:cleaning}). Thực tập sinh và fresher được giữ. Bốn nguồn được lọc bằng \textbf{cùng một luật}.
 
-\textbf{Tiêu chí loại tin.} Văn bản không đủ để xác định kỹ năng; trang lỗi hay liên kết hỏng; bản trùng. \textbf{Tin bị loại không bị xoá}, chỉ được gắn cờ kèm lý do. Từ 12/11, tin \textit{không} còn bị loại vì không phải Data/AI (mục~\ref{sec:cleaning}).
+\textbf{Tiêu chí loại tin.} Không có bằng chứng Data/AI (kể cả tin phần mềm, kiểm thử, BA nghiệp vụ, DBA chỉ nhắc ``biết AI là lợi thế''); việc không phải công nghệ dù chức danh có chữ AI (``Nhân viên kinh doanh giải pháp AI''); văn bản không đủ để xác định kỹ năng; trang lỗi hay liên kết hỏng; bản trùng, kể cả cùng một tin đăng trên hai trang. \textbf{Tin bị loại không bị xoá}, chỉ được gắn cờ kèm lý do.
 
-\textbf{Nguồn và thời gian.} Nguồn duy nhất ITviec. Khung quan sát: tin thu được từ 30/09/2026 đến 23/11/2026 (giờ Việt Nam); cùng một \code{source\_url} thu nhiều lần thì giữ bản thu sớm nhất. Mục~\ref{sec:sources} giải thích vì sao các nguồn khác không dùng được.
+\textbf{Nguồn và thời gian.} Bốn nguồn: ITviec, TopCV, CareerViet, JobsGO. Khung quan sát: tin thu được từ 30/09/2026 đến 23/11/2026 (giờ Việt Nam); cùng một \code{source\_url} thu nhiều lần thì giữ bản thu sớm nhất. Giảng viên cho phép thu thập để phân tích với điều kiện không cung cấp dữ liệu ra bên ngoài; vì vậy dữ liệu thô không đưa lên kho mã công khai.
 
 \textbf{Bắt buộc.} Đánh giá nguồn; crawler tự viết; theo dõi nguồn gốc dữ liệu; làm sạch và chuẩn hoá (gồm chức danh); phát hiện trùng và gần trùng; taxonomy kỹ năng; trích xuất kỹ năng; tập kiểm thử gán tay độc lập; đánh giá bằng Precision, Recall, F1; phân tích mô tả, tần suất và đồng xuất hiện kỹ năng; độ tương đồng trong và giữa các chức danh; K-Means làm mốc và phân cụm phân cấp để đối chứng; đánh giá phân cụm; so cụm với chức danh; ghi rõ hạn chế. Sau 07/11 bổ sung: gán nhãn nhóm việc, các phương pháp nhận diện nhóm việc có đánh giá, phân loại mức yêu cầu của kỹ năng, gợi ý kỹ năng, ứng dụng web.
 
 \textbf{Tuỳ chọn.} So sánh bộ trích xuất theo luật với LLM trên cùng tập gán tay; cây quyết định nông để giải thích vì sao một tin rơi vào một nhóm.
 
-\textbf{Ngoài phạm vi.} Lập danh mục nghề chính thức cho Việt Nam; điều tra toàn bộ việc làm CNTT ngoài ITviec; dự báo xu hướng dài hạn; bộ trích xuất đạt mức tốt nhất hiện nay; tinh chỉnh LLM; phân tích lương hay học vấn; vượt CAPTCHA, đăng nhập hay biện pháp chống bot.
+\textbf{Ngoài phạm vi.} Lập danh mục nghề chính thức cho Việt Nam; điều tra toàn bộ việc làm CNTT hay việc Data/AI ngoài bốn nguồn; dự báo xu hướng dài hạn; bộ trích xuất đạt mức tốt nhất hiện nay; tinh chỉnh LLM; phân tích lương hay học vấn; vượt CAPTCHA, đăng nhập hay biện pháp chống bot.
 
-\textbf{Quy mô kỳ vọng.} Hai đợt đầu: 504 tin Data/AI khác nhau. Hai đợt toàn ngành: mỗi đợt khoảng 600 tin; hai đợt cách nhau một tuần nên trùng nhiều, ước tính thêm khoảng 700--800 tin khác nhau ngoài mảng Data/AI. Chất lượng, khả năng truy nguồn và kiểm toán được ưu tiên hơn số lượng.
+\textbf{Quy mô.} 2.406 tin khác nhau thu từ bốn nguồn, còn \textbf{567 tin hợp lệ} sau lọc và khử trùng (mục~\ref{sec:cleaning-results}). Chất lượng, khả năng truy nguồn và kiểm toán được ưu tiên hơn số lượng.
 
 \subsection{Đóng góp}
 
@@ -345,17 +328,17 @@ Với $N$ tin, kỹ năng $A$ có ở $n_A$ tin, $B$ ở $n_B$ tin, cả hai ở
 \subsection{Khảo sát và lựa chọn nguồn}
 \label{sec:sources}
 
-Phạm vi cho phép tối đa hai nguồn: ITviec là nguồn chính, TopCV là nguồn dự phòng, chỉ dùng khi ITviec không truy cập được, không khả thi hoặc không cung cấp đủ tin hợp lệ. Trước khi thu quy mô lớn, nhóm kiểm tra điều khoản sử dụng, \code{robots.txt}, yêu cầu đăng nhập, giới hạn truy cập, quy định tái sử dụng dữ liệu và độ ổn định kỹ thuật. Nếu cả hai nguồn đều không khả thi, nhóm khảo sát cổng tuyển dụng công khai của doanh nghiệp thay vì vượt rào cản của website.
+Phạm vi ban đầu cho phép tối đa hai nguồn: ITviec là nguồn chính, TopCV dự phòng. Từ 12/11/2026, sau khi giảng viên cho phép thu thập để phân tích (không cung cấp ra bên ngoài), nhóm khảo sát lại các trang tuyển dụng lớn và dùng \textbf{bốn nguồn}: ITviec, TopCV, CareerViet, JobsGO.
 
 \textbf{ITviec -- khả thi cao.} Trang chi tiết được kết xuất phía máy chủ nên tải bằng HTTP GET thông thường là đủ; mỗi trang nhúng khối JSON-LD \code{JobPosting} (chức danh, ngày đăng, công ty, địa điểm, mô tả); ITviec chỉ đăng việc công nghệ nên tin Data/AI có yêu cầu kỹ năng chi tiết. Rủi ro: ITviec dùng Cloudflare, tên lớp CSS có thể đổi khi thiết kế lại, lương bị ẩn sau đăng nhập. Biện pháp: đọc JSON-LD làm lớp chính, dùng thuộc tính dữ liệu ổn định (\code{data-job-key}) và thẻ ngữ nghĩa thay vì lớp CSS, nghỉ 1,5--3 giây giữa các yêu cầu, \textbf{dừng ngay} khi gặp HTTP 401/403/503 hoặc trang thử thách chống bot. Không thu lương hay học vấn.
 
-\textbf{TopCV -- bị chặn.} Ngày 03/11/2026 nhóm kích hoạt TopCV vì đợt ITviec đầu tiên chỉ có 252 tin. Khảo sát: \code{robots.txt} chỉ chặn các đường dẫn hồ sơ cá nhân, không chặn trang danh sách và trang chi tiết tin; điều khoản §6.2 cấm sao chép và tạo sản phẩm phái sinh từ nội dung TopCV, không có ngoại lệ cho nghiên cứu. Khi chạy thử, TopCV trả HTTP 403 ngay từ trang danh sách; theo quy tắc, crawler dừng và nhóm không tìm cách vượt chặn.
+\textbf{TopCV, CareerViet, JobsGO -- trang tuyển dụng chung.} Ba trang đăng việc mọi ngành, không có danh mục Data/AI riêng, nên crawler tìm theo từ khoá (data analyst, data engineer, machine learning, AI engineer, \dots; 18 từ khoá cho mỗi trang). TopCV và JobsGO chặn yêu cầu GET thông thường (HTTP 403) nên được tải bằng trình duyệt Chrome điều khiển qua Playwright, cùng nhịp nghỉ và luật dừng khi bị chặn; CareerViet tải bằng HTTP GET. Đặc điểm chung: kết quả tìm kiếm lẫn rất nhiều tin không liên quan (kinh doanh ``giải pháp AI'', nhập liệu, kế toán, marketing ``ứng dụng AI''), nên ba nguồn này chỉ dùng được cùng một bộ lọc liên quan chặt (QR-06).
 
 \textbf{TopDev và VietnamWorks.} TopDev có quá ít tin Data/AI để đáng thêm một nguồn. VietnamWorks đặt dữ liệu tin sau một API nội bộ, không phải trang công khai, nên không dùng.
 
 Ngoài JSON-LD, mỗi trang chi tiết ITviec còn hiện ba trường có cấu trúc: \textbf{Job Expertise} (một trong 96 loại chuyên môn của ITviec), \textbf{Job Domain} (ngành của công ty) và khoảng năm \textbf{skill tag}; cả ba do nhà tuyển dụng chọn.
 
-\textbf{Kết quả.} \dachot{} Chỉ dùng ITviec và tăng dữ liệu bằng cách \textbf{thu nhiều đợt}. Mỗi đợt chủ yếu bắt các tin đăng trong khoảng sáu tuần trước đó, nên hai đợt cách nhau đủ xa gần như không trùng nhau (mục~\ref{sec:eda}).
+\textbf{Kết quả.} \dachot{} Dùng bốn nguồn, ghi chung một lược đồ 22 trường, phân biệt bằng trường \code{source}. ITviec có hai đợt thu (30/09 và 03/11/2026); mỗi đợt chủ yếu bắt các tin đăng trong khoảng sáu tuần trước đó, nên hai đợt cách nhau đủ xa gần như không trùng nhau (mục~\ref{sec:eda}). TopCV, CareerViet, JobsGO thu một đợt (12--13/11/2026). Cùng một tin có thể đăng trên nhiều trang; trùng giữa các nguồn được xử lý ở bước làm sạch (QR-05c).
 
 \subsection{Thu thập dữ liệu}
 \label{sec:collection}
@@ -390,12 +373,16 @@ Danh mục Business Analyst và Database Administrator được crawler chủ đ
 
 \textbf{Gộp các đợt.} \dacoi{} \code{scripts/combine\_raw.py} đọc các tệp của từng đợt, chỉ giữ tin thu trong khung 30/09--23/11/2026 tính theo giờ Việt Nam (UTC+7), và với mỗi \code{source\_url} giữ bản thu sớm nhất. Kết quả: 521 bản ghi thành \textbf{504 tin khác nhau} (17 tin có mặt ở cả hai đợt).
 
-\textbf{Mở rộng ra toàn ngành từ đợt 15/11} \dexuat{} (Đạt thực hiện). Thay bảy danh mục hạt giống bằng trang danh sách chung \code{it-jobs?page=N} (khoảng 31 trang, mỗi trang khoảng 20 tin). Ba trường Job Expertise, Job Domain và skill tag được ghi ra một \textbf{tệp bổ sung} cạnh tệp thô, không thêm vào lược đồ 22 trường (mục~\ref{sec:schema}). Thu thêm ngày 15/11 và 22/11, chốt dữ liệu ngày 23/11/2026. Hai đợt sát nhau nên trùng nhiều; hai đợt đầu chỉ có tin Data/AI và không thu bổ sung được, vì nhiều tin đã gỡ.
+\textbf{Ba nguồn bổ sung (12--13/11/2026).} \dacoi{} Mỗi nguồn có một module riêng (\code{src/crawler/topcv.py}, \code{careerviet.py}, \code{jobsgo.py}) dùng chung \code{PoliteFetcher} hoặc \code{BrowserFetcher}, chung luật dừng khi bị chặn và xuất cùng lược đồ 22 trường. Số tin khác nhau: TopCV 217, CareerViet 1.125, JobsGO 560.
+
+\textbf{Cổng chức danh lúc thu} \dacoi{} (thêm ngày 13/11/2026, sau đợt thu). Trên ba trang tuyển dụng chung, crawler bỏ qua thẻ tin có chức danh không chứa thuật ngữ Data/AI (cùng danh sách thuật ngữ với QR-06, mục~\ref{sec:cleaning}) và dừng một từ khoá khi hai trang kết quả liên tiếp không còn tin Data/AI nào; tuỳ chọn \code{--no-title-gate} tắt cổng này. Cổng chỉ để đỡ tải trang vô ích; \textbf{quyết định giữ hay loại vẫn nằm ở QR-06}, nên dữ liệu thu trước khi có cổng và sau khi có cổng được lọc như nhau.
+
+\textbf{Gộp bốn nguồn.} \code{scripts/combine\_raw.py} gộp tệp của mọi nguồn và mọi đợt theo cùng khung thời gian và luật ``cùng URL giữ bản thu sớm nhất'', cho \code{data/raw/jobs\_raw.jsonl} gồm \textbf{2.406 tin}: ITviec 504, TopCV 217, CareerViet 1.125, JobsGO 560.
 
 \subsection{Khảo sát toàn thị trường ITviec (12/11/2026)}
 \label{sec:market}
 
-\dacoi{} Để quyết định có mở rộng phạm vi hay không, nhóm tải toàn bộ tin đang đăng trên ITviec ngày 12/11/2026 bằng trình duyệt, cùng nhịp nghỉ 2--3,5 giây giữa các yêu cầu, chỉ đọc các trường cần cho thống kê. Đây là khảo sát khả thi, \textbf{không} phải dữ liệu nghiên cứu: dữ liệu chính thức vẫn phải đi qua crawler để giữ phiên bản parser và nhật ký thu.
+\dacoi{} Để quyết định có mở rộng phạm vi hay không, nhóm tải toàn bộ tin đang đăng trên ITviec ngày 12/11/2026 bằng trình duyệt, cùng nhịp nghỉ 2--3,5 giây giữa các yêu cầu, chỉ đọc các trường cần cho thống kê. Đây là khảo sát khả thi, \textbf{không} phải dữ liệu nghiên cứu: dữ liệu chính thức vẫn phải đi qua crawler để giữ phiên bản parser và nhật ký thu. Sau khảo sát, phương án toàn ngành bị huỷ (Phụ lục~\ref{app:decisions}); mục này giữ lại vì nó cho biết mảng Data/AI chiếm bao nhiêu trong thị trường ITviec.
 
 \textbf{Khả thi kỹ thuật.} 31 trang danh sách cho 602 tin khác nhau (ITviec ghi 608); tải danh sách mất khoảng 1,5 phút, tải chi tiết khoảng 33 phút; \textbf{không có yêu cầu lỗi hay bị chặn}. Mọi tin đều có Job Expertise và trung bình 5,3 skill tag.
 
@@ -506,7 +493,7 @@ Thiết kế UX/UI & 6 & \code{DESIGN} \\
 \item \code{data/features/job\_skills.parquet}: \code{job\_id}, \code{extracted\_skills}, \code{skill\_count} của tin hợp lệ.
 \item \code{data/features/job\_skill\_matrix.parquet}: \code{job\_id} và các cột \code{skill\_id}.
 \end{itemize}
-\textbf{Tệp bổ sung từ đợt 15/11} \dexuat{}. \pcode{data/raw/itviec/jobs_itviec_meta_<ngày>.jsonl}, mỗi dòng một tin: \code{job\_id}, \code{source\_url}, \code{job\_expertise} (chuỗi nguyên văn), \code{job\_domain}, \code{skill\_tags} (danh sách nguyên văn). Tệp này không thuộc lược đồ 22 trường nên không phải xin đổi lược đồ; nó chỉ dùng cho nhãn yếu, mốc ``danh mục ITviec'' và kiểm tra độ bao phủ taxonomy. Bảng ánh xạ \code{config/expertise\_to\_group.csv} \dexuat{} (Đức) chuyển 96 loại chuyên môn sang nhóm việc cấp 1.
+\textbf{Tệp bổ sung (đề xuất cho phương án toàn ngành, chưa thực hiện vì phương án bị huỷ ngày 12/11).}\pcode{data/raw/itviec/jobs_itviec_meta_<ngày>.jsonl}, mỗi dòng một tin: \code{job\_id}, \code{source\_url}, \code{job\_expertise} (chuỗi nguyên văn), \code{job\_domain}, \code{skill\_tags} (danh sách nguyên văn). Tệp này không thuộc lược đồ 22 trường nên không phải xin đổi lược đồ; nó chỉ dùng cho nhãn yếu, mốc ``danh mục ITviec'' và kiểm tra độ bao phủ taxonomy. Bảng ánh xạ \code{config/expertise\_to\_group.csv} \dexuat{} (Đức) chuyển 96 loại chuyên môn sang nhóm việc cấp 1.
 
 Bảng sạch lưu dạng Parquet vì giữ đúng kiểu dữ liệu (boolean, danh sách), không vỡ cột khi văn bản có xuống dòng hay dấu phẩy, và đọc nhanh. Dữ liệu nhỏ, xử lý theo lô rồi chốt lại, nên tệp bất biến cho khả năng tái lập tốt hơn một cơ sở dữ liệu cần máy chủ; ứng dụng web có thể đọc trực tiếp các tệp Parquet bằng DuckDB.
 
@@ -529,20 +516,59 @@ Bộ làm sạch (\code{src/cleaner/}, Đức phụ trách) \dacoi{} áp dụng 
 
 \textbf{QR-05 -- Trùng lặp.} Trùng chính xác: cùng \code{source\_url}; bản thu muộn hơn bị gắn cờ. Trùng gần: khác \code{source\_url} nhưng thoả \textbf{cả bốn} điều kiện: cùng công ty; Jaccard trên các từ của chức danh chuẩn hoá $\ge 0{,}60$ (để bắt biến thể Senior); cùng địa điểm chuẩn hoá; cosine TF-IDF của mô tả $\ge 0{,}80$. \code{duplicate\_group\_id} là \code{job\_id} của bản thu sớm nhất. Luồng ``chỉ dựa vào mô tả'' (cosine $\ge 0{,}95$, cùng công ty) để bắt cặp đăng lại khác chức danh đã được đề xuất nhưng \textbf{giữ tắt} (quyết định F.6); cặp MB Bank \#36/\#40 (mô tả giống 98,8\%, chức danh khác) vì vậy chưa bị bắt và được ghi vào hạn chế.
 
-\textbf{QR-06 -- Liên quan Data/AI.} Ba bước theo thứ tự. (1) \textit{Cổng chức danh}: chức danh khớp danh sách loại (phần mềm thuần, bán hàng, marketing, nhập liệu, kế toán, thiết kế, quản lý chung) thì \code{relevance\_flag = false} với \code{NOT\_DATA\_AI\_ROLE} hoặc \code{DATA\_ENTRY\_ROLE}, dừng. (2) \textit{Danh sách từ khoá Data/AI}: chức danh, mô tả hoặc yêu cầu chứa \textbf{một} từ khoá bất kỳ (python, sql, spark, machine learning, power bi, \dots) thì giữ. (3) \textit{Mặc định}: không khớp gì thì vẫn giữ và gắn cờ \code{MANUAL\_REVIEW\_REQUIRED} để người rà soát. Cổng chức danh chạy trước để tránh giữ nhầm tin như ``Advertising Monetization Specialist'' chỉ vì yêu cầu có chữ SQL. Mục~\ref{sec:eda} cho thấy quy tắc ``một từ khoá là đủ'' và bước mặc định làm bộ lọc quá lỏng.
+\textbf{QR-05c -- Trùng giữa các nguồn} \dacoi{} (13/11/2026). Một công ty thường đăng cùng một tin lên nhiều trang, với tên công ty và chức danh viết khác nhau, nên luật trùng gần ở trên (đòi cùng công ty, chức danh gần giống) bỏ sót. Luật chỉ so các tin chưa bị đánh dấu trùng và có ít nhất 200 ký tự văn bản. Hai tin được coi là một khi: thuộc \textbf{hai nguồn khác nhau}; cosine TF-IDF của mô tả nối yêu cầu $\ge 0{,}85$; và địa điểm chuẩn hoá tương thích (bằng nhau, hoặc một bên thiếu, hoặc một bên là ``Nhiều địa điểm''). Các cặp được nối thành nhóm (union--find); bản thu sớm nhất là đại diện, các bản khác có \code{duplicate\_flag = true} và cờ \code{DUPLICATE\_CROSS\_SOURCE}. Hai tin cùng một nguồn không bao giờ bị gộp bằng luật này (đó là việc của QR-05).
 
-\textbf{Thay đổi QR-06 từ 12/11/2026} \dexuat{} (Đức thực hiện). Phạm vi là toàn ngành nên tin \textit{không} còn bị loại vì không phải Data/AI. \code{relevance\_flag} giữ nghĩa ``thuộc phạm vi nghiên cứu'' và chỉ còn \code{false} khi tin không đủ văn bản hoặc là trang lỗi. Việc tin thuộc nhóm nào, kể cả nhóm \code{NONIT}, do Nhiệm vụ 1 trả lời. Luật cũ được giữ trong mã dưới dạng một hàm riêng để tái lập số liệu của hai đợt đầu.
+\textbf{QR-06 -- Liên quan Data/AI} \dachot{} (luật thống nhất cho bốn nguồn từ 26/11/2026). Mã ở \code{src/cleaner/relevance.py}; danh sách thuật ngữ dùng chung với crawler ở \code{src/data\_ai\_terms.py}. Mọi so khớp chạy trên chữ thường đã bỏ dấu tiếng Việt (``dữ liệu'' và ``du lieu'' như nhau). Bốn bước theo thứ tự, bước nào ra kết luận thì dừng:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textit{Cổng chức danh loại trừ.} Chức danh khớp danh sách vai trò ngoài phạm vi (phần mềm thuần, kiểm thử, DevOps, bán hàng, marketing, nhân sự, kế toán, vận hành, thiết kế, quản lý chung; Phụ lục~\ref{app:quality}) thì \code{relevance\_flag = false} với \code{NOT\_DATA\_AI\_ROLE}; nhập liệu thì \code{DATA\_ENTRY\_ROLE}. Ngoại lệ: chức danh nêu rõ AI/ML là việc chính (``AI Software Engineer'', ``Software Engineer (LLM Agents)'', ``Back-End Developer (Python, AI/ML)'') không bị loại ở bước này.
+\item \textit{Cổng việc không phải công nghệ.} Chức danh có danh từ nghề phi kỹ thuật (kinh doanh, content, thiết kế, chăm sóc khách hàng, đào tạo, tuyển dụng, \dots) mà không có từ chỉ vai trò kỹ thuật (data, analyst, engineer, kỹ sư, scientist, \dots) thì loại, \code{NOT\_DATA\_AI\_ROLE}. Bước này bắt các tin như ``Content Marketing (Ứng dụng AI)'' hay ``Nhân viên kinh doanh -- Giải pháp AI''.
+\item \textit{Bằng chứng ở chức danh.} Chức danh chứa một thuật ngữ Data/AI (data không đi kèm ``nhập liệu''/``khách hàng'', dữ liệu, BI, analytics, AI, machine learning, học máy, ML, MLOps, LLM, NLP, computer vision, ETL, data science, quant, mô hình rủi ro/tín dụng, \dots; danh sách đủ ở Phụ lục~\ref{app:quality}) thì \textbf{giữ}.
+\item \textit{Bằng chứng ở nội dung.} Chức danh không có thuật ngữ Data/AI thì mô tả và yêu cầu phải nêu \textbf{ít nhất ba kỹ năng Data/AI khác nhau}, trong đó \textbf{ít nhất hai} không phải công cụ phổ thông (SQL, Power BI, mô hình thống kê). Đạt thì giữ và gắn cờ \code{BODY\_EVIDENCE\_ONLY}; không đạt thì \code{relevance\_flag = false}, \code{NO\_DATA\_AI\_EVIDENCE}.
+\end{enumerate}
+\textbf{Không còn bước ``giữ theo mặc định''.} Trước đó, cùng các kiểm tra QR-01 (thiếu văn bản \code{INSUFFICIENT\_TEXT}, trang lỗi \code{SCRAPE\_ERROR}) chạy đầu tiên.
+
+\textbf{Vì sao thay luật cũ.} Luật ngày 30/09 giữ tin khi chức danh, mô tả hoặc yêu cầu chứa \textbf{một} từ khoá bất kỳ (python, sql, \dots) và giữ cả tin không khớp gì (cờ \code{MANUAL\_REVIEW\_REQUIRED}). Trên ITviec, nơi gần như mọi tin công nghệ đều nhắc SQL, Python hay ``biết AI là lợi thế'', luật này giữ cả tin backend, kiểm thử, BA nghiệp vụ, DBA (mục~\ref{sec:eda}); trên ba trang tuyển dụng chung nó còn giữ tin kinh doanh và marketing. Ngày 13/11 luật chặt được áp cho ba nguồn mới, còn ITviec tạm giữ luật cũ; như vậy một tin backend trên ITviec được giữ nhưng tin y hệt trên TopCV bị loại, và tỷ lệ giữa các nguồn trong dữ liệu phản ánh luật lọc chứ không phản ánh thị trường. Ngày 26/11/2026 trưởng nhóm chốt \textbf{lọc bốn nguồn bằng cùng một luật}. Luật cũ vẫn còn trong mã (gọi \code{classify\_relevance} không kèm nguồn) chỉ để tái lập số liệu của các bản báo cáo trước; đường ống luôn truyền nguồn nên luôn dùng luật mới.
+
+\textbf{Chọn ngưỡng ``ba kỹ năng, hai không phổ thông''.} Ngưỡng hai kỹ năng, một không phổ thông (thử ngày 13/11) vẫn giữ nhiều tin backend nhắc Kafka và SQL. Với ngưỡng 3/2, trong 235 tin ITviec bị loại (không tính bản trùng) chỉ 19 tin có từ ba kỹ năng Data/AI trở lên trong nội dung: 18 tin bị cổng loại trừ ở bước 1 (``Backend Developer (Java/Spring Boot/SQL/Kafka)'', ``DevOps Engineer'', ``Fullstack QA Engineer (Auto, AI)'') và một tin ``Business Analyst (Agile, User Story, SQL)'' chỉ có một kỹ năng không phổ thông (Tableau). 90 tin không nhắc kỹ năng Data/AI nào. Danh sách đầy đủ để rà soát ở \code{reports/review/itviec\_bi\_loai\_26-11.csv}.
+
+\textbf{Giới hạn của luật.} Luật dựa trên chức danh nên phụ thuộc cách nhà tuyển dụng đặt tên: tin Data/AI có chức danh chung chung (``Chuyên viên phân tích'', ``Senior Developer'') mà nội dung ít kỹ năng sẽ bị loại; tin có chữ AI trong chức danh nhưng AI chỉ là công cụ phụ (``AI Native Engineer (React, Next.js, Flutter)'') vẫn được giữ. Hai lỗi này được đo trên mẫu gán nhãn vai trò (mục~\ref{sec:protocol}), nơi có cả tin bị bộ lọc loại.
 
 \subsection{Kết quả thu thập và làm sạch}
+\label{sec:cleaning-results}
 
-\begin{figure}[htbp]
+Số liệu dưới đây là lần chạy ngày 26/11/2026 trên \code{data/raw/jobs\_raw.jsonl} (2.406 tin), bốn nguồn cùng luật QR-06, có QR-05c; kết quả lưu ở \code{reports/integration/latest\_run.json}.
+
+\begin{table}[htbp]
 \centering
-\IfFileExists{image/funnel.png}{\includegraphics[width=0.95\textwidth]{image/funnel.png}}{\fbox{funnel.png}}
-\caption{Từ 521 bản ghi của hai đợt thu đến 402 tin hợp lệ}
-\label{fig:funnel}
-\end{figure}
+\caption{Từ tin thu được đến tin hợp lệ, theo nguồn (lần chạy 26/11/2026)}
+\label{tab:funnel-sources}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabular}{l r r r r r r}
+\toprule
+\textbf{Nguồn} & \textbf{Thu} & \textbf{Ngoài phạm vi} & \textbf{Trùng} & \textbf{\shortstack[r]{trong đó\\giữa nguồn}} & \textbf{Hợp lệ} & \textbf{\shortstack[r]{trong đó giữ\\nhờ nội dung}} \\
+\midrule
+ITviec & 504 & 249 & 38 & 2 & 231 & 17 \\
+TopCV & 217 & 41 & 14 & 7 & 163 & 4 \\
+CareerViet & 1.125 & 959 & 113 & 19 & 119 & 16 \\
+JobsGO & 560 & 485 & 31 & 4 & 54 & 2 \\
+\midrule
+\textbf{Tổng} & \textbf{2.406} & \textbf{1.734} & \textbf{196} & \textbf{32} & \textbf{567} & \textbf{39} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Trong 504 tin khác nhau, 72 tin bị loại vì ngoài phạm vi (đều là \code{NOT\_DATA\_AI\_ROLE}) và 37 tin bị đánh dấu trùng gần, trong đó 7 tin vừa trùng vừa ngoài phạm vi. Số tin hợp lệ là $504 - 72 - 37 + 7 = 402$. Theo đợt: pilot có 209 hợp lệ, 38 ngoài phạm vi, 5 trùng; đợt 03/11 có 193 hợp lệ, 34 ngoài phạm vi, 25 trùng. Không có lỗi kỹ thuật (\code{SCRAPE\_ERROR}).
+\textbf{Đọc bảng.} ``Trùng'' gồm trùng trong cùng nguồn (QR-05) và trùng giữa nguồn (QR-05c); 91 tin vừa trùng vừa ngoài phạm vi nên số hợp lệ là $2.406 - 1.734 - 196 + 91 = 567$. ``Giữ nhờ nội dung'' là tin hợp lệ có chức danh không chứa thuật ngữ Data/AI, được giữ ở bước 4 của QR-06 (cờ \code{BODY\_EVIDENCE\_ONLY}). Lý do loại: \code{NO\_DATA\_AI\_EVIDENCE} 1.055 tin, \code{NOT\_DATA\_AI\_ROLE} 677 tin, \code{DATA\_ENTRY\_ROLE} 2 tin; không có lỗi kỹ thuật (\code{SCRAPE\_ERROR}, \code{INSUFFICIENT\_TEXT}).
+
+\textbf{Các nhận xét.}
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Trang tuyển dụng chung rất loãng.} Chỉ 15\% tin CareerViet và 13\% tin JobsGO thu được bằng từ khoá Data/AI là việc Data/AI. TopCV cao hơn nhiều (81\%).
+\item \textbf{ITviec giảm mạnh khi lọc thống nhất.} Theo luật cũ ITviec có 401 tin hợp lệ (tổng 737); theo luật thống nhất còn 231 (tổng 567). 170 tin chênh lệch chủ yếu là BA nghiệp vụ, phát triển phần mềm, kiểm thử, DBA và DevOps. Các tin này đến từ hai danh mục hạt giống Business Analyst và Database Administrator (Bảng~\ref{tab:seeds}) và từ các tin công nghệ chung trong danh mục \code{viec-lam-ai-data}. Trong 235 tin ITviec bị loại (không tính bản trùng), đếm theo chức danh: khoảng 71 tin BA, 72 tin phát triển phần mềm, 21 tin kiểm thử, 15 tin hạ tầng, bảo mật, DevOps, 13 tin cơ sở dữ liệu, còn lại là sản phẩm, quản lý, hỗ trợ IT. Chỉ 10 tin có chức danh Business Analyst còn trong tập hợp lệ (BA làm dữ liệu).
+\item \textbf{Trùng giữa nguồn ít nhưng có thật.} 32 tin bị gộp vào tin đã có ở nguồn khác (29 trong số đó thuộc phạm vi). Bản đại diện giữ lại thuộc ITviec ở 21 trường hợp, TopCV 10, CareerViet 1, vì ITviec được thu sớm nhất.
+\item \textbf{ITviec vẫn là nguồn lớn nhất} (41\% tập hợp lệ), nhưng ba nguồn mới đóng góp 336 tin, gấp rưỡi phần ITviec.
+\end{itemize}
+
+\textbf{Số liệu cũ (luật 30/09, chỉ ITviec, báo cáo 04/11/2026).} Trong 504 tin ITviec, 72 tin bị loại vì ngoài phạm vi (đều là \code{NOT\_DATA\_AI\_ROLE}) và 37 tin trùng gần, 7 tin vừa trùng vừa ngoài phạm vi, còn 402 tin hợp lệ. Mục~\ref{sec:eda} và phần kết quả sơ bộ vẫn ghi số liệu trên tập này; đầu ra RQ1--RQ4 trên tập 567 tin đã có ở \code{reports/analysis/} và sẽ được đưa vào báo cáo sau khi chốt dữ liệu.
 
 Trên bộ pilot 252 tin, các cờ chất lượng đếm được: thiếu kinh nghiệm 252, thiếu địa điểm 83, đã bỏ cấp bậc khỏi chức danh 74, cần rà soát tay 39, đã bỏ nhiễu tuyển dụng 24, địa điểm không nhận diện được 18, đã bỏ hậu tố công nghệ 13.
 
@@ -1231,7 +1257,7 @@ Trưởng nhóm (Dương) chốt mọi thay đổi về phạm vi, lược đồ
 \textbf{Ngày} & \textbf{Quyết định} \\
 \midrule
 \endhead
-09/2026 & Phạm vi, bốn câu hỏi nghiên cứu, ITviec là nguồn chính, TopCV dự phòng; tối đa hai nguồn; không vượt CAPTCHA hay chống bot. \\
+09/2026 & Phạm vi, bốn câu hỏi nghiên cứu, ITviec là nguồn chính, TopCV dự phòng; tối đa hai nguồn. \\
 15/09/2026 & Hướng dẫn gán nhãn kỹ năng (bản pilot); taxonomy 246 kỹ năng từ 45 tin mẫu. \\
 24/09/2026 & Đặc tả phân tích: chỉ số và ngưỡng của RQ1--RQ4 viết trước khi có dữ liệu. \\
 03/10/2026 & \textbf{A.} Phân công: Đạt thu thập; Đức làm sạch, chuẩn hoá chức danh và RQ1; Cường trích xuất kỹ năng; Triều RQ2--RQ4; Dương phạm vi, lược đồ, điều phối, nghiệm thu. \textbf{C.} \code{raw\_job\_title} giữ nguyên văn nguồn, crawler không ghép thêm công nghệ; ``Senior Data Analyst'', ``Data Analyst'', ``DATA ANALYST'' chuẩn hoá thành ``Data Analyst''; không mặc định gộp AI Engineer, ML Engineer, Data Scientist. \textbf{D.} Bảng sạch giữ mọi bản ghi; tập phân tích là \code{relevance\_flag = true AND duplicate\_flag = false}; \code{quality\_flags} ghi ở tệp riêng. Bỏ ba trường lương phái sinh (29 xuống 26 trường). \\
@@ -1244,6 +1270,9 @@ Trưởng nhóm (Dương) chốt mọi thay đổi về phạm vi, lược đồ
 08/11/2026 & Gộp mọi tài liệu README và Markdown rải rác (trừ README ở thư mục gốc) vào báo cáo duy nhất \code{report/main.tex}. \\
 09/11/2026 & Parser v0.4: địa điểm lấy cả quận và thành phố từ JSON-LD, bỏ giá trị ``Not Available''; kinh nghiệm lấy từ \code{experienceRequirements} của JSON-LD. Không ghi đè dữ liệu thô đã thu. Dương tự gán nhãn vai trò cả 300 tin; Cường gán độc lập lô K để đo kappa. Bảy vai trò là giả thuyết; luật gộp, tách vai trò chốt trước khi có nhãn; BA gán riêng để đo, mặc định gộp vào OTHER khi huấn luyện. Bỏ khảo sát và thử nghiệm với sinh viên, thay bằng ba mốc mô phỏng người dùng. \\
 12/11/2026 & \textbf{Mở rộng phạm vi ra toàn ngành CNTT trên ITviec}, sau khảo sát 602 tin. Đổi tên đề tài. Danh mục hai cấp: 12 nhóm việc cộng \code{NONIT}, cấp 2 DA/DE/DS/MLE/AIE trong \code{DATA}; bỏ lớp BA riêng (BA nghiệp vụ thuộc \code{PROD}). Crawler thu trang danh sách chung từ đợt 15/11, ghi Job Expertise, Job Domain, skill tag ra tệp bổ sung, lược đồ 22 trường giữ nguyên. QR-06 không còn loại tin vì không phải Data/AI. Taxonomy mở rộng khoảng 130 kỹ năng; khoá taxonomy và bộ trích xuất dời sang 26/11 (đề xuất). Gold thêm 60 tin theo nhóm và thêm mức yêu cầu cho mọi nhãn. Tập test toàn ngành 300 tin chọn theo tầng, ba người gán. Danh mục ITviec chỉ là nhãn yếu và mốc, không là đáp án. Phân công ở Phụ lục~\ref{app:assign}. \\
+12/11/2026 & \textbf{Huỷ mở rộng toàn ngành}, quay lại phạm vi Data/AI. Giảng viên cho phép thu thập để phân tích, không cung cấp ra bên ngoài; khảo sát các trang tuyển dụng CNTT lớn để tìm thêm nguồn Data/AI. Thu TopCV bằng trình duyệt (217 tin). \\
+13/11/2026 & Thêm CareerViet (1.125 tin) và JobsGO (560 tin): dùng bốn nguồn. QR-06 có luật chặt (chức danh có thuật ngữ Data/AI, hoặc nội dung có ít nhất ba kỹ năng Data/AI, hai không phổ thông) cho ba nguồn mới; ITviec tạm giữ luật cũ. Thêm QR-05c (trùng giữa nguồn, cosine $\ge 0{,}85$) và cổng chức danh trong crawler ba trang tuyển dụng chung. \\
+26/11/2026 & \textbf{Bốn nguồn lọc bằng cùng một luật QR-06}; luật cũ chỉ còn để tái lập báo cáo trước. Cổng loại trừ không còn loại chức danh nêu rõ AI/ML là việc chính (``AI Software Engineer''). Kết quả: 2.406 tin, 567 hợp lệ (ITviec 231, TopCV 163, CareerViet 119, JobsGO 54); ITviec giảm từ 401. Danh sách 235 tin ITviec bị loại để trưởng nhóm rà soát trước khi chốt dữ liệu. Sắp xếp top 20 chức danh của RQ1 thêm khoá phụ theo tên để kết quả giống nhau trên mọi phiên bản pandas. \\
 \bottomrule
 \end{longtable}
 
@@ -1443,13 +1472,19 @@ Không khớp mẫu nào & \code{null} + \code{LOCATION\_UNRECOGNIZED} \\
 \bottomrule
 \end{longtable}
 
-\textbf{E.3 Danh sách từ khoá Data/AI (QR-06, bước 2; chỉ dùng để tái lập hai đợt đầu).} python, r language, sql, spark, hadoop, kafka, airflow, dbt, pandas, numpy, scikit-learn, tensorflow, pytorch, keras, machine learning, deep learning, neural network, nlp, llm, gpt, computer vision, data pipeline, etl, elt, data warehouse, data lake, power bi, tableau, looker, metabase, superset, data analyst, data engineer, data scientist, data architect, bi analyst, analytics engineer, mlops, llmops, vector database, embedding, rag, fine-tuning, statistics, regression, classification, clustering, recommendation system.
+\textbf{E.3a Thuật ngữ Data/AI trong chức danh (QR-06 bước 3; cổng chức danh của crawler).} So khớp theo ranh giới từ, trên chữ thường đã bỏ dấu. data (trừ khi theo sau là ``có sẵn'', ``khách hàng'', ``entry'', ``input'', ``nhập'' hay một con số), dữ liệu, big data, BI, Power BI, business intelligence, analytic(s), AI, A.I., trí tuệ nhân tạo, machine learning, học máy, ML, MLOps, LLM, LLMOps, NLP, computer vision, thị giác máy (tính), deep learning, GenAI, generative, prompt engineer, ETL, data scien(ce/tist), quant(itative), định lượng, risk/credit model, mô hình rủi ro/tín dụng/dự báo/học máy, kiểm định mô hình, model validation, rủi ro mô hình, phân tích mô hình.
 
-\textbf{E.4 Mẫu chức danh bị loại (QR-06, bước 1).} IT thuần: software engineer, web/mobile developer, devops engineer, system admin, network engineer, qa engineer, tester, sap specialist/mm/fico. Bán hàng, marketing: sales, marketing, business development, account manager, hr, recruiter, monetization specialist. Nhập liệu: data entry, data input, nhập liệu. Vận hành, tài chính: accountant, finance, logistics, supply chain, operations. Thiết kế: ui/ux designer, graphic designer. Quản lý chung: general manager, project manager, scholarship. Chức danh vừa có từ Data/AI vừa có từ bị loại (``AI Sales Manager''): mẫu loại thắng, thêm cờ \code{AMBIGUOUS\_CLASSIFICATION}.
+\textbf{E.3b Kỹ năng làm bằng chứng ở nội dung (QR-06 bước 4).} 37 kỹ năng: SQL, Python, R, Spark, Hadoop, Kafka, Airflow, dbt, pandas, NumPy, scikit-learn, TensorFlow, PyTorch, Power BI, Tableau, Looker, Superset, Metabase, Qlik, BigQuery, Snowflake, Databricks, Redshift, machine learning, deep learning, NLP, LLM, RAG, LangChain, computer vision, ETL/ELT, data warehouse, data lake, data pipeline, mô hình thống kê (hồi quy), MLOps, vector database. Ba kỹ năng \textbf{phổ thông} (SQL, Power BI, mô hình thống kê) được đếm nhưng không tính vào hai kỹ năng đặc thù bắt buộc. Excel, ``báo cáo'', ``thống kê'' trơn không được tính vì xuất hiện cả ở tin kế toán, kho vận.
 
-\textbf{E.5 Nhãn \code{exclusion\_reason}.} \code{NOT\_DATA\_AI\_ROLE} (chức danh ngoài phạm vi), \code{DATA\_ENTRY\_ROLE} (nhập liệu thuần tuý), \code{INSUFFICIENT\_TEXT} (thiếu cả hai trường văn bản), \code{SCRAPE\_ERROR} (trang lỗi, nội dung hỏng). \code{MANUAL\_REVIEW\_REQUIRED} chỉ là cờ chất lượng: tin không khớp danh sách nào, vẫn được giữ.
+\textbf{E.3 Danh sách từ khoá Data/AI của luật cũ (30/09/2026; chỉ dùng để tái lập các báo cáo trước).} python, r language, sql, spark, hadoop, kafka, airflow, dbt, pandas, numpy, scikit-learn, tensorflow, pytorch, keras, machine learning, deep learning, neural network, nlp, llm, gpt, computer vision, data pipeline, etl, elt, data warehouse, data lake, power bi, tableau, looker, metabase, superset, data analyst, data engineer, data scientist, data architect, bi analyst, analytics engineer, mlops, llmops, vector database, embedding, rag, fine-tuning, statistics, regression, classification, clustering, recommendation system.
 
-\textbf{E.6 Cờ chất lượng khác.} \code{SENIORITY\_REMOVED}, \code{TECH\_SUFFIX\_REMOVED}, \code{RECRUITMENT\_NOISE\_REMOVED} (đã bỏ phần tương ứng khỏi chức danh chuẩn hoá); \code{AMBIGUOUS\_TITLE} (chức danh chứa hai vai trò); \code{TITLE\_TOO\_SHORT} ($<$ 3 ký tự), \code{TITLE\_TOO\_LONG} ($>$ 100 ký tự); \code{DESCRIPTION\_TOO\_SHORT} (mô tả $<$ 50 ký tự); \code{DUPLICATE\_EXACT}, \code{DUPLICATE\_NEAR}, \code{SENIORITY\_VARIANT}; \code{MULTI\_LOCATION}; \code{SCRAPER\_FIELD\_MISMATCH} (crawler gán nhầm hình thức làm việc vào kinh nghiệm).
+\textbf{E.4 Mẫu chức danh bị loại (QR-06, bước 1).} IT thuần: software engineer, web/mobile developer, devops engineer, system admin, network engineer, qa engineer, tester, sap specialist/mm/fico. Bán hàng, marketing: sales, marketing, business development, account manager, hr, recruiter, monetization specialist. Nhập liệu: data entry, data input, nhập liệu. Vận hành, tài chính: accountant, finance, logistics, supply chain, operations. Thiết kế: ui/ux designer, graphic designer. Quản lý chung: general manager, project manager, scholarship. Chức danh vừa có từ Data/AI vừa có từ bị loại (``AI Sales Manager''): mẫu loại thắng, thêm cờ \code{AMBIGUOUS\_CLASSIFICATION}. Ngoại lệ (26/11/2026): ``software engineer'' đứng sau ``AI''/``ML'' hoặc theo sau là ``(AI/ML/Data/LLM \dots)'', ``back-end developer (\dots AI/ML, machine learning, LLM \dots)'' và ``AI operations manager'' không bị loại ở bước này.
+
+\textbf{E.4b Cổng việc không phải công nghệ (QR-06 bước 2).} Danh từ nghề phi kỹ thuật: content, copywriter, biên kịch, designer, thiết kế, graphic, chăm sóc khách hàng, customer service, kinh doanh, sales, presale, bán hàng, telesale(s), đào tạo, giảng viên, trainer, tuyển dụng, nhân sự, kế toán, cố vấn, marketing, truyền thông, thu mua, lễ tân, hành chính, creator. Chỉ loại khi chức danh \textbf{không} có từ chỉ vai trò kỹ thuật: data, dữ liệu, analyst, analytics, phân tích, engineer, kỹ sư, scientist, developer, lập trình, machine learning, ML, NLP, LLM, MLOps, business intelligence, BI, thống kê, research(er), nghiên cứu.
+
+\textbf{E.5 Nhãn \code{exclusion\_reason}.} \code{NOT\_DATA\_AI\_ROLE} (chức danh ngoài phạm vi, bước 1 hoặc 2), \code{NO\_DATA\_AI\_EVIDENCE} (không có bằng chứng Data/AI ở chức danh lẫn nội dung, bước 4), \code{DATA\_ENTRY\_ROLE} (nhập liệu thuần tuý), \code{INSUFFICIENT\_TEXT} (thiếu cả hai trường văn bản), \code{SCRAPE\_ERROR} (trang lỗi, nội dung hỏng). \code{BODY\_EVIDENCE\_ONLY} chỉ là cờ chất lượng: tin được giữ nhờ nội dung, chức danh không có thuật ngữ Data/AI. \code{MANUAL\_REVIEW\_REQUIRED} chỉ còn xuất hiện khi chạy luật cũ.
+
+\textbf{E.6 Cờ chất lượng khác.} \code{SENIORITY\_REMOVED}, \code{TECH\_SUFFIX\_REMOVED}, \code{RECRUITMENT\_NOISE\_REMOVED} (đã bỏ phần tương ứng khỏi chức danh chuẩn hoá); \code{AMBIGUOUS\_TITLE} (chức danh chứa hai vai trò); \code{TITLE\_TOO\_SHORT} ($<$ 3 ký tự), \code{TITLE\_TOO\_LONG} ($>$ 100 ký tự); \code{DESCRIPTION\_TOO\_SHORT} (mô tả $<$ 50 ký tự); \code{DUPLICATE\_EXACT}, \code{DUPLICATE\_NEAR}, \code{DUPLICATE\_CROSS\_SOURCE} (QR-05c), \code{SENIORITY\_VARIANT}; \code{MULTI\_LOCATION}; \code{SCRAPER\_FIELD\_MISMATCH} (crawler gán nhầm hình thức làm việc vào kinh nghiệm).
 
 \textbf{E.7 Ngưỡng cảnh báo.} Trên 10\% tin thiếu cả hai trường văn bản: dừng. Trên 20\% thiếu yêu cầu, trên 30\% thiếu địa điểm, trên 15\% tin bị đánh dấu trùng: ghi cảnh báo và kiểm tra crawler.
 

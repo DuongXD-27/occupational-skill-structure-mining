@@ -95,6 +95,8 @@ def write_analysis(M, titles, out_dir, log=print, stability_iterations=config.ST
         _write(r4["method_comparison"], out, "rq4_method_comparison", files, log)
         _write(pd.DataFrame([r4["method_agreement"]]), out, "rq4_method_agreement", files, log)
         _write(r4["pca"], out, "rq4_pca_coordinates", files, log)
+        _write(r4["shuffled"], out, "rq4_shuffled_baseline", files, log)
+        _write(pd.DataFrame([r4["vs_shuffled"]]), out, "rq4_vs_shuffled", files, log)
         if "unblinded" in r4:
             _write(r4["profiles"].merge(r4["unblinded"], on="cluster"), out, "rq4_clusters_with_titles", files, log)
             _write(pd.DataFrame([r4["agreement"]]), out, "rq4_agreement", files, log)

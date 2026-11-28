@@ -28,6 +28,10 @@ STABILITY_SAMPLE_FRAC = 0.8         # mỗi vòng giữ lại 80% dữ liệu
 STABILITY_TIE_MARGIN = 0.02         # chênh trong khoảng này thì coi là hòa
 SILHOUETTE_TIE_MARGIN = 0.02        # hòa tiếp thì mới lấy k nhỏ hơn
 
+# Mốc dữ liệu xáo trộn cho RQ4 (28/11/2026): xáo độc lập từng cột kỹ năng, chạy lại ở k đã chọn.
+SHUFFLE_ITERATIONS = 20             # số lần xáo
+SHUFFLE_STABILITY_ITERATIONS = 20   # số vòng đo độ ổn định cho mỗi lần xáo
+
 # --- RQ2: bảng xếp hạng (spec mục 4) ---
 TOP_PAIRS_PER_METRIC = 30           # "Top 30 cặp kỹ năng theo từng thước đo"
 TOP_SKILLS_CHART = 30               # biểu đồ top 30 kỹ năng
