@@ -1,0 +1,62 @@
+{
+ "frozen_at": "2026-11-28T09:00:25.741055+00:00",
+ "note": "Chốt 28/11/2026 sau khi Dương duyệt 235 tin ITviec bị loại (data/labels/itviec_excluded_review_26-11.csv): giữ nguyên luật QR-06 bốn nguồn ngày 26/11.",
+ "git_head": "1465abaf151e80f6eb928444dfdc0f9267ac5645",
+ "python": "3.10.12",
+ "counts": {
+  "raw_records": 2406,
+  "valid_records": 567,
+  "valid_by_source": {
+   "CareerViet": 119,
+   "ITviec": 231,
+   "JobsGO": 54,
+   "TopCV": 163
+  }
+ },
+ "files": {
+  "data/raw/jobs_raw.jsonl": {
+   "sha256": "5597e71c63edcdf291afb7599831e77a03b65876c957c84d1c3a207d4056c520",
+   "bytes": 8934715
+  },
+  "data/processed/jobs_clean.parquet": {
+   "sha256": "6daebff57a18cc2c9ebd0194708c970591db6c2308eb2f83c250bc037e799500",
+   "bytes": 6713448
+  },
+  "data/processed/jobs_clean.quality_flags.jsonl": {
+   "sha256": "1b501400a7d6aaef5aac085093bae9779afd19fed9c69abe77f44b3e9ff46495",
+   "bytes": 172641
+  },
+  "data/features/job_skills.parquet": {
+   "sha256": "781864d173d7b25d17f5514ea2d579046ada8cdc1e4e5308a91bcd98ed7f7759",
+   "bytes": 22618
+  },
+  "data/features/job_skill_matrix.parquet": {
+   "sha256": "eb436c9795cbe6fe32328b66649407d4d33fe1632ae41aaa62cb2739f04d18d8",
+   "bytes": 80520
+  },
+  "taxonomy/skills_taxonomy.csv": {
+   "sha256": "635f24c2925d5a128f3594864d004c4c94cc24f60afa3f34c3a18ac19c453fff",
+   "bytes": 15669
+  },
+  "config/pipeline_itviec.json": {
+   "sha256": "378ecefc58cc9fbe62e14b5f3e2b4862f148e4da636a2bf5712d2be8fc8c0d89",
+   "bytes": 980
+  },
+  "config/location_mapping.csv": {
+   "sha256": "cf1fd25ac551a534adc9c9430db721f42bc69b9924c5b2f1fde24478fff9d75c",
+   "bytes": 1831
+  },
+  "src/cleaner/relevance.py": {
+   "sha256": "48edc46b9b9d9a814b44d51fa79865e1327808ffc5d6bb2e3b65f8ca9ad1a175",
+   "bytes": 10500
+  },
+  "src/data_ai_terms.py": {
+   "sha256": "0323a022885db2a31b352ff43340f6740db80deb287496d5de94fd66c465f373",
+   "bytes": 6017
+  },
+  "src/cleaner/duplicates.py": {
+   "sha256": "736cb27966c2604d0c45f4aaa05952edbeb70f39a06b8e83bcd756091df2d47f",
+   "bytes": 11145
+  }
+ }
+}

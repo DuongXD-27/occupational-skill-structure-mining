@@ -1,4 +1,3 @@
-# Mọi thư viện của đồ án (crawler, cleaner, parser, phân tích, kiểm thử)
 numpy
 pandas
 pyarrow
@@ -8,4 +7,5 @@ networkx
 matplotlib
 requests
 beautifulsoup4
+playwright
 pytest
