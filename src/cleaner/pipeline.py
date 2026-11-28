@@ -12,6 +12,7 @@ Execution order (report/main.tex §3.4):
           flagged (no year parsing — decision 2026-10-04)
   Step 6: QR-04 — Normalize job title
   Step 7: QR-05b — Near-duplicate check (needs normalized_job_title + normalized_location)
+  Step 7b: QR-05c — Cross-source duplicate check (same posting on another site)
   Step 8: QR-06 — Relevance classification
   Step 9: Export the 22-field table + a separate quality-flag log
 
@@ -33,7 +34,7 @@ import pandas as pd
 from .location import load_mapping, normalize_location
 from .title import normalize_title
 from .relevance import classify_relevance
-from .duplicates import detect_exact_duplicates, detect_near_duplicates
+from .duplicates import detect_cross_source_duplicates, detect_exact_duplicates, detect_near_duplicates
 
 logger = logging.getLogger(__name__)
 
@@ -308,6 +309,9 @@ def run_pipeline(
     # Step 7: QR-05b — Near-duplicate check (normalized fields are now available)
     logger.info("Step 7: QR-05b — Near-duplicate check")
     detect_near_duplicates(df, allow_jd_only=allow_jd_only_duplicates)
+    # Step 7b: QR-05c — the same posting re-published on another source
+    logger.info("Step 7b: QR-05c — Cross-source duplicate check")
+    detect_cross_source_duplicates(df)
 
     n_duplicates = int(df["duplicate_flag"].sum())
     dup_pct = n_duplicates / len(df) * 100 if len(df) else 0
@@ -325,6 +329,7 @@ def run_pipeline(
             raw_job_title=row.get("raw_job_title"),
             job_description=row.get("job_description"),
             job_requirements=row.get("job_requirements"),
+            source=row.get("source"),
         )
         df.at[i, "relevance_flag"] = bool(rel_flag)
         df.at[i, "exclusion_reason"] = excl_reason

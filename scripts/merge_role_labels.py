@@ -24,18 +24,28 @@ from pathlib import Path
 
 import pandas as pd
 
-ROLES = ["DA", "DE", "DS", "MLE", "AIE", "BA", "OTHER"]
+# Phạm vi Data/AI từ 28/11/2026. BA chỉ còn ở tệp gán theo hướng dẫn v1 và được đổi thành OTHER khi gộp
+# (BA làm SQL/dashboard đã được gán DA ngay từ v1); số tin bị đổi ghi trong role_summary.json.
+ROLES = ["DA", "DE", "DS", "MLE", "AIE", "OTHER"]
+LEGACY = {"BA": "OTHER"}
 FORMAT = "role-labels-v1"
 
 
 def load_reviews(pattern: str) -> dict[str, list[dict]]:
-    """{người gán: [nhãn]}. Bỏ qua file sai định dạng hoặc nhãn ngoài 7 vai trò."""
+    """{người gán: [nhãn]}. Báo lỗi khi file sai định dạng hoặc có nhãn ngoài danh mục."""
     out: dict[str, list[dict]] = {}
     for f in sorted(glob.glob(pattern)):
         doc = json.loads(Path(f).read_text(encoding="utf-8"))
         if doc.get("format") != FORMAT:
             raise ValueError(f"{f}: định dạng {doc.get('format')!r}, cần {FORMAT!r}")
         name = (doc.get("labeler") or Path(f).stem).strip()
+        for l in doc["labels"]:
+            for key in ("primary", "secondary"):
+                if (l.get(key) or "") in LEGACY:
+                    l["legacy_" + key] = l[key]
+                    l[key] = LEGACY[l[key]]
+            if l.get("secondary") == l.get("primary"):
+                l["secondary"] = ""
         bad = [l["job_id"] for l in doc["labels"] if l["primary"] not in ROLES or (l.get("secondary") or "") not in ROLES + [""]]
         if bad:
             raise ValueError(f"{f}: nhãn không hợp lệ ở {bad[:5]}")
@@ -105,6 +115,7 @@ def merge(reviews: dict[str, list[dict]], adjudicated: pd.DataFrame | None = Non
         "primary_counts": final["primary"].value_counts().reindex(ROLES, fill_value=0).to_dict() if len(final) else {},
         "pairwise_kappa": pairs,
         "most_confused": [{"roles": list(k), "n": v} for k, v in confused.most_common(10)],
+        "legacy_relabelled": sum(1 for v in reviews.values() for l in v if l.get("legacy_primary")),
     }
     return labels, pd.DataFrame(conflicts), summary
 

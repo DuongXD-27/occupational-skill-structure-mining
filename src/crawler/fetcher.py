@@ -3,6 +3,7 @@ HTTP Fetcher module with headers, session handling, polite rate-limiting, and er
 """
 
 import random
+import re
 import sys
 import time
 from typing import Optional, Tuple
@@ -29,14 +30,19 @@ DEFAULT_HEADERS = {
 # instead of retrying or trying to bypass the protection.
 BLOCK_STATUS_CODES = {401, 403, 503}
 
-_CHALLENGE_MARKERS = (
-    "cf-challenge",
-    "challenge-platform",
-    "cf-browser-verification",
+# Only real interstitial markers belong here. Normal TopCV pages embed the
+# Cloudflare "challenge-platform" script and a reCAPTCHA widget, so those
+# substrings are not evidence of a block (verified on live pages 12/11/2026).
+_CHALLENGE_TITLES = (
     "just a moment...",
     "attention required! | cloudflare",
-    "g-recaptcha",
-    "h-captcha",
+    "attention required | cloudflare",
+    "cf-browser-verification",
+)
+_CHALLENGE_BODY_MARKERS = (
+    'id="cf-wrapper"',
+    "cf-error-details",
+    "cf-browser-verification",
 )
 
 
@@ -54,11 +60,19 @@ def detect_block(status: Optional[int], html: Optional[str]) -> Optional[str]:
     """Return a reason string if the response shows the crawl is blocked, else None."""
     if status in BLOCK_STATUS_CODES:
         return f"HTTP {status}"
-    if html:
-        head = html[:20000].lower()
-        for marker in _CHALLENGE_MARKERS:
-            if marker in head:
+    if not html:
+        return None
+    head = html[:20000]
+    title_match = re.search(r"<title[^>]*>(.*?)</title>", head, re.IGNORECASE | re.DOTALL)
+    if title_match:
+        title = " ".join(title_match.group(1).split()).lower()
+        for marker in _CHALLENGE_TITLES:
+            if marker in title:
                 return f"bot challenge ({marker})"
+    lowered = head.lower()
+    for marker in _CHALLENGE_BODY_MARKERS:
+        if marker in lowered:
+            return f"bot challenge ({marker})"
     return None
 
 

@@ -11,6 +11,12 @@ Rules (QR-05, report/main.tex §3.4):
     4. job_description TF-IDF cosine ≥ 0.80  ← primary gate
 - Never delete duplicates; set duplicate_flag=True + duplicate_group_id.
 - SENIORITY_VARIANT flag when seniority level differs but meets threshold.
+- Cross-source duplicate (added 13/11/2026): the same posting re-published on another
+  site (ITviec, TopCV, CareerViet, JobsGO). Company names are written differently on each
+  site ("MB Bank" / "NGÂN HÀNG TMCP QUÂN ĐỘI"), so the same-company rule above misses them.
+  Rule: different source, TF-IDF cosine of description + requirements ≥ 0.85, both texts
+  ≥ 200 characters, and compatible normalized_location (equal, or either one missing or
+  "Nhiều địa điểm"). The earliest crawl is canonical. Flag DUPLICATE_CROSS_SOURCE.
 - JD-only path (JD cosine ≥ 0.95 + same company, bất kể title/location) là đề xuất
   gửi Leader, CHƯA được chốt trong QR-05 → tắt mặc định (allow_jd_only=False).
 
@@ -208,3 +214,73 @@ def detect_duplicates(df: pd.DataFrame, *, allow_jd_only: bool = False) -> pd.Da
     """Run QR-05a then QR-05b. Normalized title/location must already be present."""
     detect_exact_duplicates(df)
     return detect_near_duplicates(df, allow_jd_only=allow_jd_only)
+
+
+CROSS_SOURCE_COSINE = 0.85
+CROSS_SOURCE_MIN_TEXT = 200
+_MULTI_LOCATION = "Nhiều địa điểm"
+
+
+def _locations_compatible(a, b) -> bool:
+    if not a or not b or a != a or b != b:  # missing (None/NaN)
+        return True
+    return a == b or _MULTI_LOCATION in (a, b)
+
+
+def detect_cross_source_duplicates(df: pd.DataFrame, threshold: float = CROSS_SOURCE_COSINE) -> pd.DataFrame:
+    """QR-05c: flag a posting re-published on another source (see module docstring).
+
+    Only rows not already flagged are compared. Within each group of matching rows the
+    earliest crawl_timestamp (ties: input order) stays canonical.
+    """
+    _ensure_columns(df)
+    if "source" not in df.columns or df["source"].nunique(dropna=True) < 2:
+        return df
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    text = (df["job_description"].fillna("") + "\n" + df["job_requirements"].fillna("")).str.strip()
+    cand = [i for i in df.index if not df.at[i, "duplicate_flag"] and len(text[i]) >= CROSS_SOURCE_MIN_TEXT]
+    if len(cand) < 2:
+        return df
+    vec = TfidfVectorizer(sublinear_tf=True, ngram_range=(1, 2), min_df=1)
+    X = vec.fit_transform(text[cand].tolist())
+    sim = (X @ X.T).tocoo()
+    ts = {i: str(df.at[i, "crawl_timestamp"] or "\uffff") if "crawl_timestamp" in df.columns else "" for i in cand}
+    order = {i: k for k, i in enumerate(cand)}
+    pairs = []
+    for a, b, v in zip(sim.row, sim.col, sim.data):
+        if a >= b or v < threshold:
+            continue
+        i, j = cand[a], cand[b]
+        if df.at[i, "source"] == df.at[j, "source"]:
+            continue
+        if not _locations_compatible(df.at[i, "normalized_location"] if "normalized_location" in df.columns else None,
+                                     df.at[j, "normalized_location"] if "normalized_location" in df.columns else None):
+            continue
+        pairs.append((i, j))
+    # Union-find so a posting on three sites forms one group with one canonical record.
+    parent = {i: i for i in cand}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i, j in pairs:
+        ri, rj = find(i), find(j)
+        if ri != rj:
+            parent[rj] = ri
+    groups: dict = {}
+    for i in cand:
+        groups.setdefault(find(i), []).append(i)
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        members.sort(key=lambda i: (ts[i], order[i]))
+        canon = members[0]
+        for j in members[1:]:
+            df.at[j, "duplicate_flag"] = True
+            df.at[j, "duplicate_group_id"] = df.at[canon, "job_id"]
+            _add_flag(df, j, "DUPLICATE_CROSS_SOURCE")
+    return df

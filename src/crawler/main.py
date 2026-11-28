@@ -16,7 +16,7 @@ from typing import Dict, List, Optional, Set
 from src.crawler.fetcher import AccessBlockedError, PoliteFetcher, detect_block
 from src.crawler.listing import DEFAULT_SEED_URLS, ListingCrawler
 from src.crawler.parser import parse_job_html
-from src.crawler import topcv
+from src.crawler import careerviet, jobsgo, topcv
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -49,22 +49,62 @@ class CrawlerRunner:
         seed_urls: Optional[List[str]] = None,
         source: str = "itviec",
         include_broad: bool = False,
+        title_gate: bool = True,
+        engine: str = "http",
+        headless: bool = True,
+        user_data_dir: Optional[str] = None,
+        resume: bool = False,
+        max_pages_per_seed: Optional[int] = None,
     ):
         self.output_data = output_data
         self.output_log = output_log
         self.max_jobs = max_jobs
         self.parser_version = parser_version
-        self.fetcher = PoliteFetcher(delay_min=delay_min, delay_max=delay_max)
+        self.resume = resume
+        if engine == "browser":
+            from src.crawler.browser_fetcher import BrowserFetcher
+
+            self.fetcher = BrowserFetcher(
+                delay_min=delay_min,
+                delay_max=delay_max,
+                headless=headless,
+                user_data_dir=user_data_dir,
+            )
+        elif engine == "http":
+            self.fetcher = PoliteFetcher(delay_min=delay_min, delay_max=delay_max)
+        else:
+            raise ValueError(f"Engine không hỗ trợ: {engine}")
         if source == "topcv":
             self.source_name = topcv.SOURCE
             self.listing = topcv.TopCVListingCrawler(self.fetcher, seed_urls, include_broad=include_broad)
+            if max_pages_per_seed is not None:
+                self.listing.max_pages_per_seed = max_pages_per_seed
             self.parse = topcv.parse_topcv_html
+        elif source == "careerviet":
+            self.source_name = careerviet.SOURCE
+            self.listing = careerviet.CareerVietListingCrawler(
+                self.fetcher,
+                seed_urls,
+                max_pages_per_seed=max_pages_per_seed or 50,
+            )
+            self.parse = careerviet.parse_careerviet_html
+        elif source == "jobsgo":
+            self.source_name = jobsgo.SOURCE
+            self.listing = jobsgo.JobsGOListingCrawler(
+                self.fetcher,
+                seed_urls,
+                max_pages_per_seed=max_pages_per_seed or 20,
+            )
+            self.parse = jobsgo.parse_jobsgo_html
         elif source == "itviec":
             self.source_name = "ITviec"
             self.listing = ListingCrawler(self.fetcher, seed_urls=seed_urls)
             self.parse = parse_job_html
         else:
             raise ValueError(f"Nguồn không hỗ trợ: {source}")
+        if source in ("topcv", "careerviet", "jobsgo"):
+            # Trang đa ngành: bỏ thẻ tin không có từ khoá Data/AI trong chức danh.
+            self.listing.title_gate = title_gate
 
         # In-memory deduplication sets
         self.seen_urls: Set[str] = set()
@@ -76,13 +116,32 @@ class CrawlerRunner:
         self.blocked: Optional[AccessBlockedError] = None
 
     def init_storage(self):
-        """Prepare output files and write header to log CSV."""
+        """Prepare output files and write header to log CSV.
+
+        With `resume=True`, load the already-collected records, keep the log and
+        append only new records; otherwise both files are recreated.
+        """
         out_dir = os.path.dirname(self.output_data)
         if out_dir:
             os.makedirs(out_dir, exist_ok=True)
         log_dir = os.path.dirname(self.output_log)
         if log_dir:
             os.makedirs(log_dir, exist_ok=True)
+
+        if self.resume and os.path.exists(self.output_data):
+            with open(self.output_data, encoding="utf-8") as f:
+                for line in f:
+                    if not line.strip():
+                        continue
+                    record = json.loads(line)
+                    self.seen_urls.add(record["source_url"])
+                    self.seen_job_ids.add(record["job_id"])
+                    self.saved_records_count += 1
+            if not os.path.exists(self.output_log):
+                with open(self.output_log, "w", encoding="utf-8", newline="") as f:
+                    csv.writer(f).writerow(LOG_HEADER)
+            print(f"[Tiếp tục] Đã nạp {self.saved_records_count} bản ghi từ {self.output_data}")
+            return
 
         with open(self.output_log, "w", encoding="utf-8", newline="") as f:
             writer = csv.writer(f)
@@ -147,19 +206,24 @@ class CrawlerRunner:
         job_targets = self.listing.iter_job_targets()
 
         try:
-            self._crawl(job_targets)
-        except AccessBlockedError as exc:
-            # Nguồn chặn truy cập (HTTP 401/403/503 hoặc thử thách chống bot):
-            # dừng toàn bộ đợt thu thập, không thử vượt qua (report/main.tex §1.4, §3.1).
-            self.blocked = exc
-            print(f"\n[DỪNG] {exc}. Kết thúc đợt thu thập theo quy định nguồn dữ liệu.")
-            self.log_result(
-                source_url=exc.url,
-                status="FAILURE",
-                http_status=exc.status,
-                error_type="ACCESS_BLOCKED",
-                error_message=exc.reason,
-            )
+            try:
+                self._crawl(job_targets)
+            except AccessBlockedError as exc:
+                # Nguồn chặn truy cập (HTTP 401/403/503 hoặc thử thách chống bot):
+                # dừng toàn bộ đợt thu thập, không thử vượt qua (report/main.tex §1.4, §3.1).
+                self.blocked = exc
+                print(f"\n[DỪNG] {exc}. Kết thúc đợt thu thập theo quy định nguồn dữ liệu.")
+                self.log_result(
+                    source_url=exc.url,
+                    status="FAILURE",
+                    http_status=exc.status,
+                    error_type="ACCESS_BLOCKED",
+                    error_message=exc.reason,
+                )
+        finally:
+            close = getattr(self.fetcher, "close", None)
+            if callable(close):
+                close()
 
         self.print_summary()
 
@@ -258,18 +322,23 @@ class CrawlerRunner:
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Data & AI Job Crawler (ITviec, TopCV) - Capstone Project 2026"
+        description="Data & AI Job Crawler (ITviec, TopCV, CareerViet, JobsGO) - Capstone Project 2026"
     )
     parser.add_argument(
         "--source",
-        choices=("itviec", "topcv"),
+        choices=("itviec", "topcv", "careerviet", "jobsgo"),
         default="itviec",
-        help="Nguồn thu thập (mặc định: itviec). TopCV là nguồn thứ hai từ 2026-11-03.",
+        help="Nguồn thu thập (mặc định: itviec).",
     )
     parser.add_argument(
         "--include-broad",
         action="store_true",
         help="TopCV: thêm từ khóa rộng 'data', 'ai' (nhiều tin ngoài phạm vi, cleaner sẽ lọc)",
+    )
+    parser.add_argument(
+        "--no-title-gate",
+        action="store_true",
+        help="TopCV/CareerViet/JobsGO: mở cả tin có chức danh không chứa từ khoá Data/AI",
     )
     parser.add_argument(
         "--output-data",
@@ -295,34 +364,77 @@ def parse_args():
         "--parser-version",
         type=str,
         default=None,
-        help="Phiên bản parser ghi vào log/record (mặc định: ITviec v0.3, TopCV topcv-v0.1)",
+        help="Phiên bản parser ghi vào log/record (mặc định theo nguồn)",
+    )
+    parser.add_argument(
+        "--engine",
+        choices=("http", "browser"),
+        default=None,
+        help="Cách tải trang: http (requests) hoặc browser (Chrome thật qua Playwright). "
+             "Mặc định: http, riêng JobsGO dùng browser.",
+    )
+    parser.add_argument(
+        "--max-pages-per-seed",
+        type=int,
+        default=None,
+        help="Số trang tìm kiếm tối đa cho mỗi từ khóa (mặc định theo nguồn)",
+    )
+    parser.add_argument(
+        "--headed",
+        action="store_true",
+        help="Hiện cửa sổ trình duyệt (mặc định: headless)",
+    )
+    parser.add_argument(
+        "--user-data-dir",
+        type=str,
+        default=None,
+        help="Thư mục hồ sơ Chrome để giữ cookie giữa các lần chạy (tuỳ chọn)",
+    )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Nạp bản ghi đã có trong --output-data và chỉ thu thêm tin mới",
     )
     parser.add_argument(
         "--delay-min",
         type=float,
-        default=1.5,
-        help="Thời gian chờ tối thiểu giữa các request (giây, mặc định: 1.5)",
+        default=None,
+        help="Thời gian chờ tối thiểu giữa các request (giây; mặc định http 1.5, browser 2.0)",
     )
     parser.add_argument(
         "--delay-max",
         type=float,
-        default=2.5,
-        help="Thời gian chờ tối đa giữa các request (giây, mặc định: 2.5)",
+        default=None,
+        help="Thời gian chờ tối đa giữa các request (giây; mặc định http 2.5, browser 4.0)",
     )
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
+    if args.engine is None:
+        args.engine = "browser" if args.source == "jobsgo" else "http"
+    if args.delay_min is None:
+        args.delay_min = 2.0 if args.engine == "browser" else 1.5
+    if args.delay_max is None:
+        args.delay_max = 4.0 if args.engine == "browser" else 2.5
     day = datetime.now(timezone.utc).strftime("%Y%m%d")
     if args.source == "topcv":
         output_data = args.output_data or f"data/raw/topcv/jobs_topcv_{day}.jsonl"
         output_log = args.output_log or f"data/raw/topcv/crawl_log_topcv_{day}.csv"
         parser_version = args.parser_version or topcv.PARSER_VERSION
+    elif args.source == "careerviet":
+        output_data = args.output_data or f"data/raw/careerviet/jobs_careerviet_{day}.jsonl"
+        output_log = args.output_log or f"data/raw/careerviet/crawl_log_careerviet_{day}.csv"
+        parser_version = args.parser_version or careerviet.PARSER_VERSION
+    elif args.source == "jobsgo":
+        output_data = args.output_data or f"data/raw/jobsgo/jobs_jobsgo_{day}.jsonl"
+        output_log = args.output_log or f"data/raw/jobsgo/crawl_log_jobsgo_{day}.csv"
+        parser_version = args.parser_version or jobsgo.PARSER_VERSION
     else:
         output_data = args.output_data or f"data/raw/itviec/jobs_itviec_{day}.jsonl"
         output_log = args.output_log or f"data/raw/itviec/crawl_log_itviec_{day}.csv"
-        parser_version = args.parser_version or "v0.3"
+        parser_version = args.parser_version or "v0.4"  # v0.4: location/experience from JSON-LD
     runner = CrawlerRunner(
         output_data=output_data,
         output_log=output_log,
@@ -332,6 +444,12 @@ def main():
         delay_max=args.delay_max,
         source=args.source,
         include_broad=args.include_broad,
+        title_gate=not args.no_title_gate,
+        engine=args.engine,
+        headless=not args.headed,
+        user_data_dir=args.user_data_dir,
+        resume=args.resume,
+        max_pages_per_seed=args.max_pages_per_seed,
     )
     runner.run()
     if runner.blocked is not None:

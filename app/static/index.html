@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill Navigator</title>
+<style>
+:root{
+  --bg:#f5f4f0;--panel:#fff;--ink:#1c1c1a;--muted:#6a6963;--line:#e1dfd8;--soft:#efede7;
+  --accent:#24548f;--accent-ink:#fff;--req:#1f6b45;--req-bg:#e2f1e8;--pref:#8a5a0b;--pref-bg:#f8eedb;
+  --men:#5f5e59;--men-bg:#eeede8;--warn-bg:#fdf3d8;--warn-ink:#6b4c07;--bad:#9a2f2f;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#151514;--panel:#1e1e1c;--ink:#ecebe5;--muted:#a3a19a;--line:#33322e;--soft:#272724;
+  --accent:#8db3ea;--accent-ink:#10233d;--req:#71cf9c;--req-bg:#1b3527;--pref:#e9b45c;--pref-bg:#3a2d15;
+  --men:#b3b1aa;--men-bg:#2b2a27;--warn-bg:#3a3014;--warn-ink:#f0d48a;--bad:#ef8a8a;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+header h1{font-size:18px;margin:0;letter-spacing:-.01em}
+header .sub{color:var(--muted);font-size:13px}
+nav.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer}
+nav.tabs button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
+.banner{background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 10px}
+.card h3{font-size:13px;margin:16px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=text],textarea{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:9px 11px;font:inherit}
+textarea{min-height:220px;resize:vertical}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;background:var(--panel)}
+.chip.req{background:var(--req-bg);border-color:transparent;color:var(--req)}
+.chip.pref{background:var(--pref-bg);border-color:transparent;color:var(--pref)}
+.chip.men{background:var(--men-bg);border-color:transparent;color:var(--men)}
+.chip.miss{border-style:dashed;color:var(--muted)}
+.chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px;padding:0 0 0 2px}
+.big{font-size:26px;font-weight:700;margin:2px 0}
+.muted{color:var(--muted)}
+.bar{display:grid;grid-template-columns:70px 1fr 52px;align-items:center;gap:10px;margin:5px 0;font-size:14px}
+.bar .track{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);border-radius:5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.ev{font-size:12.5px;color:var(--muted)}
+.rolepick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.rolepick button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer;text-align:left}
+.rolepick button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.rolepick small{display:block;color:var(--muted);font-size:12px}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.err{color:var(--bad)}
+.rank{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.rank .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.hidden{display:none}
+@media (max-width:760px){.grid2{grid-template-columns:1fr} header{padding:12px 16px} nav.tabs{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Skill Navigator</h1>
+    <div class="sub" id="sub">Đang tải…</div>
+  </div>
+  <nav class="tabs" aria-label="Chức năng">
+    <button data-tab="analyze" class="on">Phân tích một tin</button>
+    <button data-tab="role">Xem một vai trò</button>
+    <button data-tab="me">Kỹ năng của tôi</button>
+  </nav>
+</header>
+<main>
+  <div id="banner" class="banner hidden"></div>
+
+  <section id="tab-analyze">
+    <div class="card">
+      <h2>Dán một tin tuyển dụng</h2>
+      <label for="a-title">Chức danh (không bắt buộc, chỉ để so với kết luận theo nội dung)</label>
+      <input type="text" id="a-title" placeholder="Ví dụ: AI Engineer">
+      <label for="a-text">Toàn bộ nội dung tin: mô tả, yêu cầu, ưu tiên…</label>
+      <textarea id="a-text" placeholder="Dán nguyên văn tin vào đây. Nên giữ các tiêu đề như &quot;Yêu cầu&quot;, &quot;Ưu tiên&quot;, &quot;Nice to have&quot; để phân biệt kỹ năng bắt buộc và ưu tiên."></textarea>
+      <button class="btn" id="a-go">Phân tích</button>
+      <span id="a-err" class="err"></span>
+    </div>
+    <div id="a-out" class="hidden">
+      <div class="grid2">
+        <div class="card">
+          <h2>Vai trò theo nội dung</h2>
+          <div class="big" id="a-role"></div>
+          <div id="a-title-note" class="note"></div>
+          <h3>Xác suất từng vai trò</h3>
+          <div id="a-probs"></div>
+        </div>
+        <div class="card">
+          <h2>So với kỹ năng cốt lõi của vai trò</h2>
+          <div id="a-core"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Kỹ năng trong tin</h2>
+        <div class="chips" style="margin-bottom:10px">
+          <span class="chip req">bắt buộc</span><span class="chip pref">ưu tiên</span><span class="chip men">chỉ nhắc</span>
+        </div>
+        <table><thead><tr><th>Kỹ năng</th><th>Mức</th><th>Câu trong tin</th></tr></thead><tbody id="a-skills"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-role" class="hidden">
+    <div class="rolepick" id="r-pick"></div>
+    <div id="r-out"></div>
+  </section>
+
+  <section id="tab-me" class="hidden">
+    <div class="card">
+      <h2>Bạn đang có những kỹ năng nào?</h2>
+      <label for="m-input">Gõ tên kỹ năng rồi Enter (chọn trong danh sách gợi ý)</label>
+      <input type="text" id="m-input" list="skill-list" placeholder="Ví dụ: Python, SQL, Power BI">
+      <datalist id="skill-list"></datalist>
+      <div class="chips" id="m-chips" style="margin-top:10px"></div>
+      <button class="btn" id="m-go">Đối chiếu</button>
+      <button class="btn ghost" id="m-clear">Xoá hết</button>
+      <span id="m-err" class="err"></span>
+    </div>
+    <div id="m-out" class="hidden">
+      <div class="grid2">
+        <div class="card"><h2>Bạn hợp vai trò nào</h2><div id="m-rank"></div></div>
+        <div class="card"><h2>Nên học tiếp</h2><div id="m-next"></div><div class="note" id="m-next-note"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const pct = (x) => x == null ? "–" : Math.round(x * 100) + "%";
+const LV = {required: ["req", "bắt buộc"], preferred: ["pref", "ưu tiên"], mentioned: ["men", "chỉ nhắc"]};
+let META = null, mySkills = [];
+try { mySkills = JSON.parse(localStorage.getItem("sn-skills") || "[]"); } catch (e) { mySkills = []; }
+const saveSkills = () => { try { localStorage.setItem("sn-skills", JSON.stringify(mySkills)); } catch (e) {} };
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+document.querySelectorAll("nav.tabs button").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("nav.tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  ["analyze", "role", "me"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+});
+
+function bars(container, items) {
+  container.textContent = "";
+  for (const it of items) {
+    const row = el("div", "bar");
+    row.append(el("span", null, it.label));
+    const tr = el("div", "track"); const f = el("div", "fill"); f.style.width = Math.max(1, it.value * 100) + "%"; tr.append(f);
+    row.append(tr, el("span", "muted", pct(it.value)));
+    container.append(row);
+  }
+}
+function chips(container, list, cls) {
+  container.textContent = "";
+  if (!list || !list.length) { container.append(el("span", "muted", "(không có)")); return; }
+  for (const s of list) container.append(el("span", "chip " + (cls || ""), s));
+}
+
+// ------------------------------------------------------------ 1. phân tích tin
+$("a-go").onclick = async () => {
+  $("a-err").textContent = "";
+  const text = $("a-text").value.trim();
+  if (text.length < 40) { $("a-err").textContent = " Nội dung quá ngắn."; return; }
+  $("a-go").disabled = true;
+  try {
+    const r = await api("/api/analyze", {title: $("a-title").value, text});
+    $("a-role").textContent = r.role + " · " + r.role_name;
+    const tn = $("a-title-note"); tn.textContent = "";
+    if (r.title_role) tn.textContent = r.title_misleading
+      ? `Chức danh gợi ý ${r.title_role}, nhưng nội dung giống ${r.role} hơn.`
+      : `Chức danh và nội dung cùng chỉ về ${r.role}.`;
+    bars($("a-probs"), r.probabilities.map((p) => ({label: p.role, value: p.p})));
+    const core = $("a-core"); core.textContent = "";
+    if (!r.role_core.length) core.append(el("p", "muted", r.role === "OTHER"
+      ? "Tin này không phải việc Data/AI theo nội dung."
+      : "Vai trò này chưa có kỹ năng cốt lõi ổn định (dữ liệu chưa đủ để kết luận)."));
+    else {
+      const have = r.role_core.filter((c) => c.in_posting).map((c) => c.skill);
+      const miss = r.role_core.filter((c) => !c.in_posting).map((c) => c.skill);
+      core.append(el("h3", null, "Tin có nhắc")); const a = el("div", "chips"); chips(a, have, "req"); core.append(a);
+      core.append(el("h3", null, "Tin không nhắc")); const b = el("div", "chips"); chips(b, miss, "miss"); core.append(b);
+      core.append(el("p", "note", `Kỹ năng cốt lõi: từ một nửa số tin ${r.role} trong dữ liệu đặt là bắt buộc.`));
+    }
+    const tb = $("a-skills"); tb.textContent = "";
+    if (!r.skills.length) { const tr = el("tr"); const td = el("td", "muted", "Không tìm thấy kỹ năng nào trong danh mục."); td.colSpan = 3; tr.append(td); tb.append(tr); }
+    for (const s of r.skills) {
+      const tr = el("tr");
+      tr.append(el("td", null, s.skill));
+      const td = el("td"); td.append(el("span", "chip " + LV[s.level][0], LV[s.level][1])); tr.append(td);
+      tr.append(el("td", "ev", s.evidence));
+      tb.append(tr);
+    }
+    $("a-out").classList.remove("hidden");
+  } catch (e) { $("a-err").textContent = " " + e.message; }
+  $("a-go").disabled = false;
+};
+
+// ------------------------------------------------------------ 2. vai trò
+async function showRole(code) {
+  document.querySelectorAll("#r-pick button").forEach((b) => b.classList.toggle("on", b.dataset.code === code));
+  const out = $("r-out"); out.textContent = "";
+  let r; try { r = await api("/api/role/" + code); } catch (e) { out.append(el("p", "err", e.message)); return; }
+  const c1 = el("div", "card");
+  c1.append(el("h2", null, `${r.code} · ${r.name}`), el("p", "muted", `${r.n_jobs} tin hợp lệ trong dữ liệu.`));
+  if (!r.analysed) c1.append(el("p", "note", "Dưới 15 tin: không đưa ra kết luận về kỹ năng cho vai trò này."));
+  for (const [h, list, cls, note] of [
+    ["Kỹ năng cốt lõi", r.core, "req", "từ 50% số tin đặt là bắt buộc, ổn định khi lấy mẫu lại"],
+    ["Có thì tốt", r.nice_to_have, "pref", "có ở từ 20% số tin, chủ yếu ở dạng ưu tiên"],
+    ["Đặc trưng của vai trò", r.distinctive, "", "bắt buộc ở vai trò này nhiều gấp từ 2 lần các vai trò khác"]]) {
+    c1.append(el("h3", null, h)); const d = el("div", "chips"); chips(d, list, cls); c1.append(d); c1.append(el("div", "note", note));
+  }
+  out.append(c1);
+  const g = el("div", "grid2");
+  const c2 = el("div", "card"); c2.append(el("h2", null, "Chức danh thường gặp"));
+  const t2 = el("table"); t2.innerHTML = "<thead><tr><th>Chức danh</th><th>Số tin</th></tr></thead>"; const b2 = el("tbody");
+  for (const [t, n] of Object.entries(r.titles)) { const tr = el("tr"); tr.append(el("td", null, t), el("td", "num", String(n))); b2.append(tr); }
+  t2.append(b2); c2.append(t2);
+  c2.append(el("p", "note", "Cùng một việc có nhiều tên gọi; khác tên chưa chắc khác việc."));
+  const c3 = el("div", "card"); c3.append(el("h2", null, "Tỉ lệ tin yêu cầu từng kỹ năng"));
+  const t3 = el("table"); t3.innerHTML = "<thead><tr><th>Kỹ năng</th><th>Bắt buộc</th><th>Ưu tiên</th><th>Có nhắc</th></tr></thead>"; const b3 = el("tbody");
+  for (const s of r.skills.slice(0, 20)) { const tr = el("tr"); tr.append(el("td", null, s.skill), el("td", "num", pct(s.required_rate)), el("td", "num", pct(s.preferred_rate)), el("td", "num", pct(s.present_rate))); b3.append(tr); }
+  t3.append(b3); c3.append(t3);
+  g.append(c2, c3); out.append(g);
+}
+
+// ------------------------------------------------------------ 3. kỹ năng của tôi
+function renderMine() {
+  const c = $("m-chips"); c.textContent = "";
+  for (const s of mySkills) {
+    const ch = el("span", "chip", s); const x = el("button", null, "×"); x.title = "Bỏ"; x.onclick = () => { mySkills = mySkills.filter((y) => y !== s); saveSkills(); renderMine(); };
+    ch.append(x); c.append(ch);
+  }
+}
+function addSkill(v) {
+  v = (v || "").trim(); if (!v) return;
+  const hit = META.skills.find((s) => s.toLowerCase() === v.toLowerCase());
+  if (!hit) { $("m-err").textContent = ` "${v}" không có trong danh mục kỹ năng.`; return; }
+  $("m-err").textContent = "";
+  if (!mySkills.includes(hit)) mySkills.push(hit);
+  saveSkills(); renderMine(); $("m-input").value = "";
+}
+$("m-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addSkill(e.target.value); } });
+$("m-input").addEventListener("change", (e) => { if (META.skills.includes(e.target.value)) addSkill(e.target.value); });
+$("m-clear").onclick = () => { mySkills = []; saveSkills(); renderMine(); $("m-out").classList.add("hidden"); };
+$("m-go").onclick = async () => {
+  if (!mySkills.length) { $("m-err").textContent = " Thêm ít nhất một kỹ năng."; return; }
+  try {
+    const r = await api("/api/match", {skills: mySkills});
+    const rk = $("m-rank"); rk.textContent = "";
+    for (const x of r.ranking) {
+      const d = el("div", "rank"); const top = el("div", "top");
+      top.append(el("b", null, `${x.role} · ${x.name}`), el("span", "muted", "độ hợp " + pct(x.score)));
+      d.append(top);
+      if (x.core_coverage != null) d.append(el("div", "note", `Đã có ${x.core_have.length}/${x.core_have.length + x.core_missing.length} kỹ năng cốt lõi.`));
+      const miss = x.core_missing.length ? x.core_missing : x.important_missing.slice(0, 5);
+      if (miss.length) { d.append(el("div", "note", x.core_missing.length ? "Còn thiếu (cốt lõi):" : "Hay được yêu cầu mà bạn chưa có:")); const ch = el("div", "chips"); chips(ch, miss, "miss"); d.append(ch); }
+      rk.append(d);
+    }
+    const nx = $("m-next"); chips(nx, r.next_skills, "pref");
+    const t3 = META.task3 || {};
+    $("m-next-note").textContent = "Gợi ý dựa trên các kỹ năng hay đi cùng kỹ năng bạn có và hồ sơ vai trò bạn hợp nhất." +
+      (t3.role_aware != null ? ` Khi kiểm tra bằng cách che 2 kỹ năng của mỗi tin, cách gợi ý này đoán lại đúng ${pct(t3.role_aware)} (mốc "kỹ năng phổ biến nhất": ${pct(t3.popularity)}).` : "");
+    $("m-out").classList.remove("hidden");
+  } catch (e) { $("m-err").textContent = " " + e.message; }
+};
+
+// ------------------------------------------------------------ khởi động
+(async () => {
+  try { META = await api("/api/meta"); } catch (e) { $("sub").textContent = "Không tải được dữ liệu: " + e.message; return; }
+  $("sub").textContent = `${META.n_valid} tin Data/AI từ ITviec, TopCV, CareerViet, JobsGO · dựng ${META.built_at.slice(0, 10)}`;
+  if (META.basis !== "human") {
+    const b = $("banner"); b.classList.remove("hidden");
+    b.textContent = "Bản thử: vai trò đang được học từ nhãn suy ra chức danh, chưa có nhãn người gán. Kết quả chỉ để xem thử.";
+  }
+  const dl = $("skill-list"); for (const s of META.skills) { const o = el("option"); o.value = s; dl.append(o); }
+  const pick = $("r-pick");
+  for (const r of META.roles) {
+    const b = el("button"); b.dataset.code = r.code; b.append(el("b", null, r.code)); b.append(el("small", null, `${r.name} · ${r.n_jobs} tin`));
+    b.onclick = () => showRole(r.code); pick.append(b);
+  }
+  renderMine();
+  if (META.roles.length) showRole(META.roles[0].code);
+})();
+</script>
+</body>
+</html>

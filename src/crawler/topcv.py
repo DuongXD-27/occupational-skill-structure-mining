@@ -27,6 +27,7 @@ from typing import Any, Dict, Generator, List, Optional, Set, Tuple
 from bs4 import BeautifulSoup, Tag
 
 from src.crawler.fetcher import AccessBlockedError, PoliteFetcher, detect_block
+from src.data_ai_terms import is_data_ai_title
 from src.crawler.parser import element_raw_text, raw_or_none, rendered_text
 
 SOURCE = "TopCV"
@@ -95,7 +96,7 @@ class TopCVListingCrawler:
     """Duyệt các trang tìm kiếm TopCV, trả về (detail_url, source_job_id, card_title)."""
 
     def __init__(self, fetcher: PoliteFetcher, seed_urls_: Optional[List[str]] = None,
-                 include_broad: bool = False, max_pages_per_seed: int = 20):
+                 include_broad: bool = False, max_pages_per_seed: int = 20, title_gate: bool = True):
         self.fetcher = fetcher
         self.seed_urls = seed_urls_ or seed_urls(include_broad)
         self.max_pages_per_seed = max_pages_per_seed
@@ -103,6 +104,11 @@ class TopCVListingCrawler:
         self.pages_scanned_per_seed: Dict[str, int] = {}
         self.total_discovered_urls = 0
         self.total_duplicates_skipped = 0
+        # Lọc thẻ theo chức danh (src/data_ai_terms.py): thẻ không có từ khoá Data/AI không
+        # được mở trang chi tiết; dừng từ khoá sau 2 trang liên tiếp không có thẻ nào khớp
+        # (JobsGO trả tin bất kỳ khi hết kết quả). Tắt bằng title_gate=False.
+        self.title_gate = title_gate
+        self.total_off_topic_skipped = 0
 
     def iter_job_targets(self, max_jobs: Optional[int] = None
                          ) -> Generator[Tuple[str, Optional[str], Optional[str]], None, None]:
@@ -111,6 +117,7 @@ class TopCVListingCrawler:
             self.pages_scanned_per_seed[seed] = 0
             page_url: Optional[str] = seed
             print(f"\n[TopCV] Bắt đầu từ khóa: {seed}")
+            off_topic_pages = 0
             while page_url and self.pages_scanned_per_seed[seed] < self.max_pages_per_seed:
                 status, html, error = self.fetcher.fetch(page_url)
                 self.pages_scanned_per_seed[seed] += 1
@@ -122,8 +129,13 @@ class TopCVListingCrawler:
                     break
                 cards, next_url = parse_listing(html)
                 new = 0
+                on_topic = 0
                 for detail_url, title in cards:
                     self.total_discovered_urls += 1
+                    if self.title_gate and title and not is_data_ai_title(title):
+                        self.total_off_topic_skipped += 1
+                        continue
+                    on_topic += 1
                     if detail_url in self.visited_urls:
                         self.total_duplicates_skipped += 1
                         continue
@@ -133,7 +145,14 @@ class TopCVListingCrawler:
                     yielded += 1
                     if max_jobs is not None and yielded >= max_jobs:
                         return
-                print(f"[TopCV] {page_url}: {len(cards)} thẻ ({new} mới)")
+                print(f"[TopCV] {page_url}: {len(cards)} thẻ ({new} mới, {len(cards) - on_topic} lệch chủ đề)")
+                if self.title_gate and cards and on_topic == 0:
+                    off_topic_pages += 1
+                    if off_topic_pages >= 2:
+                        print("[TopCV] Dừng từ khoá: 2 trang liên tiếp không có tin Data/AI")
+                        break
+                else:
+                    off_topic_pages = 0
                 if not cards:
                     break
                 page_url = next_url

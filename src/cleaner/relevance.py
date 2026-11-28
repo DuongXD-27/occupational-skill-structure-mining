@@ -10,6 +10,20 @@ Decision flow (QR-06, report/main.tex §3.4):
       If any match → relevance_flag=true.
   Step 3 — Explicit default:
       If neither list matches → relevance_flag=true + MANUAL_REVIEW_REQUIRED.
+
+  Strict path (added 13/11/2026 for TopCV, CareerViet, JobsGO; extended to ITviec
+  on 26/11/2026 so that all four sources are filtered by the same rule):
+      One Data/AI word anywhere in a long posting is not evidence: general job boards
+      return many unrelated postings for Data/AI keywords, and on ITviec the old rule
+      kept backend, QA and BA postings that only mention "AI is a plus". After Steps
+      1–1b, a posting is kept only if
+        (a) the title has a Data/AI term (src/data_ai_terms.is_data_ai_title), or
+        (b) the text names at least three distinct Data/AI skills, two of which are not
+            generic tools (SQL, Power BI) → kept with flag BODY_EVIDENCE_ONLY.
+      Otherwise relevance_flag=false, exclusion_reason=NO_DATA_AI_EVIDENCE.
+      There is no "keep by default". Every record in the pipeline carries a source,
+      so every record takes this path. Calling classify_relevance() without a source
+      runs Steps 2–3 (the rule of 30/09/2026), kept only to reproduce the first reports.
   Step 4 — Text quality check:
       If job_description < 50 chars → DESCRIPTION_TOO_SHORT.
       If both fields < 50 chars → exclusion_reason=INSUFFICIENT_TEXT.
@@ -22,6 +36,12 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from src.data_ai_terms import has_body_evidence, is_data_ai_title
+
+# Sources filtered so far. All of them take the strict path; the set is only documentation
+# of which sources the rule was checked on (report/main.tex, QR-06).
+KNOWN_SOURCES = frozenset({"ITviec", "TopCV", "CareerViet", "JobsGO"})
+
 # ---------------------------------------------------------------------------
 # Step 1: Exclusion patterns  (applied to normalized_job_title, case-insensitive)
 # Each tuple: (regex_pattern, exclusion_reason)
@@ -33,8 +53,11 @@ _EXCLUSION_RULES: list[tuple[re.Pattern, str]] = [
 
     # Pure IT – no Data/AI
     (re.compile(
-        r"\b(software\s+engineer(?!\s+(ai|ml|data))|web\s+developer|front[\s-]?end\s+developer|"
-        r"back[\s-]?end\s+developer|mobile\s+developer|android\s+developer|ios\s+developer|"
+        # "AI Software Engineer", "Software Engineer (LLM Agents)", "Back-End Developer
+        # (Python, AI/ML)" are Data/AI roles and must not be excluded here (26/11/2026).
+        r"\b((?<!\bai\s)(?<!\bml\s)software\s+engineer(?!\s*\(?\s*(ai|ml|data|llm)\b)|"
+        r"web\s+developer|front[\s-]?end\s+developer|"
+        r"back[\s-]?end\s+developer(?!\s*\([^)]*\b(ai/ml|machine\s+learning|llm)\b)|mobile\s+developer|android\s+developer|ios\s+developer|"
         r"devops\s+engineer|site\s+reliability|sre\b|system\s+admin|sysadmin|"
         r"network\s+engineer|qa\s+engineer|quality\s+assurance|tester\b|"
         r"sap\s+(specialist|mm|fico|hcm|sd|pp|wm|consultant)|erp\s+consultant)\b",
@@ -53,7 +76,7 @@ _EXCLUSION_RULES: list[tuple[re.Pattern, str]] = [
     # Finance / Operations / Legal
     (re.compile(
         r"\b(accountant|chief\s+accountant|financial\s+analyst(?!\s+data)|"
-        r"logistics|supply\s+chain|operations\s+manager|"
+        r"logistics|supply\s+chain|(?<!\bai\s)operations\s+manager|"
         r"legal\s+counsel|compliance\s+officer|paralegal)\b",
         re.IGNORECASE), "NOT_DATA_AI_ROLE"),
 
@@ -137,6 +160,7 @@ def classify_relevance(
     raw_job_title: Optional[str],
     job_description: Optional[str],
     job_requirements: Optional[str],
+    source: Optional[str] = None,
 ) -> tuple[bool, Optional[str], list[str]]:
     """
     Classify a job posting for Data/AI relevance.
@@ -178,6 +202,15 @@ def classify_relevance(
     # --- Step 1b: non-technical role without any data/technical role word ---
     if check_title and _NON_TECH_ROLE_RE.search(check_title) and not _TECH_ROLE_RE.search(check_title):
         return False, "NOT_DATA_AI_ROLE", flags
+
+    # --- Strict path: every source (26/11/2026) ---
+    if source is not None:
+        if is_data_ai_title(title_raw) or is_data_ai_title(title_norm):
+            return True, None, flags
+        if has_body_evidence(jd, jr):
+            flags.append("BODY_EVIDENCE_ONLY")
+            return True, None, flags
+        return False, "NO_DATA_AI_EVIDENCE", flags
 
     # --- Step 2: Whitelist Check ---
     combined = " ".join([title_raw, jd, jr])

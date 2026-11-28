@@ -17,15 +17,24 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 
+# Phạm vi Data/AI (từ 28/11/2026): bỏ lớp BA của bản 07/11. BA nghiệp vụ là OTHER; BA mà việc chính là
+# SQL/dashboard là DA. Câu hỏi khi gán: đầu ra chính của người này là gì? (config/role_guideline_data_ai.md)
 ROLES = [
-    ("DA", "Phân tích dữ liệu & BI", "Báo cáo, dashboard, phân tích trả lời câu hỏi kinh doanh"),
-    ("DE", "Kỹ nghệ & quản trị dữ liệu", "Pipeline, kho/hồ dữ liệu, governance, chất lượng dữ liệu"),
-    ("DS", "Khoa học dữ liệu", "Mô hình thống kê/dự đoán để ra quyết định, thí nghiệm A/B"),
-    ("MLE", "Kỹ sư học máy (gồm MLOps)", "Huấn luyện, tối ưu, triển khai mô hình ML/DL"),
-    ("AIE", "Kỹ sư ứng dụng AI (LLM)", "Sản phẩm dùng mô hình có sẵn: LLM API, RAG, agent, prompt"),
-    ("BA", "Phân tích nghiệp vụ", "Tài liệu yêu cầu, user story, quy trình; không phải phân tích số liệu"),
-    ("OTHER", "Không phải Data/AI", "Phần mềm, hạ tầng, DBA, quản lý, kinh doanh; Data/AI < 1/3 công việc"),
+    ("DA", "Phân tích dữ liệu & BI", "Báo cáo, dashboard, phân tích trả lời câu hỏi kinh doanh; BA làm SQL/dashboard"),
+    ("DE", "Kỹ nghệ dữ liệu", "Pipeline, ETL/ELT, kho/hồ dữ liệu, nền tảng dữ liệu, governance, chất lượng dữ liệu"),
+    ("DS", "Khoa học dữ liệu", "Mô hình thống kê/dự đoán để ra quyết định, A/B test, mô hình rủi ro/tín dụng"),
+    ("MLE", "Kỹ sư học máy (gồm MLOps)", "Huấn luyện, tối ưu, triển khai, vận hành mô hình ML/DL và nền tảng phục vụ mô hình"),
+    ("AIE", "Kỹ sư ứng dụng AI (LLM)", "Xây sản phẩm trên mô hình có sẵn: LLM API, RAG, agent, prompt, đánh giá/an toàn AI"),
+    ("OTHER", "Không phải Data/AI", "Phần mềm, QA, DevOps, DBA, BA nghiệp vụ, sản phẩm, kinh doanh; chỉ DÙNG AI làm công cụ"),
 ]
+
+
+SAMPLE_ID = "role-sample-v2"
+
+
+def _s(v) -> str:
+    """Chuỗi đã cắt khoảng trắng; None/NaN thành chuỗi rỗng (pandas mới đọc ô trống thành NaN)."""
+    return v.strip() if isinstance(v, str) else ""
 
 
 def build_data(clean: pd.DataFrame, sample: pd.DataFrame) -> dict:
@@ -36,10 +45,10 @@ def build_data(clean: pd.DataFrame, sample: pd.DataFrame) -> dict:
         jobs.append({
             "id": r.job_id,
             "b": r.batch,
-            "d": (row.get("job_description") or "").strip(),
-            "q": (row.get("job_requirements") or "").strip(),
+            "d": _s(row.get("job_description")),
+            "q": _s(row.get("job_requirements")),
         })
-    return {"version": "role-labels-v1", "roles": ROLES, "jobs": jobs}
+    return {"version": "role-labels-v1", "sample": SAMPLE_ID, "guideline": "data-ai-v2", "roles": ROLES, "jobs": jobs}
 
 
 def main() -> None:

@@ -1,5 +1,6 @@
 // Gán nhãn vai trò, chạy offline. Lưu trong localStorage, xuất/nhập JSON "role-labels-v1".
-const KEY = "role-labels-v1";
+// Mỗi mẫu một chỗ lưu riêng, để nhãn của mẫu cũ không lẫn vào mẫu mới.
+const KEY = "role-labels:" + (DATA.sample || DATA.version);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -77,7 +78,7 @@ $("exp").onclick = () => {
   const labels = Object.entries(st.labels).filter(([, l]) => l.p).map(([id, l]) => ({
     job_id: id, batch: bmap[id] || "", primary: l.p, secondary: l.s || "", unsure: !!l.u, note: l.n || "", labeled_at: l.t || "",
   }));
-  const doc = { format: DATA.version, guideline: "v1", labeler: st.name, exported_at: new Date().toISOString(), labels };
+  const doc = { format: DATA.version, guideline: DATA.guideline || "v1", sample: DATA.sample || "", labeler: st.name, exported_at: new Date().toISOString(), labels };
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 1)], { type: "application/json" }));
   a.download = `role_labels_${st.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9_-]+/g, "_")}.json`;

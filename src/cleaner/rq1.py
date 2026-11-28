@@ -81,7 +81,10 @@ def compute_rq1(clean: pd.DataFrame) -> dict:
         raise ValueError("RQ1: có tin hợp lệ thiếu normalized_job_title")
 
     raw_keys = df["raw_job_title"].map(raw_title_key)
-    norm_counts = df["normalized_job_title"].value_counts()
+    # Sắp xếp ổn định: tần suất giảm dần, hòa thì theo tên, để top 20 giống nhau
+    # trên mọi phiên bản pandas (26/11/2026).
+    norm_counts = (df["normalized_job_title"].value_counts().sort_index(kind="stable")
+                   .sort_values(ascending=False, kind="stable"))
     raw_counts = raw_keys.value_counts()
 
     n_raw, n_norm = int(raw_counts.size), int(norm_counts.size)

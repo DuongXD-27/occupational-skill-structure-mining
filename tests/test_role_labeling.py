@@ -64,3 +64,34 @@ def test_load_rejects_unknown_role(tmp_path):
     (tmp_path / "a.json").write_text(json.dumps(_doc("X", [("x1", "K", "DATA", "")])))
     with pytest.raises(ValueError):
         m.load_reviews(str(tmp_path / "*.json"))
+
+
+def _clean_sources():
+    rows = []
+    for src, n_kept, n_excl in (("ITviec", 60, 50), ("TopCV", 40, 10), ("CareerViet", 20, 200), ("JobsGO", 10, 100)):
+        for i in range(n_kept + n_excl):
+            rows.append({"job_id": f"{src}{i:03d}", "source": src, "job_text": "text",
+                         "relevance_flag": i < n_kept, "duplicate_flag": False})
+    rows.append({"job_id": "dup", "source": "TopCV", "job_text": "t", "relevance_flag": True, "duplicate_flag": True})
+    return pd.DataFrame(rows)
+
+
+def test_sample_v2_strata_and_weights():
+    from scripts.sample_role_labeling import sample_v2
+    s = sample_v2(_clean_sources(), n=100, n_excluded=40, k=20, batches=4)
+    assert len(s) == 100 and s["job_id"].is_unique and "dup" not in set(s["job_id"])
+    ex = s[s["stratum"] == "excluded"].groupby("source").size()
+    assert ex.to_dict() == {"CareerViet": 10, "ITviec": 10, "JobsGO": 10, "TopCV": 10}
+    kept = s[s["stratum"] == "kept"].groupby("source").size()
+    assert kept.to_dict() == {"CareerViet": 9, "ITviec": 28, "JobsGO": 5, "TopCV": 18}   # tỉ lệ 60:40:20:10
+    w = s[(s["stratum"] == "excluded") & (s["source"] == "CareerViet")]["weight"].iloc[0]
+    assert w == 20.0
+    assert (s["batch"] == "K").sum() == 20
+    pd.testing.assert_frame_equal(s, sample_v2(_clean_sources().sample(frac=1, random_state=3), n=100, n_excluded=40, k=20, batches=4))
+
+
+def test_legacy_ba_is_merged_as_other(tmp_path):
+    (tmp_path / "a.json").write_text(json.dumps(_doc("Duong", [("x1", "K", "BA", ""), ("x2", "K", "DA", "BA")])))
+    labels, _, summary = m.merge(m.load_reviews(str(tmp_path / "*.json")))
+    assert labels.set_index("job_id")["primary"].to_dict() == {"x1": "OTHER", "x2": "DA"}
+    assert summary["legacy_relabelled"] == 1
