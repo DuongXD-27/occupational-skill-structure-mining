@@ -1,4 +1,4 @@
-"""Xuất danh sách canonical names và ma trận skill_id cho module phân tích."""
+"""Write per-job skill lists and the job x skill_id matrix for analysis."""
 from __future__ import annotations
 
 import hashlib
@@ -19,17 +19,17 @@ def read_jobs(path: str | Path) -> list[dict]:
         import pyarrow.parquet as pq
         rows = pq.read_table(path).to_pylist()
     else:
-        raise ValueError("Đầu vào phải là JSONL hoặc Parquet.")
+        raise ValueError("Input must be JSONL or Parquet.")
     ids = []
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("job_id"), str) or not row["job_id"].strip():
-            raise ValueError("Mỗi tin phải có job_id string không rỗng.")
+            raise ValueError("Every job needs a non-empty string job_id.")
         ids.append(row["job_id"])
         for field in ("raw_job_title", "job_description", "job_requirements"):
             if row.get(field) is not None and not isinstance(row[field], str):
-                raise ValueError(f"{field} phải là string/null.")
+                raise ValueError(f"{field} must be a string or null.")
     if not rows or len(set(ids)) != len(ids):
-        raise ValueError("Đầu vào rỗng hoặc job_id bị lặp.")
+        raise ValueError("Input is empty or has duplicate job_ids.")
     return rows
 
 
@@ -37,14 +37,14 @@ def feature_rows(jobs: list[dict], extractor: SkillExtractor, *, preview: bool =
     if not preview:
         for row in jobs:
             if type(row.get("relevance_flag")) is not bool or type(row.get("duplicate_flag")) is not bool:
-                raise ValueError("Artifact chính thức cần relevance_flag/duplicate_flag boolean từ cleaner.")
+                raise ValueError("Official output needs boolean relevance_flag/duplicate_flag from the cleaner.")
         jobs = [r for r in jobs if r["relevance_flag"] and not r["duplicate_flag"]]
     if not jobs:
-        raise ValueError("Không có tin hợp lệ để trích xuất.")
+        raise ValueError("No valid jobs to extract.")
     skills, matrix = [], []
     for row in jobs:
         if not any((row.get(field) or "").strip() for field in ("job_description", "job_requirements")):
-            raise ValueError(f"Tin {row['job_id']} thiếu mô tả và yêu cầu.")
+            raise ValueError(f"Job {row['job_id']} has neither description nor requirements.")
         names = extractor.extract(document_text(row))
         present = set(names)
         skills.append({"job_id": row["job_id"], "extracted_skills": names, "skill_count": len(names)})
@@ -55,7 +55,7 @@ def feature_rows(jobs: list[dict], extractor: SkillExtractor, *, preview: bool =
 
 
 def publish_together(sources: list[Path], targets: list[Path]) -> None:
-    """Thay các file đích bằng file nguồn; lỗi giữa chừng thì khôi phục toàn bộ bản cũ."""
+    """Replace targets with the new files; on failure restore all old ones."""
     tag = uuid.uuid4().hex[:8]
     moved: list[tuple[Path, Path | None]] = []
     try:
@@ -83,9 +83,9 @@ def export_features(clean_path, skills_path, matrix_path, taxonomy_path=DEFAULT_
     inputs = [Path(clean_path).resolve(), Path(taxonomy_path).resolve()]
     outputs = [Path(skills_path).resolve(), Path(matrix_path).resolve()]
     if outputs[0] == outputs[1] or any(p in inputs for p in outputs):
-        raise ValueError("Đường dẫn đầu ra không được trùng nhau hoặc ghi đè input/taxonomy.")
+        raise ValueError("Output paths must differ and must not overwrite input/taxonomy.")
     if any(path.suffix.lower() != ".parquet" for path in outputs):
-        raise ValueError("Đầu ra đặc trưng phải là file .parquet.")
+        raise ValueError("Feature outputs must be .parquet files.")
     extractor = SkillExtractor(inputs[1])
     jobs = read_jobs(inputs[0])
     skills, matrix = feature_rows(jobs, extractor, preview=preview)
@@ -93,9 +93,7 @@ def export_features(clean_path, skills_path, matrix_path, taxonomy_path=DEFAULT_
                               ("skill_count", pa.int32())])
     matrix_schema = pa.schema([("job_id", pa.string()), *[(r["skill_id"], pa.uint8()) for r in extractor.rows]])
     tables = [pa.Table.from_pylist(skills, schema=skill_schema), pa.Table.from_pylist(matrix, schema=matrix_schema)]
-    # Ghi xong cả hai file tạm trước khi thay đầu ra cũ, rồi xuất bản cả cặp như một
-    # phiên bản: nếu thay file thứ hai thất bại thì khôi phục cả hai file cũ, để người đọc
-    # không bao giờ thấy danh sách kỹ năng và ma trận thuộc hai lần chạy khác nhau.
+    # Publish both files together so skills and matrix never come from different runs.
     temporary = []
     try:
         for target, table in zip(outputs, tables, strict=True):
@@ -119,8 +117,8 @@ def export_features(clean_path, skills_path, matrix_path, taxonomy_path=DEFAULT_
 
 
 def run(context):
-    """Entry point src.parser.features:run cho StageContext của PR #15."""
+    """Pipeline entry point (extract stage)."""
     if "preview" in context.options:
-        raise ValueError("Entry point pipeline chỉ nhận dữ liệu sạch; dùng CLI preview để thử raw.")
+        raise ValueError("The pipeline stage needs clean data; use the preview CLI for raw files.")
     return export_features(context.paths["clean"], context.paths["skills"], context.paths["matrix"],
                            context.paths["taxonomy"], **context.options)
