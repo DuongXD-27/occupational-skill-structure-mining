@@ -1,13 +1,7 @@
-"""
-Browser-backed fetcher (Playwright + Chrome) for sources that render the page
-with JavaScript or refuse plain HTTP clients. Exposes the same interface as
-`PoliteFetcher` so `CrawlerRunner`, `ListingCrawler` and `TopCVListingCrawler`
-can use it unchanged.
+"""Playwright fetcher for sources that need JavaScript or refuse plain HTTP clients.
 
-The browser is a real local Chrome/Chromium launched in automation-safe mode
-(`navigator.webdriver == false`, normal desktop User-Agent). It does not solve
-CAPTCHAs; if the source serves a bot challenge the crawler stops, as required by
-report/main.tex §1.4 and §3.1.
+Same interface as PoliteFetcher. It does not solve CAPTCHAs: on a bot challenge the
+crawl stops.
 """
 
 from __future__ import annotations
@@ -28,7 +22,7 @@ DESKTOP_USER_AGENT = (
     "Chrome/142.0.0.0 Safari/537.36"
 )
 
-# Tài nguyên không cần cho dữ liệu (ảnh, video, font) và các miền quảng cáo/theo dõi.
+# Skip images, video, fonts and ad/tracking domains.
 _BLOCKED_RESOURCE_TYPES = {"image", "media", "font"}
 _BLOCKED_HOSTS = (
     "google-analytics.com",
@@ -65,7 +59,7 @@ class BrowserFetcher:
             from playwright.sync_api import sync_playwright
         except ImportError as exc:  # pragma: no cover - dependency error path
             raise RuntimeError(
-                "Playwright chưa được cài. Chạy: python -m pip install playwright"
+                "Playwright is not installed. Run: python -m pip install playwright"
             ) from exc
 
         self.delay_min = delay_min
@@ -140,7 +134,7 @@ class BrowserFetcher:
                 status = response.status if response is not None else None
                 if status == 429:
                     backoff = 10.0 * (attempt + 1)
-                    print(f"  [BrowserFetcher] HTTP 429. Chờ {backoff:.1f}s rồi thử lại...")
+                    print(f"  [BrowserFetcher] HTTP 429, retrying in {backoff:.1f}s...")
                     time.sleep(backoff)
                     continue
                 if self.render_wait_ms:
