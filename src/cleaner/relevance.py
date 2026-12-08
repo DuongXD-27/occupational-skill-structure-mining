@@ -1,34 +1,14 @@
-"""
-src/cleaner/relevance.py
-QR-06: Classify job posting as Data/AI-relevant or not.
+"""Data/AI relevance filter (rule QR-06).
 
-Decision flow (QR-06, report/main.tex §3.4):
-  Step 1 — Exclusion Title Gate (run FIRST):
-      If normalized_job_title matches exclusion patterns → relevance_flag=false.
-  Step 2 — Whitelist Check (only if not excluded in Step 1):
-      Scan raw_job_title, job_description, job_requirements for core keywords.
-      If any match → relevance_flag=true.
-  Step 3 — Explicit default:
-      If neither list matches → relevance_flag=true + MANUAL_REVIEW_REQUIRED.
-
-  Strict path (added 13/11/2026 for TopCV, CareerViet, JobsGO; extended to ITviec
-  on 26/11/2026 so that all four sources are filtered by the same rule):
-      One Data/AI word anywhere in a long posting is not evidence: general job boards
-      return many unrelated postings for Data/AI keywords, and on ITviec the old rule
-      kept backend, QA and BA postings that only mention "AI is a plus". After Steps
-      1–1b, a posting is kept only if
-        (a) the title has a Data/AI term (src/data_ai_terms.is_data_ai_title), or
-        (b) the text names at least three distinct Data/AI skills, two of which are not
-            generic tools (SQL, Power BI) → kept with flag BODY_EVIDENCE_ONLY.
-      Otherwise relevance_flag=false, exclusion_reason=NO_DATA_AI_EVIDENCE.
-      There is no "keep by default". Every record in the pipeline carries a source,
-      so every record takes this path. Calling classify_relevance() without a source
-      runs Steps 2–3 (the rule of 30/09/2026), kept only to reproduce the first reports.
-  Step 4 — Text quality check:
-      If job_description < 50 chars → DESCRIPTION_TOO_SHORT.
-      If both fields < 50 chars → exclusion_reason=INSUFFICIENT_TEXT.
-
-Also implements QR-01 §2.2 / §2.4 missing-value and scrape-error handling.
+1. Title exclusion gate: non-Data/AI roles (pure IT, sales, HR, design...) are dropped.
+1b. Non-technical role nouns ("Content Marketing (AI)") are dropped unless the title also
+    has a data/technical role word.
+2. Strict path, used for every source: keep only if the title has a Data/AI term, or the
+   text names >= 3 distinct Data/AI skills, 2 of them not generic tools (flag
+   BODY_EVIDENCE_ONLY). Otherwise NO_DATA_AI_EVIDENCE.
+   Without a source, the old whitelist rule runs instead (kept for the first reports).
+3. Text checks: description < 50 chars -> DESCRIPTION_TOO_SHORT; both fields short ->
+   INSUFFICIENT_TEXT. Missing/scrape-error handling follows QR-01.
 """
 
 from __future__ import annotations
@@ -38,8 +18,7 @@ from typing import Optional
 
 from src.data_ai_terms import has_body_evidence, is_data_ai_title
 
-# Sources filtered so far. All of them take the strict path; the set is only documentation
-# of which sources the rule was checked on (report/main.tex, QR-06).
+# Sources the rule was checked on. All of them take the strict path.
 KNOWN_SOURCES = frozenset({"ITviec", "TopCV", "CareerViet", "JobsGO"})
 
 # ---------------------------------------------------------------------------
@@ -53,8 +32,8 @@ _EXCLUSION_RULES: list[tuple[re.Pattern, str]] = [
 
     # Pure IT – no Data/AI
     (re.compile(
-        # "AI Software Engineer", "Software Engineer (LLM Agents)", "Back-End Developer
-        # (Python, AI/ML)" are Data/AI roles and must not be excluded here (26/11/2026).
+        # "AI Software Engineer" or "Back-End Developer (Python, AI/ML)" are Data/AI roles,
+        # so they must not be caught here.
         r"\b((?<!\bai\s)(?<!\bml\s)software\s+engineer(?!\s*\(?\s*(ai|ml|data|llm)\b)|"
         r"web\s+developer|front[\s-]?end\s+developer|"
         r"back[\s-]?end\s+developer(?!\s*\([^)]*\b(ai/ml|machine\s+learning|llm)\b)|mobile\s+developer|android\s+developer|ios\s+developer|"
@@ -94,10 +73,8 @@ _EXCLUSION_RULES: list[tuple[re.Pattern, str]] = [
         re.IGNORECASE), "NOT_DATA_AI_ROLE"),
 ]
 
-# Step 1b: Non-technical role nouns (many on TopCV: "Content Marketing (Ứng Dụng AI)",
-# "Nhân Viên Kinh Doanh - Giải Pháp AI", "Graphic Designer (Sử Dụng AI)"). Excluded only
-# when the title has no data/technical role word (scope §6: has "AI"/"Data" but the core
-# job is not Data/AI engineering).
+# Step 1b: non-technical role nouns ("Nhân Viên Kinh Doanh - Giải Pháp AI").
+# Excluded only when the title has no data/technical role word.
 _NON_TECH_ROLE_RE = re.compile(
     r"\b(content|copywriter|biên\s+kịch|designer|thiết\s+kế|graphic|chăm\s+sóc\s+khách\s+hàng|"
     r"customer\s+service|kinh\s+doanh|sales|presale|bán\s+hàng|telesales?|đào\s+tạo|giảng\s+viên|"
@@ -178,11 +155,11 @@ def classify_relevance(
     title_norm = (normalized_job_title or "").strip()
     title_raw = (raw_job_title or "").strip()
 
-    # --- QR-01 §2.2: both text fields absent ---
+    # --- both text fields absent ---
     if not jd and not jr:
         return False, "INSUFFICIENT_TEXT", ["MISSING_TEXT_FIELDS"]
 
-    # --- QR-01 §2.4: both text fields too short ---
+    # --- both text fields too short ---
     if len(jd) < 30 and len(jr) < 30:
         return False, "SCRAPE_ERROR", ["SCRAPE_FAILED"]
 
@@ -203,7 +180,7 @@ def classify_relevance(
     if check_title and _NON_TECH_ROLE_RE.search(check_title) and not _TECH_ROLE_RE.search(check_title):
         return False, "NOT_DATA_AI_ROLE", flags
 
-    # --- Strict path: every source (26/11/2026) ---
+    # --- Strict path (all sources) ---
     if source is not None:
         if is_data_ai_title(title_raw) or is_data_ai_title(title_norm):
             return True, None, flags
