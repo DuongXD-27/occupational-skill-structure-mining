@@ -1,22 +1,14 @@
-"""Nhiệm vụ 1 — nhận diện vai trò của một tin (DA, DE, DS, MLE, AIE hoặc OTHER).
+"""Task 1: identify the role of a posting (DA, DE, DS, MLE, AIE or OTHER).
 
-So các phương pháp trong Bảng "Các phương pháp nhận diện nhóm việc" (report/main.tex):
-
-- mốc: đoán từ chức danh (luật từ khoá), đoán lớp đông nhất;
-- có giám sát trên kỹ năng (hồi quy logistic, rừng ngẫu nhiên) và trên văn bản (TF-IDF);
-  mỗi mô hình huấn luyện hai cách: trên nhãn người (phần train) và trên nhãn yếu từ chức danh;
-- không giám sát: K-Means trên vector kỹ năng chuẩn hoá (tương đương cosine), phân cụm phân cấp
-  (Jaccard), NMF trên "túi kỹ năng"; cụm được gán vai trò theo đa số nhãn train rồi chấm như
-  một bộ phân loại, kèm ARI;
-- LLM đọc hướng dẫn (src/tasks/llm_baseline.py) nếu đã có tệp dự đoán.
-
-Mọi phương pháp chấm trên cùng tập test nhãn người (chia bằng hàm băm, common.split_of): macro-F1,
-F1 từng lớp, khoảng tin cậy bootstrap 95% và hiệu so với mốc chức danh trên cùng các lần bốc.
-Chức danh không phải đầu vào của các mô hình kỹ năng và văn bản: câu hỏi là nội dung tin có đủ để
-nhận ra vai trò không, và chức danh đánh lừa đến đâu.
-
-Khi chưa có nhãn người, hàm vẫn chạy và chấm trên nhãn yếu (``evaluation_basis = "weak"``):
-đó chỉ là số tạm để kiểm tra đường ống, không đưa vào báo cáo.
+Methods compared on the same human-labelled test split (hash of job_id):
+- baselines: title keyword rule, majority class;
+- supervised on skills (logistic regression, random forest) and on text (TF-IDF), each trained
+  on human labels and on weak title-derived labels;
+- unsupervised: K-Means on normalised skill vectors, hierarchical (Jaccard), NMF; clusters are
+  mapped to the majority train role and scored like a classifier, plus ARI.
+Scores: macro-F1, per-class F1, 95% bootstrap CI and the paired difference to the title rule.
+Titles are not an input of the skill/text models: the question is whether the content alone
+identifies the role. Without human labels everything runs on weak labels (pipeline check only).
 """
 from __future__ import annotations
 
@@ -53,14 +45,14 @@ from .common import (
 MIN_TRAIN_PER_CLASS = 2
 
 
-# ---------------------------------------------------------------- đặc trưng
+# ---------------------------------------------------------------- features
 
 def fold_texts(texts):
     return [fold(t) for t in texts]
 
 
 def make_text_model(C: float = 4.0) -> object:
-    """TF-IDF từ 1–2 gram trên văn bản đã bỏ dấu, rồi hồi quy logistic có trọng số lớp."""
+    """TF-IDF 1-2 grams on accent-stripped text, class-weighted logistic regression."""
     return make_pipeline(
         FunctionTransformer(fold_texts),
         TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_df=0.9, sublinear_tf=True, max_features=50_000),
@@ -80,7 +72,7 @@ def make_skill_rf(seed: int = SEED) -> object:
 @dataclass
 class Method:
     name: str
-    family: str            # baseline | supervised | unsupervised | llm
+    family: str            # baseline | supervised | unsupervised
     features: str          # title | skills | text | none
     make: Optional[Callable[[], object]] = None
 
@@ -108,10 +100,10 @@ def _fit_predict(method: Method, data: TaskData, train_idx, y_train, test_idx) -
     return model.predict(_X(data, test_idx, method.features)), model
 
 
-# ---------------------------------------------------------------- không giám sát
+# ---------------------------------------------------------------- unsupervised
 
 def _map_clusters(clusters_train: np.ndarray, y_train: np.ndarray, default: str) -> dict:
-    """Gán mỗi cụm vai trò đa số của các tin train có nhãn trong cụm (cụm không có tin nhãn → default)."""
+    """Map each cluster to the majority role of its labelled train postings (else default)."""
     out = {}
     for c in np.unique(clusters_train):
         ys = y_train[clusters_train == c]
@@ -120,7 +112,7 @@ def _map_clusters(clusters_train: np.ndarray, y_train: np.ndarray, default: str)
 
 
 def unsupervised_assignments(data: TaskData, k: int, seed: int = SEED) -> dict[str, np.ndarray]:
-    """Nhãn cụm cho mọi tin (không dùng nhãn nào). Tin không có kỹ năng nào xếp vào cụm -1."""
+    """Cluster labels for all postings (no labels used); postings without skills get -1."""
     X = data.M.values.astype(float)
     has = X.sum(axis=1) > 0
     out = {}
@@ -139,7 +131,7 @@ def unsupervised_assignments(data: TaskData, k: int, seed: int = SEED) -> dict[s
 
 
 def nmf_topics(data: TaskData, k: int, top: int = 10, seed: int = SEED) -> pd.DataFrame:
-    """Kỹ năng nặng nhất của từng chủ đề NMF: một tin là hỗn hợp các chủ đề (việc lai)."""
+    """Top skills of each NMF topic (a posting is a mix of topics)."""
     X = data.M.values.astype(float)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -151,14 +143,14 @@ def nmf_topics(data: TaskData, k: int, top: int = 10, seed: int = SEED) -> pd.Da
     return pd.DataFrame(rows)
 
 
-# ---------------------------------------------------------------- đánh giá
+# ---------------------------------------------------------------- evaluation
 
 @dataclass
 class Task1Result:
     basis: str                              # human | weak
-    scores: pd.DataFrame                    # một dòng mỗi (phương pháp, nhãn huấn luyện)
+    scores: pd.DataFrame                    # one row per (method, training labels)
     per_class: pd.DataFrame
-    predictions: pd.DataFrame               # job_id, true, <phương pháp>...
+    predictions: pd.DataFrame               # job_id, true, <method>...
     confusions: dict = field(default_factory=dict)
     ari: dict = field(default_factory=dict)
     notes: list = field(default_factory=list)
@@ -167,7 +159,6 @@ class Task1Result:
 def evaluate(
     data: TaskData,
     human: Optional[pd.DataFrame] = None,
-    llm_predictions: Optional[pd.DataFrame] = None,
     iterations: int = BOOTSTRAP_ITERATIONS,
     seed: int = SEED,
     methods: list[Method] = SUPERVISED,
@@ -179,17 +170,17 @@ def evaluate(
         basis = "human"
         missing = set(human["job_id"]) - set(jobs["job_id"])
         if missing:
-            notes.append(f"{len(missing)} tin có nhãn người không có trong dữ liệu (trùng hoặc đã bị bỏ); không dùng.")
+            notes.append(f"{len(missing)} labelled postings are not in the data (duplicates or dropped); ignored.")
     else:
         lab = jobs["weak_role"].where(jobs["valid"] | (jobs["weak_role"] != "OTHER"), "OTHER")
         basis = "weak"
-        notes.append("Chưa có nhãn người: số liệu chấm trên nhãn yếu từ chức danh, chỉ để kiểm tra đường ống.")
+        notes.append("No human labels: scored on weak title labels, pipeline check only.")
     y = lab.values.astype(object)
     has_label = pd.notna(lab).values
     is_test = (jobs["split"] == "test").values
     test_idx = np.where(has_label & is_test)[0]
     train_idx = np.where(has_label & ~is_test)[0]
-    weak_train_idx = np.where(~(has_label & is_test))[0]   # nhãn yếu: mọi tin trừ tập test
+    weak_train_idx = np.where(~(has_label & is_test))[0]   # weak labels: every posting except the test set
     y_test = y[test_idx]
 
     preds = {"title_rule": jobs["weak_role"].values[test_idx]}
@@ -207,9 +198,9 @@ def evaluate(
                 preds[f"{m.name}@human"] = p
                 info[f"{m.name}@human"] = (m.family, m.features, "human")
             else:
-                notes.append(f"Bỏ {m.name}@human: phần train nhãn người quá ít ({counts.to_dict()}).")
+                notes.append(f"Skipped {m.name}@human: too few human train labels ({counts.to_dict()}).")
         if basis == "weak":
-            # trên nhãn yếu, train và test cùng là nhãn yếu: chỉ đo mô hình học lại được luật chức danh đến đâu
+            # weak train and test: only measures how well the model relearns the title rule
             p, _ = _fit_predict(m, data, train_idx, y[train_idx], test_idx)
         else:
             p, _ = _fit_predict(m, data, weak_train_idx, jobs["weak_role"].values[weak_train_idx], test_idx)
@@ -224,15 +215,6 @@ def evaluate(
         preds[name] = np.array([mapping.get(c, majority) for c in cl[test_idx]], dtype=object)
         info[name] = ("unsupervised", "skills", "train labels map clusters")
         ari[name] = float(adjusted_rand_score(y_test, cl[test_idx])) if len(test_idx) else float("nan")
-
-    if llm_predictions is not None and len(llm_predictions):
-        m = dict(zip(llm_predictions["job_id"], llm_predictions["role"]))
-        ids = jobs["job_id"].values[test_idx]
-        if all(j in m for j in ids):
-            preds["llm_zero_shot"] = np.array([m[j] for j in ids], dtype=object)
-            info["llm_zero_shot"] = ("llm", "text", "none")
-        else:
-            notes.append(f"Bỏ LLM: thiếu dự đoán cho {sum(j not in m for j in ids)} tin test.")
 
     rows, per_class, conf = [], [], {}
     for name, p in preds.items():
@@ -257,36 +239,36 @@ def evaluate(
     return Task1Result(basis, scores, pd.DataFrame(per_class), pred_df, conf, ari, notes)
 
 
-# ---------------------------------------------------------------- mô hình cuối cho Nhiệm vụ 2–3 và ứng dụng
+# ---------------------------------------------------------------- final model, stage-2 filter, cross-validation
+
+METHODS_BY_NAME = {m.name: m for m in SUPERVISED}
+
 
 @dataclass
 class RoleModel:
-    """Mô hình văn bản và kỹ năng huấn luyện trên mọi nhãn có được; dùng cho ứng dụng."""
-    text_model: object
-    skill_model: object
+    """Role model used after scoring: stage-2 filter, roles for tasks 2-3 and the app.
+
+    The best supervised method, trained on all human labels (weak labels if there are none).
+    """
+    method: str
+    features: str                  # skills | text
+    model: object
     skill_columns: list
     trained_on: str
     roles: list
 
-    def predict_proba_text(self, texts: list[str]) -> pd.DataFrame:
-        P = self.text_model.predict_proba(texts)
-        return pd.DataFrame(P, columns=self.text_model.classes_)
-
-    def predict_proba_skills(self, skill_lists: list[list[str]]) -> pd.DataFrame:
-        col = {s: i for i, s in enumerate(self.skill_columns)}
-        X = np.zeros((len(skill_lists), len(self.skill_columns)))
-        for r, lst in enumerate(skill_lists):
-            for s in lst:
-                if s in col:
-                    X[r, col[s]] = 1
-        P = self.skill_model.predict_proba(X)
-        return pd.DataFrame(P, columns=self.skill_model.classes_)
-
     def predict_proba(self, texts: list[str], skill_lists: list[list[str]]) -> pd.DataFrame:
-        """Trung bình xác suất của hai mô hình (cùng tập lớp)."""
-        a = self.predict_proba_text(texts)
-        b = self.predict_proba_skills(skill_lists).reindex(columns=a.columns, fill_value=0.0)
-        return (a + b) / 2
+        if self.features == "text":
+            P = self.model.predict_proba(list(texts))
+        else:
+            col = {s: i for i, s in enumerate(self.skill_columns)}
+            X = np.zeros((len(skill_lists), len(self.skill_columns)))
+            for r, lst in enumerate(skill_lists):
+                for s in lst:
+                    if s in col:
+                        X[r, col[s]] = 1
+            P = self.model.predict_proba(X)
+        return pd.DataFrame(P, columns=self.model.classes_)
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -299,34 +281,123 @@ class RoleModel:
             return pickle.load(f)
 
 
-def fit_final_model(data: TaskData, human: Optional[pd.DataFrame] = None) -> RoleModel:
-    """Huấn luyện trên nhãn người nếu có (cả train lẫn test: đây là mô hình dùng, không phải để chấm),
-    thêm nhãn yếu cho các tin chưa có nhãn người."""
+def best_supervised(scores: pd.DataFrame, default: str = "skills_logreg") -> str:
+    """Supervised human-label method with the best test macro-F1 (name without @human)."""
+    s = scores[(scores["family"] == "supervised") & (scores["trained_on"] == "human")]
+    if s.empty:
+        return default
+    return s.sort_values("macro_f1", ascending=False)["method"].iloc[0].split("@")[0]
+
+
+def fit_final_model(data: TaskData, human: Optional[pd.DataFrame] = None, method: str = "skills_logreg") -> RoleModel:
+    """Train `method` on all human labels (train and test: this model is used, not scored).
+
+    Weak labels are not mixed in: they come from titles, the very error stage 2 has to fix.
+    """
+    m = METHODS_BY_NAME[method]
     jobs = data.jobs
-    y = jobs["weak_role"].copy()
-    trained_on = "weak"
     if human is not None and len(human):
         hm = dict(zip(human["job_id"], human["role"]))
-        y = pd.Series([hm.get(j, w) for j, w in zip(jobs["job_id"], jobs["weak_role"])])
-        trained_on = "human+weak"
-    idx = np.arange(len(jobs))
+        idx = np.array([i for i, j in enumerate(jobs["job_id"]) if j in hm])
+        y = np.array([hm[j] for j in jobs["job_id"].values[idx]], dtype=object)
+        trained_on = "human"
+    else:
+        idx = np.arange(len(jobs))
+        y = jobs["weak_role"].values
+        trained_on = "weak"
+    model = m.make()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        tm = make_text_model().fit(jobs["text"].tolist(), y.values)
-        sm = make_skill_logreg().fit(data.M.values.astype(float), y.values)
-    return RoleModel(tm, sm, list(data.M.columns), trained_on, sorted(set(y)))
+        model.fit(_X(data, idx, m.features), y)
+    return RoleModel(method, m.features, model, list(data.M.columns), trained_on, sorted(set(y)))
 
 
 def assign_roles(data: TaskData, model: RoleModel, human: Optional[pd.DataFrame] = None) -> pd.DataFrame:
-    """Vai trò cho mọi tin: nhãn người nếu có, nếu không thì mô hình (kèm xác suất)."""
+    """Role for every posting: the human label if any, else the model (with probability)."""
     jobs = data.jobs
     P = model.predict_proba(jobs["text"].tolist(), jobs["skills"].tolist())
     pred = P.idxmax(axis=1).values
     conf = P.max(axis=1).values
-    out = pd.DataFrame({"job_id": jobs["job_id"], "valid": jobs["valid"], "title": jobs["title"].str.strip(),
-                        "weak_role": jobs["weak_role"], "model_role": pred, "model_confidence": conf.round(4)})
+    out = pd.DataFrame({"job_id": jobs["job_id"], "source": jobs["source"], "valid": jobs["valid"],
+                        "title": jobs["title"].str.strip(), "weak_role": jobs["weak_role"],
+                        "model_role": pred, "model_confidence": conf.round(4)})
     hm = {} if human is None else dict(zip(human["job_id"], human["role"]))
     out["human_role"] = out["job_id"].map(hm)
     out["role"] = out["human_role"].fillna(out["model_role"])
     out["role_source"] = np.where(out["human_role"].notna(), "human", "model")
+    # stage 2: passed the keyword rule and has a Data/AI role
+    out["analysis_set"] = out["valid"] & (out["role"] != "OTHER")
+    return out
+
+
+def cross_validate(data: TaskData, human: pd.DataFrame, methods: list[Method] = SUPERVISED, folds: int = 5,
+                   iterations: int = BOOTSTRAP_ITERATIONS, seed: int = SEED) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Stratified CV over all human-labelled postings (complements the fixed split).
+
+    Each posting is predicted once by a model that did not see it; scores, bootstrap CIs and
+    the paired difference to the title rule use the pooled predictions.
+    Returns (scores, out-of-fold predictions).
+    """
+    from sklearn.model_selection import StratifiedKFold
+    jobs = data.jobs
+    hm = dict(zip(human["job_id"], human["role"]))
+    idx = np.array([i for i, j in enumerate(jobs["job_id"]) if j in hm])
+    y = np.array([hm[j] for j in jobs["job_id"].values[idx]], dtype=object)
+    n_splits = int(min(folds, pd.Series(y).value_counts().min()))
+    preds = {"title_rule": jobs["weak_role"].values[idx]}
+    if n_splits >= 2:
+        skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
+        for m in methods:
+            p = np.empty(len(idx), dtype=object)
+            for tr, te in skf.split(idx, y):
+                p[te], _ = _fit_predict(m, data, idx[tr], y[tr], idx[te])
+            preds[m.name] = p
+    rows = []
+    for name, p in preds.items():
+        s = score_predictions(y, p, ROLES, iterations, seed)
+        d = paired_difference_ci(y, p, preds["title_rule"], ROLES, iterations, seed) if name != "title_rule" else None
+        rows.append({"method": name, "n": s["n"], "folds": n_splits, "macro_f1": s["macro_f1"],
+                     "ci_low": s["macro_f1_ci"][0], "ci_high": s["macro_f1_ci"][1], "accuracy": s["accuracy"],
+                     "diff_vs_title": None if d is None else d["diff"],
+                     "diff_ci_low": None if d is None else d["ci"][0], "diff_ci_high": None if d is None else d["ci"][1],
+                     "better_than_title": None if d is None else d["better"],
+                     **{f"f1_{c}": v["f1"] for c, v in s["per_class"].items()}})
+    oof = pd.DataFrame({"job_id": jobs["job_id"].values[idx], "true": y, **preds})
+    return pd.DataFrame(rows).sort_values("macro_f1", ascending=False).reset_index(drop=True), oof
+
+
+def filter_evaluation(sample: pd.DataFrame, human: pd.DataFrame, oof: Optional[pd.DataFrame] = None,
+                      method: Optional[str] = None) -> dict:
+    """Error of both filter stages on the labelling sample (job_id, stratum, source, weight).
+
+    Stage 1 (keyword rule): precision among kept postings, Data/AI share among excluded ones;
+    overall rates use strata weights. Stage 2 (model, out-of-fold predictions): precision of the
+    analysis set and the share of true Data/AI postings it drops.
+    """
+    d = sample.merge(human[["job_id", "role"]], on="job_id")
+    d["is_data"] = d["role"] != "OTHER"
+    out = {"by_source": [], "n_labeled": int(len(d))}
+    for (st, src), g in d.groupby(["stratum", "source"]):
+        out["by_source"].append({"stratum": st, "source": src, "n": int(len(g)), "data_ai": int(g["is_data"].sum()),
+                                 "rate": float(g["is_data"].mean())})
+    k, e = d[d["stratum"] == "kept"], d[d["stratum"] == "excluded"]
+
+    def wmean(g, col):
+        return float((g[col] * g["weight"]).sum() / g["weight"].sum()) if len(g) else float("nan")
+    out["stage1"] = {"kept_n": int(len(k)), "kept_precision": float(k["is_data"].mean()) if len(k) else None,
+                     "kept_precision_weighted": wmean(k, "is_data"),
+                     "excluded_n": int(len(e)), "excluded_data_rate": float(e["is_data"].mean()) if len(e) else None,
+                     "excluded_data_rate_weighted": wmean(e, "is_data"),
+                     "excluded_data_estimated_count": float((e["is_data"] * e["weight"]).sum())}
+    if oof is not None and method in oof:
+        kk = k.merge(oof[["job_id", method]], on="job_id")
+        keep2 = kk[method] != "OTHER"
+        tp = int((keep2 & kk["is_data"]).sum())
+        out["stage2"] = {"method": method, "kept_n": int(len(kk)),
+                         "passed_n": int(keep2.sum()),
+                         "precision_after": tp / int(keep2.sum()) if keep2.sum() else None,
+                         "precision_after_weighted": wmean(kk[keep2], "is_data") if keep2.sum() else None,
+                         "data_ai_retained": tp / int(kk["is_data"].sum()) if kk["is_data"].sum() else None,
+                         "other_removed": int((~keep2 & ~kk["is_data"]).sum()) / int((~kk["is_data"]).sum())
+                         if (~kk["is_data"]).sum() else None}
     return out
