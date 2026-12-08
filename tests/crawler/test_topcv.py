@@ -1,5 +1,4 @@
-"""Kiểm thử offline cho TopCV. HTML mẫu là bản tự dựng theo cấu trúc trang khảo sát
-ngày 2026-11-03 (không chép nội dung tin thật)."""
+"""Offline TopCV tests. The HTML is hand-made to match the page structure (no real postings)."""
 
 import json
 import sys
@@ -111,12 +110,12 @@ def test_combine_keeps_earliest_crawl_inside_window(tmp_path):
     a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
     a.write_text("\n".join(json.dumps(r) for r in [
         _rec("https://x/u1aaaa", "2026-10-10T00:00:00+00:00"),
-        _rec("https://x/u2bbbb", "2026-09-20T00:00:00+00:00"),        # trước khung
+        _rec("https://x/u2bbbb", "2026-09-20T00:00:00+00:00"),        # before the window
     ]) + "\n", encoding="utf-8")
     b.write_text("\n".join(json.dumps(r) for r in [
-        _rec("https://x/u1aaaa", "2026-11-01T00:00:00+00:00"),        # thu lại → bỏ
+        _rec("https://x/u1aaaa", "2026-11-01T00:00:00+00:00"),        # crawled again -> dropped
         _rec("https://x/u3cccc", "2026-11-24T00:00:00+00:00"),        # sau khung
-        _rec("https://x/u4dddd", "2026-11-23T16:00:00+00:00", "ITviec"),  # 23:00 giờ VN
+        _rec("https://x/u4dddd", "2026-11-23T16:00:00+00:00", "ITviec"),  # 23:00 Vietnam time
     ]) + "\n", encoding="utf-8")
     rows, stats = combine_raw.combine([a, b])
     assert [r["source_url"] for r in rows] == ["https://x/u1aaaa", "https://x/u4dddd"]
@@ -125,6 +124,6 @@ def test_combine_keeps_earliest_crawl_inside_window(tmp_path):
 
 
 def test_window_uses_vietnam_date():
-    # 22:10 UTC ngày 29/09 là 05:10 ngày 30/09 ở Việt Nam: vẫn nằm trong khung quan sát
+    # 22:10 UTC on 29/09 is 05:10 on 30/09 in Vietnam: inside the window
     assert str(combine_raw.crawl_date("2026-09-29T22:10:16+00:00")) == "2026-09-30"
     assert str(combine_raw.crawl_date("2026-11-23T18:00:00+00:00")) == "2026-11-24"
