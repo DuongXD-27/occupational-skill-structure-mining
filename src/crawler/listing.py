@@ -1,7 +1,4 @@
-"""
-Listing module for crawling job search pages with dynamic pagination and in-memory deduplication.
-Supports both standard keyword pagination (?page=1, 2, 3...) and segment landing pages.
-"""
+"""Walk search/category pages and collect unique job URLs."""
 
 import re
 import sys
@@ -69,7 +66,7 @@ class ListingCrawler:
         for seed_url in self.seed_urls:
             page = 1
             self.pages_scanned_per_seed[seed_url] = 0
-            print(f"\n[Listing] Bắt đầu duyệt danh mục hạt giống: {seed_url}")
+            print(f"\n[Listing] seed: {seed_url}")
 
             while True:
                 # Segment landing pages do not support ?page query
@@ -78,7 +75,7 @@ class ListingCrawler:
                 else:
                     page_url = f"{seed_url}?page={page}" if page > 1 else seed_url
 
-                print(f"[Listing] Tải trang {page}: {page_url}")
+                print(f"[Listing] page {page}: {page_url}")
                 status_code, html, error = self.fetcher.fetch(page_url)
                 self.pages_scanned_per_seed[seed_url] += 1
 
@@ -87,7 +84,7 @@ class ListingCrawler:
                     raise AccessBlockedError(page_url, status_code, block_reason)
 
                 if status_code != 200 or not html:
-                    print(f"[Listing] Dừng phân trang tại {page_url} (HTTP {status_code}, error={error})")
+                    print(f"[Listing] stop at {page_url} (HTTP {status_code}, error={error})")
                     break
 
                 soup = BeautifulSoup(html, "html.parser")
@@ -127,10 +124,10 @@ class ListingCrawler:
                         yielded_count += 1
 
                         if max_jobs is not None and yielded_count >= max_jobs:
-                            print(f"[Listing] Đã thu thập đủ {max_jobs} mục tiêu việc làm duy nhất. Dừng quét danh sách.")
+                            print(f"[Listing] reached {max_jobs} unique jobs, stopping.")
                             return
 
-                    print(f"[Listing] Trang {page}: Tìm thấy {len(cards)} thẻ ({new_cards_found} mới, {len(cards) - new_cards_found} đã trùng).")
+                    print(f"[Listing] page {page}: {len(cards)} cards ({new_cards_found} new, {len(cards) - new_cards_found} seen).")
                     page += 1
                     self.fetcher.sleep_polite()
 
@@ -158,11 +155,11 @@ class ListingCrawler:
                             yielded_count += 1
 
                             if max_jobs is not None and yielded_count >= max_jobs:
-                                print(f"[Listing] Đã thu thập đủ {max_jobs} mục tiêu việc làm duy nhất. Dừng quét danh sách.")
+                                print(f"[Listing] reached {max_jobs} unique jobs, stopping.")
                                 return
 
                     if links_found > 0:
-                        print(f"[Listing] Trang phân khúc {seed_url}: Thu thập được {links_found} liên kết việc làm mới.")
+                        print(f"[Listing] segment page {seed_url}: {links_found} new links.")
                     else:
-                        print(f"[Listing] Không tìm thấy thêm liên kết việc làm nào trên trang {page}. Kết thúc duyệt hạt giống này.")
+                        print(f"[Listing] no new links on page {page}, done with this seed.")
                     break
