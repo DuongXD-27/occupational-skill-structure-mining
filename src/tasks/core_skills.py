@@ -1,12 +1,12 @@
-"""Nhiệm vụ 2, bước B — kỹ năng cốt lõi, "có thì tốt" và đặc trưng của từng vai trò.
+"""Task 2B: core, nice-to-have and distinctive skills of each role.
 
-Ngưỡng chốt trước khi xem kết quả (report/main.tex, mục Nhiệm vụ 2):
-  cốt lõi      từ 50% số tin của vai trò đặt kỹ năng là bắt buộc;
-  có thì tốt   có mặt ở từ 20% số tin, và số tin đặt nó là "ưu tiên" nhiều hơn số tin đặt là "bắt buộc";
-  đặc trưng    lift của tỉ lệ bắt buộc so với các vai trò Data/AI khác từ 2 trở lên
-               (và ít nhất MIN_DISTINCTIVE_JOBS tin của vai trò bắt buộc nó, để lift không đến từ 1–2 tin).
-Độ ổn định: bốc lại các tin trong vai trò 1.000 lần; một kỹ năng chỉ được gọi theo nhãn của nó nếu giữ
-đúng nhãn ở ít nhất 90% số lần. Vai trò dưới 15 tin không có kết luận. OTHER không được phân tích.
+Thresholds fixed before looking at results:
+  core          required in >= 50% of the role's postings;
+  nice-to-have  present in >= 20% and more often "preferred" than "required";
+  distinctive   lift of the required rate vs the other Data/AI roles >= 2
+                (and at least MIN_DISTINCTIVE_JOBS postings, so lift is not from 1-2 postings).
+Stability: 1,000 bootstrap resamples of the role's postings; a label is kept only if it holds
+in >= 90% of them. Roles with < 15 postings get no conclusion; OTHER is not profiled.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ CATEGORIES = ("core", "nice_to_have", "distinctive")
 
 
 class LevelMatrix:
-    """Ba ma trận nhị phân tin × kỹ năng: bắt buộc, ưu tiên, có mặt (mức mạnh nhất của mỗi cặp)."""
+    """Three binary posting x skill matrices: required, preferred, present."""
 
     def __init__(self, levels: pd.DataFrame, job_ids):
         self.job_ids = list(job_ids)
@@ -81,9 +81,9 @@ def role_skill_table(
     iterations: int = STABILITY_ITERATIONS,
     seed: int = SEED,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """levels: job_id, skill, level (một dòng mỗi tin–kỹ năng). roles: job_id, role (chỉ tin hợp lệ).
+    """levels: job_id, skill, level (one row per posting-skill). roles: job_id, role (valid only).
 
-    Trả (bảng kỹ năng theo vai trò, bảng cỡ vai trò).
+    Returns (role x skill table, role sizes).
     """
     roles = roles[roles["role"].isin(DATA_ROLES)]
     sizes = roles["role"].value_counts().reindex(DATA_ROLES, fill_value=0)
@@ -124,7 +124,7 @@ def role_skill_table(
 
 
 def summary(table: pd.DataFrame, top: int = 15) -> dict:
-    """Danh sách ngắn theo vai trò: chỉ kỹ năng ổn định."""
+    """Short per-role lists with stable skills only."""
     res = {}
     if table.empty:
         return res
