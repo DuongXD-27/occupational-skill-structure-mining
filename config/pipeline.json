@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "run_kind": "integration",
+  "run_kind": "research",
   "paths": {
-    "raw": "../data/sample/sample_jobs.jsonl",
+    "raw": "../data/raw/jobs_raw.jsonl",
     "clean": "../data/processed/jobs_clean.parquet",
     "skills": "../data/features/job_skills.parquet",
     "matrix": "../data/features/job_skill_matrix.parquet",
@@ -19,7 +19,9 @@
   },
   "options": {
     "clean": {},
-    "rq1": {"seed": 42},
+    "rq1": {
+      "seed": 42
+    },
     "extract": {},
     "analysis": {
       "seed": 42,
