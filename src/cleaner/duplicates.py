@@ -1,28 +1,14 @@
-"""
-src/cleaner/duplicates.py
-QR-05: Detect exact and near duplicates.
+"""Duplicate detection (rule QR-05). Duplicates are flagged, never deleted.
 
-Rules (QR-05, report/main.tex §3.4):
-- Exact duplicate: same source_url → flag later crawl_timestamp record.
-- Near duplicate (ALL must hold):
-    1. Same company (case-insensitive, trimmed)
-    2. normalized_job_title token Jaccard ≥ 0.60
-    3. Same normalized_location
-    4. job_description TF-IDF cosine ≥ 0.80  ← primary gate
-- Never delete duplicates; set duplicate_flag=True + duplicate_group_id.
-- SENIORITY_VARIANT flag when seniority level differs but meets threshold.
-- Cross-source duplicate (added 13/11/2026): the same posting re-published on another
-  site (ITviec, TopCV, CareerViet, JobsGO). Company names are written differently on each
-  site ("MB Bank" / "NGÂN HÀNG TMCP QUÂN ĐỘI"), so the same-company rule above misses them.
-  Rule: different source, TF-IDF cosine of description + requirements ≥ 0.85, both texts
-  ≥ 200 characters, and compatible normalized_location (equal, or either one missing or
-  "Nhiều địa điểm"). The earliest crawl is canonical. Flag DUPLICATE_CROSS_SOURCE.
-- JD-only path (JD cosine ≥ 0.95 + same company, bất kể title/location) là đề xuất
-  gửi Leader, CHƯA được chốt trong QR-05 → tắt mặc định (allow_jd_only=False).
+- Exact: same source_url; the later crawl is flagged.
+- Near (all must hold): same company, title token Jaccard >= 0.60, same normalized
+  location, description TF-IDF cosine >= 0.80. SENIORITY_VARIANT when only the level differs.
+- Cross-source: the same posting on another site. Company names differ between sites
+  ("MB Bank" vs "NGÂN HÀNG TMCP QUÂN ĐỘI"), so match on text instead: cosine >= 0.85 on
+  description + requirements, both >= 200 chars, compatible locations. Earliest crawl wins.
+- JD-only matching (cosine >= 0.95, same company) exists but is off by default.
 
-The pipeline runs detect_exact_duplicates() right after QR-01 and
-detect_near_duplicates() only after title/location normalization, so near-duplicate
-decisions never use null normalized fields.
+Near duplicates run after title/location normalization so they never see null fields.
 """
 
 from __future__ import annotations
@@ -103,7 +89,7 @@ def _has_seniority_diff(title_a: Optional[str], title_b: Optional[str]) -> bool:
 
 NEAR_DUP_TITLE_JACCARD = 0.60
 NEAR_DUP_JD_COSINE = 0.80
-HIGH_CONF_JD_COSINE = 0.95  # JD-only path — đề xuất gửi Leader, chưa thuộc QR-05
+HIGH_CONF_JD_COSINE = 0.95  # JD-only path, off by default
 
 
 def _ensure_columns(df: pd.DataFrame) -> None:
@@ -154,12 +140,12 @@ def detect_near_duplicates(df: pd.DataFrame, *, allow_jd_only: bool = False) -> 
 
     Requires normalized_job_title / normalized_location to be filled already.
     ``allow_jd_only=True`` additionally enables the proposed JD-only path
-    (JD cosine ≥ 0.95 + same company); keep it off until the Leader approves it.
+    (JD cosine >= 0.95 + same company); off by default.
     """
     _ensure_columns(df)
     for col in ("normalized_job_title", "normalized_location"):
         if col not in df.columns:
-            raise ValueError(f"detect_near_duplicates cần cột {col}; chạy QR-02/QR-04 trước")
+            raise ValueError(f"detect_near_duplicates needs column {col}; run QR-02/QR-04 first")
 
     jd_texts = list(df["job_description"].fillna(""))
     tfidf_vecs = _build_tfidf_vectors(jd_texts)
