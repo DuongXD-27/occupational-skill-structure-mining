@@ -35,7 +35,7 @@ def test_telesale_with_data_word_rejected():
 
 
 def test_itviec_uses_the_same_strict_rule():
-    # 26/11/2026: bốn nguồn lọc cùng một luật.
+    # all four sources use the same rule
     rel, reason, _ = classify_relevance("Backend Developer (Java)", "Backend Developer (Java)", LONG,
                                         LONG + " Biết dùng ChatGPT, AI là lợi thế.", source="ITviec")
     assert not rel and reason in ("NO_DATA_AI_EVIDENCE", "NOT_DATA_AI_ROLE")
