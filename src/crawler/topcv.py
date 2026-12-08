@@ -1,20 +1,10 @@
-"""
-TopCV — nguồn thứ hai (quyết định 2026-11-03, report/main.tex phụ lục B, F.1).
+"""TopCV crawler.
 
-Cấu trúc trang khảo sát ngày 2026-11-03:
-- Trang tìm kiếm: https://www.topcv.vn/tim-viec-lam-<từ khóa>?page=N, mỗi trang tối đa 50 thẻ
-  `div.job-item-search-result[data-job-id]`; link chi tiết ở `h3.title a`; trang kế tiếp ở
-  `a[rel=next][data-href]`. Từ khóa không có kết quả trả 0 thẻ.
-- Trang chi tiết có hai dạng URL: /viec-lam/<slug>/<id>.html và
-  /brand/<công ty>/tuyen-dung/<slug>-j<id>.html. Cả hai có JSON-LD `JobPosting`; mô tả nằm
-  trong `description` (HTML) chia bằng <h2> "Mô tả công việc", "Yêu cầu ứng viên",
-  "Quyền lợi được hưởng". Khối thông tin đầu trang
-  `.box-header-job-list-info__item--content` có cặp tiêu đề/giá trị "Địa điểm",
-  "Kinh nghiệm", "Hạn ứng tuyển".
-
-Trường thô giữ nguyên văn bản nguồn như parser ITviec (không strip/gộp khoảng trắng).
-Không thu lương, học vấn, phúc lợi hay thông tin cá nhân. `identifier` trong JSON-LD
-của TopCV là mã công ty, không phải mã tin, nên `source_job_id` lấy từ URL.
+Search: /tim-viec-lam-<keyword>?page=N, up to 50 cards; next page in a[rel=next].
+Detail: two URL shapes (/viec-lam/<slug>/<id>.html and /brand/<company>/tuyen-dung/<slug>-j<id>.html),
+both with JSON-LD JobPosting whose HTML description is split by <h2> headings.
+Location and experience come from the header info box. No salary, education, benefits or
+personal data. JSON-LD `identifier` is the company id, so source_job_id comes from the URL.
 """
 
 from __future__ import annotations
@@ -34,10 +24,10 @@ SOURCE = "TopCV"
 BASE_URL = "https://www.topcv.vn"
 PARSER_VERSION = "topcv-v0.1"
 
-# Từ khóa cụ thể cho Data/AI (số tin ngày 2026-11-03 trong ngoặc).
+# Data/AI keywords (posting counts on 2026-11-03).
 SEED_KEYWORDS = [
     "data-analyst",           # 70
-    "phan-tich-du-lieu",      # 70 (trùng phần lớn data-analyst)
+    "phan-tich-du-lieu",      # 70 (mostly overlaps data-analyst)
     "data-engineer",          # 48
     "ky-su-du-lieu",          # 48
     "data-scientist",         # 7
@@ -55,8 +45,7 @@ SEED_KEYWORDS = [
     "llm",                    # 14
     "generative-ai",          # 3
 ]
-# Từ khóa rộng: nhiều tin ngoài phạm vi (sales, marketing, nhập liệu...). Chỉ bật khi cần
-# thêm ứng viên; cleaner (QR-06) sẽ đánh cờ relevance.
+# Broad keywords: lots of off-topic postings; off by default, the relevance rule filters them.
 BROAD_KEYWORDS = ["data", "ai"]
 
 DETAIL_ID_PATTERNS = (
@@ -74,7 +63,7 @@ def seed_urls(include_broad: bool = False) -> List[str]:
 
 
 def canonical_detail_url(href: str) -> Optional[str]:
-    """Bỏ query/fragment (tham số theo dõi) để một tin luôn có cùng URL và job_id."""
+    """Drop query/fragment (tracking params) so a posting always has one URL and job_id."""
     if not href:
         return None
     url = href.split("#")[0].split("?")[0].strip()
@@ -93,7 +82,7 @@ def source_job_id_from_url(url: str) -> Optional[str]:
 
 
 class TopCVListingCrawler:
-    """Duyệt các trang tìm kiếm TopCV, trả về (detail_url, source_job_id, card_title)."""
+    """Walk TopCV search pages; yield (detail_url, source_job_id, card_title)."""
 
     def __init__(self, fetcher: PoliteFetcher, seed_urls_: Optional[List[str]] = None,
                  include_broad: bool = False, max_pages_per_seed: int = 20, title_gate: bool = True):
@@ -104,9 +93,8 @@ class TopCVListingCrawler:
         self.pages_scanned_per_seed: Dict[str, int] = {}
         self.total_discovered_urls = 0
         self.total_duplicates_skipped = 0
-        # Lọc thẻ theo chức danh (src/data_ai_terms.py): thẻ không có từ khoá Data/AI không
-        # được mở trang chi tiết; dừng từ khoá sau 2 trang liên tiếp không có thẻ nào khớp
-        # (JobsGO trả tin bất kỳ khi hết kết quả). Tắt bằng title_gate=False.
+        # Title gate: cards without a Data/AI term are not opened, and a keyword stops after
+        # 2 pages in a row with no match (boards return anything once results run out).
         self.title_gate = title_gate
         self.total_off_topic_skipped = 0
 
@@ -116,7 +104,7 @@ class TopCVListingCrawler:
         for seed in self.seed_urls:
             self.pages_scanned_per_seed[seed] = 0
             page_url: Optional[str] = seed
-            print(f"\n[TopCV] Bắt đầu từ khóa: {seed}")
+            print(f"\n[TopCV] keyword: {seed}")
             off_topic_pages = 0
             while page_url and self.pages_scanned_per_seed[seed] < self.max_pages_per_seed:
                 status, html, error = self.fetcher.fetch(page_url)
@@ -125,7 +113,7 @@ class TopCVListingCrawler:
                 if reason:
                     raise AccessBlockedError(page_url, status, reason)
                 if status != 200 or not html:
-                    print(f"[TopCV] Dừng tại {page_url} (HTTP {status}, error={error})")
+                    print(f"[TopCV] stop at {page_url} (HTTP {status}, error={error})")
                     break
                 cards, next_url = parse_listing(html)
                 new = 0
@@ -145,11 +133,11 @@ class TopCVListingCrawler:
                     yielded += 1
                     if max_jobs is not None and yielded >= max_jobs:
                         return
-                print(f"[TopCV] {page_url}: {len(cards)} thẻ ({new} mới, {len(cards) - on_topic} lệch chủ đề)")
+                print(f"[TopCV] {page_url}: {len(cards)} cards ({new} new, {len(cards) - on_topic} off-topic)")
                 if self.title_gate and cards and on_topic == 0:
                     off_topic_pages += 1
                     if off_topic_pages >= 2:
-                        print("[TopCV] Dừng từ khoá: 2 trang liên tiếp không có tin Data/AI")
+                        print("[TopCV] keyword done: 2 pages without Data/AI postings")
                         break
                 else:
                     off_topic_pages = 0
@@ -161,7 +149,7 @@ class TopCVListingCrawler:
 
 
 def parse_listing(html: str) -> Tuple[List[Tuple[str, Optional[str]]], Optional[str]]:
-    """Trả về [(detail_url, card_title)] và URL trang kế tiếp (nếu có)."""
+    """Return [(detail_url, card_title)] and the next page URL, if any."""
     soup = BeautifulSoup(html, "html.parser")
     cards = []
     for card in soup.select("div.job-item-search-result[data-job-id]"):
@@ -169,7 +157,7 @@ def parse_listing(html: str) -> Tuple[List[Tuple[str, Optional[str]]], Optional[
         url = canonical_detail_url(link.get("href", "")) if link else None
         if not url:
             continue
-        # Tiêu đề đầy đủ nằm trong data-original-title (text hiển thị có thể bị cắt ngắn)
+        # Full title is in data-original-title (the visible text may be truncated)
         span = link.select_one("[data-original-title]")
         title = raw_or_none(span.get("data-original-title")) if span else None
         cards.append((url, title or raw_or_none(link.get_text())))
@@ -195,7 +183,7 @@ def _job_posting(soup: BeautifulSoup) -> Dict[str, Any]:
 
 
 def _sections(description_html: str) -> Dict[str, str]:
-    """Chia HTML mô tả theo các tiêu đề <h2>/<h3>; giữ nguyên văn bản từng phần."""
+    """Split the description HTML by <h2>/<h3> headings, keeping each section as is."""
     soup = BeautifulSoup(description_html or "", "html.parser")
     out: Dict[str, str] = {}
     headings = soup.find_all(["h2", "h3"])
@@ -245,7 +233,7 @@ def parse_topcv_html(
     source_job_id: Optional[str] = None,
     fallback_title: Optional[str] = None,
 ) -> Tuple[bool, Optional[Dict[str, Any]], Optional[str]]:
-    """Bóc trang chi tiết TopCV thành bản ghi 22 trường. Trả (hợp lệ?, bản ghi, lỗi)."""
+    """Parse a TopCV detail page into a 22-field record: (valid, record, error)."""
     soup = BeautifulSoup(html, "html.parser")
     job = _job_posting(soup)
     url = canonical_detail_url(url) or url
@@ -266,7 +254,7 @@ def parse_topcv_html(
     job_description = next((v for k, v in sections.items() if k in DESCRIPTION_HEADINGS), None)
     job_requirements = next((v for k, v in sections.items() if k in REQUIREMENT_HEADINGS), None)
     if not sections and job.get("description"):
-        # Mô tả không có tiêu đề: giữ toàn bộ làm job_description
+        # No headings: keep the whole text as job_description
         job_description = raw_or_none(rendered_text(BeautifulSoup(job["description"], "html.parser")))
 
     if not raw_job_title:
