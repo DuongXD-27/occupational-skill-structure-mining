@@ -1,19 +1,8 @@
-"""Chuyển bản giao của bước bóc skill về đúng một dạng mà các module RQ cần.
+"""Load the extractor output as the job x skill matrix the analysis expects.
 
-Ba module RQ đều giả định: ma trận tin x skill, job_id nằm ở index, tên cột là
-tên skill, trong ô chỉ có 0 và 1. Không có gì bảo đảm bản giao sẽ đúng dạng
-đó, nên việc chuyển đổi và kiểm tra gom hết về đây, làm một lần, thay vì mỗi
-module lại tự xoay xở.
-
-Khác biệt đã biết giữa hợp đồng bàn giao (report/main.tex §4.1) và thứ module cần:
-
-  Bàn giao       job_id là một CỘT; cột skill là `skill_id` của taxonomy
-                  (SK0001, SK0002, ...), ô là số nguyên 0/1
-  Module cần      job_id ở INDEX; cột đặt tên Python, PyTorch, ...
-
-Để nguyên mã số thì kết quả không ai đọc nổi — "cluster top skills:
-skill_047, skill_112" chẳng nói lên điều gì — nên dùng `skills_taxonomy.csv`
-để ánh xạ ngược về tên.
+The handover has job_id as a column and taxonomy skill_ids (SK0001...) as columns;
+the analysis wants job_id as index and readable skill names, cells 0/1. All conversion
+and validation happens here once.
 """
 import re
 
@@ -26,27 +15,25 @@ NON_SKILL_COLUMNS = {"job_id", "skill_count", "source", "crawl_timestamp",
 
 
 class MatrixProblem(ValueError):
-    """Ném ra khi bản giao không phân tích được như hiện trạng."""
+    """Raised when the matrix cannot be analysed as is."""
 
 
-# định danh tin tuyển dụng, theo mọi cách đặt tên có thể gặp
+# posting id under any common name
 ID_COLUMNS = ("job_id", "jobid", "id", "posting_id", "vacancy_id", "doc_id")
 
-# skill_001, sk_001, s_001, skill001 — một tiền tố cộng chữ số
+# skill_001, sk_001, SK0001: a short prefix plus digits
 CODE_PATTERN = re.compile(r"^[a-z_]{1,8}_?\d{2,}$", re.IGNORECASE)
 
 
 def _looks_like_a_code(name):
-    """Cột này là mã khó đọc hay là tên skill đọc được?"""
+    """True if the column name is a code rather than a skill name."""
     return bool(CODE_PATTERN.match(str(name)))
 
 
 def _set_job_id_index(df):
-    """Đưa định danh tin lên index, dù nó được đặt tên là gì.
+    """Move the posting id to the index, whatever it is called.
 
-    Sai chỗ này vừa âm thầm vừa đắt: không có nó thì index thành số thứ tự
-    dòng, mọi nhãn cụm và toạ độ PCA mất liên kết với tin tuyển dụng, không
-    ghép ngược lại được với tin thật nào cả.
+    Without it every cluster label and PCA point loses its link to a posting.
     """
     if df.index.name in ID_COLUMNS:
         df.index.name = "job_id"
@@ -73,11 +60,7 @@ def _set_job_id_index(df):
 
 
 def load_taxonomy(path="taxonomy/skills_taxonomy.csv"):
-    """Đọc taxonomy, trả về {mã: tên chuẩn}.
-
-    Schema không cố định tên cột, nên lấy cột đầu tiên trông giống mã và cột
-    đầu tiên trông giống tên.
-    """
+    """Return {skill_id: canonical name} from the taxonomy CSV."""
     tax = pd.read_csv(path)
     cols = {c.lower(): c for c in tax.columns}
 
@@ -90,7 +73,7 @@ def load_taxonomy(path="taxonomy/skills_taxonomy.csv"):
 
 
 def _to_binary(df, source="matrix"):
-    """Đưa ô về int 0/1; báo lỗi nếu có giá trị không phải nhị phân hoặc bị thiếu."""
+    """Cast cells to int 0/1; fail on missing or non-binary values."""
     def _column(col):
         if col.dtype == bool:
             return col.astype(int)
@@ -106,7 +89,7 @@ def _to_binary(df, source="matrix"):
 
 
 def _filter_skills(M, min_skill_count, source="matrix"):
-    """Bỏ skill dưới ngưỡng; báo lỗi nếu không còn cột nào."""
+    """Drop skills below the threshold; fail if none is left."""
     kept = M.loc[:, M.sum() >= min_skill_count]
     if kept.shape[1] == 0:
         raise MatrixProblem(
@@ -118,18 +101,13 @@ def _filter_skills(M, min_skill_count, source="matrix"):
 def load_skill_matrix(path="data/features/job_skill_matrix.parquet",
                       taxonomy_path="taxonomy/skills_taxonomy.csv",
                       min_skill_count=config.MIN_SKILL_COUNT):
-    """Đọc ma trận bản giao, trả về đúng dạng các module cần.
-
-    Xử lý được: job_id nằm ở cột hay ở index; cột là mã skill_001 hay tên
-    thật; ô kiểu bool, float hay int; cột thừa không phải skill.
-    """
+    """Read the extractor matrix: job_id index, skill-name columns, 0/1 cells."""
     df = pd.read_parquet(path)
     df = _set_job_id_index(df)
 
-    # bỏ mọi cột không phải skill
     df = df.drop(columns=NON_SKILL_COLUMNS, errors="ignore")
 
-    # mã kiểu skill_001 / SK0001 bắt buộc đổi thành tên đọc được qua taxonomy
+    # codes must be mapped to names through the taxonomy
     if any(_looks_like_a_code(c) for c in df.columns):
         try:
             mapping = load_taxonomy(taxonomy_path)
@@ -143,8 +121,7 @@ def load_skill_matrix(path="data/features/job_skill_matrix.parquet",
                 f"Skill codes not found in taxonomy {taxonomy_path}: {unknown[:5]}")
         df = df.rename(columns=lambda c: mapping.get(str(c), str(c)))
 
-    # ô kiểu bool / int / float / chuỗi "0"/"1": kiểm tra TRƯỚC khi ép kiểu, để 1.9
-    # hay "abc" không âm thầm thành 1 hay 0
+    # validate before casting, so 1.9 or "abc" never silently become 1 or 0
     df = _to_binary(df, path)
 
     validate_matrix(df)
@@ -153,11 +130,7 @@ def load_skill_matrix(path="data/features/job_skill_matrix.parquet",
 
 def load_from_job_skills(path="data/features/job_skills.parquet",
                          min_skill_count=config.MIN_SKILL_COUNT):
-    """Dựng ma trận từ file dạng dài thay thế.
-
-    Dùng khi thiếu `job_skill_matrix.parquet` nhưng có `job_skills.parquet`
-    — gồm job_id và một danh sách skill.
-    """
+    """Build the matrix from job_skills.parquet (job_id + skill list)."""
     df = pd.read_parquet(path)
     if "extracted_skills" not in df.columns:
         raise MatrixProblem(
@@ -180,11 +153,7 @@ def load_from_job_skills(path="data/features/job_skills.parquet",
 
 
 def validate_matrix(M):
-    """Báo lỗi to và rõ, thay vì cho ra một con số sai.
-
-    Mỗi phép kiểm tra ở đây ứng với một cách mà phân tích có thể cho ra kết
-    quả trông rất hợp lý nhưng thực chất vô nghĩa.
-    """
+    """Fail loudly on matrices that would give plausible but meaningless results."""
     problems = []
 
     if M.empty:
@@ -210,10 +179,7 @@ def validate_matrix(M):
 
 
 def warn_about(M):
-    """Những thứ không chặn phân tích nhưng làm thay đổi cách đọc kết quả.
-
-    Trả về chứ không in ra, để notebook tự quyết hiển thị cái gì.
-    """
+    """Non-blocking notes that change how the results should be read."""
     notes = []
     counts = M.sum(axis=1)
 
@@ -240,11 +206,7 @@ def warn_about(M):
 
 
 def check_titles(titles, M, min_postings=config.MIN_POSTINGS_PER_TITLE):
-    """Cột title có dùng được cho RQ3 không?
-
-    Trả về (ok, message). RQ3 cần một title có đủ tin đứng sau; không có thì
-    bên trong chẳng còn gì để so sánh.
-    """
+    """(ok, message): does any title have enough postings for the title analysis?"""
     t = titles.reindex(M.index)
 
     if t.isna().all():
