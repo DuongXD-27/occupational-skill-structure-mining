@@ -1,16 +1,12 @@
-"""Nhiệm vụ 3 — đối chiếu kỹ năng của một người với các vai trò và gợi ý kỹ năng nên học tiếp.
+"""Task 3: match a person's skills to roles and suggest what to learn next.
 
-- Hồ sơ vai trò: trọng số mỗi kỹ năng = tỉ lệ tin bắt buộc + 0,5 × tỉ lệ tin ưu tiên.
-- Độ hợp: cosine giữa vector kỹ năng của người dùng và hồ sơ vai trò; kèm tỉ lệ kỹ năng cốt lõi đã có
-  và danh sách kỹ năng cốt lõi còn thiếu.
-- Gợi ý kỹ năng tiếp theo, ba cách so với nhau:
-    popularity      kỹ năng phổ biến nhất chưa có (mốc "gợi ý phổ biến nhất");
-    cooccurrence    trung bình P(kỹ năng | từng kỹ năng đã có) học từ đồng xuất hiện;
-    role_aware      nửa đồng xuất hiện, nửa hồ sơ vai trò, trộn theo xác suất vai trò đoán từ kỹ năng;
-    public_list     danh sách kỹ năng công khai theo vai trò (config/public_role_skills.csv), nếu có.
-- Chấm không cần người: với mỗi tin test, che 2 kỹ năng bắt buộc (chọn bằng hàm băm), đưa phần còn lại
-  làm "kỹ năng của người dùng", đo Recall@5 khi đoán lại; khoảng tin cậy bốc lại theo tin.
-  Thống kê chỉ học trên các tin train (common.split_of).
+- Role profile: weight = required rate + 0.5 * preferred rate.
+- Fit: cosine between the user's skills and the profile, plus core skills covered/missing.
+- Next-skill methods: popularity (baseline), cooccurrence (mean P(skill | owned skill)),
+  role_aware (half co-occurrence, half role profiles weighted by predicted role), and an
+  optional public list per role.
+- Scoring without users: hide 2 required skills of each test posting (chosen by hash), give
+  the rest as the user's skills, measure Recall@5. Statistics are learned on train postings only.
 """
 from __future__ import annotations
 
@@ -32,12 +28,12 @@ MIN_CONDITION_COUNT = 3
 PUBLIC_LIST_PATH = ROOT / "config/public_role_skills.csv"
 
 
-# ---------------------------------------------------------------- hồ sơ vai trò
+# ---------------------------------------------------------------- role profiles
 
 @dataclass
 class RoleProfiles:
-    weights: pd.DataFrame                 # vai trò × kỹ năng
-    core: dict = field(default_factory=dict)   # vai trò -> [kỹ năng cốt lõi ổn định]
+    weights: pd.DataFrame                 # role x skill
+    core: dict = field(default_factory=dict)   # role -> [stable core skills]
 
     @classmethod
     def from_levels(cls, levels: pd.DataFrame, roles: pd.DataFrame, core: Optional[dict] = None) -> "RoleProfiles":
@@ -70,10 +66,10 @@ class RoleProfiles:
         return pd.DataFrame(rows).sort_values("score", ascending=False).reset_index(drop=True)
 
 
-# ---------------------------------------------------------------- gợi ý
+# ---------------------------------------------------------------- recommender
 
 class Recommender:
-    """Học từ danh sách kỹ năng của các tin (mọi mức)."""
+    """Learned from the skill lists of postings (all levels)."""
 
     def __init__(self, skill_sets: list[list[str]], roles: Optional[list[str]] = None,
                  profiles: Optional[RoleProfiles] = None, public_list: Optional[dict] = None):
@@ -86,7 +82,7 @@ class Recommender:
                 X[r, self.col[s]] = 1
         self.X = X
         self.freq = X.sum(axis=0)
-        self.C = X.T @ X                                 # đồng xuất hiện
+        self.C = X.T @ X                                 # co-occurrence
         self.profiles = profiles
         self.public_list = public_list or {}
         self.role_clf = None
@@ -127,7 +123,7 @@ class Recommender:
                 prof = (W.loc[rp.index].values * rp.values[:, None]).sum(axis=0)
                 sc = 0.5 * sc + 0.5 * prof
         elif method == "public_list":
-            sc = self.freq / (10 * max(self.freq.max(), 1))           # phần còn lại theo độ phổ biến
+            sc = self.freq / (10 * max(self.freq.max(), 1))           # tie-break by popularity
             rp = self.role_proba(skills)
             role = rp.idxmax() if len(rp) else None
             for rank, s in enumerate(self.public_list.get(role, [])):
@@ -144,7 +140,7 @@ class Recommender:
 
 
 def load_public_list(path: Path = PUBLIC_LIST_PATH) -> dict:
-    """role,rank,skill,source — danh sách chọn trước khi xem kết quả (ví dụ từ ESCO)."""
+    """Optional role,rank,skill,source list chosen before seeing results (e.g. from ESCO)."""
     if not Path(path).exists():
         return {}
     df = pd.read_csv(path, dtype=str).dropna(subset=["role", "skill"])
@@ -154,11 +150,11 @@ def load_public_list(path: Path = PUBLIC_LIST_PATH) -> dict:
     return {r: g.sort_values("rank")["skill"].tolist() for r, g in df.groupby("role")}
 
 
-# ---------------------------------------------------------------- chấm
+# ---------------------------------------------------------------- evaluation
 
 def masked_cases(levels: pd.DataFrame, job_ids: list[str], n_mask: int = N_MASK,
                  min_skills: int = MIN_SKILLS_FOR_EVAL) -> list[tuple[str, list[str], list[str]]]:
-    """(job_id, kỹ năng đưa vào, kỹ năng bị che). Ưu tiên che kỹ năng bắt buộc; chọn bằng hàm băm."""
+    """(job_id, given skills, hidden skills). Hides required skills first, chosen by hash."""
     by_job = {j: g for j, g in levels[levels["job_id"].isin(set(job_ids))].groupby("job_id")}
     out = []
     for j in job_ids:
@@ -175,7 +171,7 @@ def masked_cases(levels: pd.DataFrame, job_ids: list[str], n_mask: int = N_MASK,
 
 def evaluate(levels: pd.DataFrame, roles: pd.DataFrame, split: pd.Series, core: Optional[dict] = None,
              public_list: Optional[dict] = None, iterations: int = 5000, seed: int = SEED) -> dict:
-    """levels: job_id, skill, level (tin hợp lệ). roles: job_id, role. split: job_id -> train|test."""
+    """levels: job_id, skill, level (valid postings). roles: job_id, role. split: job_id -> train|test."""
     train_ids = [j for j in roles["job_id"] if split.get(j) == "train"]
     test_ids = [j for j in roles["job_id"] if split.get(j) == "test"]
     tr_levels = levels[levels["job_id"].isin(train_ids)]
@@ -197,5 +193,5 @@ def evaluate(levels: pd.DataFrame, roles: pd.DataFrame, split: pd.Series, core: 
                              "diff_vs_popularity": float(d.mean()) if len(d) else float("nan"),
                              "diff_ci": [dlo, dhi], "better_than_popularity": bool(dlo > 0) if m != "popularity" else None}
     if not public_list:
-        out["note"] = "Chưa có config/public_role_skills.csv: bỏ mốc danh sách kỹ năng công khai."
+        out["note"] = "No config/public_role_skills.csv: public_list baseline skipped."
     return out
