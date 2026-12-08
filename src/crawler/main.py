@@ -1,9 +1,4 @@
-"""
-Main CLI entrypoint for the Data & AI Job Crawler.
-Supports CLI arguments for output data, logs, and max job limit.
-Maintains in-memory deduplication and writes records in the 22-field schema (report/main.tex §3.3).
-Outputs full summary metrics upon completion.
-"""
+"""Crawler CLI: listing -> detail pages -> 22-field JSONL + crawl log CSV."""
 
 import argparse
 import csv
@@ -73,7 +68,7 @@ class CrawlerRunner:
         elif engine == "http":
             self.fetcher = PoliteFetcher(delay_min=delay_min, delay_max=delay_max)
         else:
-            raise ValueError(f"Engine không hỗ trợ: {engine}")
+            raise ValueError(f"Unsupported engine: {engine}")
         if source == "topcv":
             self.source_name = topcv.SOURCE
             self.listing = topcv.TopCVListingCrawler(self.fetcher, seed_urls, include_broad=include_broad)
@@ -101,9 +96,9 @@ class CrawlerRunner:
             self.listing = ListingCrawler(self.fetcher, seed_urls=seed_urls)
             self.parse = parse_job_html
         else:
-            raise ValueError(f"Nguồn không hỗ trợ: {source}")
+            raise ValueError(f"Unsupported source: {source}")
         if source in ("topcv", "careerviet", "jobsgo"):
-            # Trang đa ngành: bỏ thẻ tin không có từ khoá Data/AI trong chức danh.
+            # General boards: skip cards whose title has no Data/AI term.
             self.listing.title_gate = title_gate
 
         # In-memory deduplication sets
@@ -140,7 +135,7 @@ class CrawlerRunner:
             if not os.path.exists(self.output_log):
                 with open(self.output_log, "w", encoding="utf-8", newline="") as f:
                     csv.writer(f).writerow(LOG_HEADER)
-            print(f"[Tiếp tục] Đã nạp {self.saved_records_count} bản ghi từ {self.output_data}")
+            print(f"[resume] loaded {self.saved_records_count} records from {self.output_data}")
             return
 
         with open(self.output_log, "w", encoding="utf-8", newline="") as f:
@@ -159,7 +154,7 @@ class CrawlerRunner:
         error_message: Optional[str] = None,
         crawl_timestamp: Optional[str] = None,
     ):
-        """Append a record to the crawl log CSV according to Schema §15."""
+        """Append one row to the crawl log CSV."""
         ts = crawl_timestamp or datetime.now(timezone.utc).isoformat()
         if status == "FAILURE":
             self.failed_requests_count += 1
@@ -180,39 +175,37 @@ class CrawlerRunner:
     def print_summary(self):
         """Print post-run summary metrics as required by project specifications."""
         print("\n" + "=" * 60)
-        print("         BÁO CÁO TỔNG KẾT THU THẬP DỮ LIỆU (CRAWL SUMMARY)        ")
+        print("         CRAWL SUMMARY        ")
         print("=" * 60)
-        print("\n1. Số trang danh sách đã quét theo từng URL hạt giống:")
+        print("\n1. Listing pages scanned per seed URL:")
         for seed_url, pages in self.listing.pages_scanned_per_seed.items():
             print(f"   - {seed_url}: {pages} trang")
 
-        print(f"\n2. Tổng số URL chi tiết phát hiện được: {self.listing.total_discovered_urls}")
-        print(f"3. Tổng số URL trùng lặp đã bỏ qua: {self.listing.total_duplicates_skipped}")
-        print(f"4. Tổng số bản ghi ghi thành công vào dataset ({self.output_data}): {self.saved_records_count}")
-        print(f"5. Tổng số yêu cầu thất bại ghi nhận trong log ({self.output_log}): {self.failed_requests_count}")
+        print(f"\n2. Detail URLs discovered: {self.listing.total_discovered_urls}")
+        print(f"3. Duplicate URLs skipped: {self.listing.total_duplicates_skipped}")
+        print(f"4. Records saved ({self.output_data}): {self.saved_records_count}")
+        print(f"5. Failed requests logged ({self.output_log}): {self.failed_requests_count}")
         print("=" * 60 + "\n")
 
     def run(self):
         """Execute the crawling workflow."""
         self.init_storage()
-        print(f"=== Bắt đầu thu thập dữ liệu việc làm Data & AI ===")
-        print(f"Dữ liệu đích: {self.output_data}")
-        print(f"Nhật ký crawl: {self.output_log}")
-        print(f"Giới hạn số tin: {self.max_jobs or 'Toàn bộ khả dụng (Exhaustive)'}")
-        print(f"Phiên bản parser: {self.parser_version}\n")
+        print(f"=== Data & AI job crawl ===")
+        print(f"Output: {self.output_data}")
+        print(f"Log: {self.output_log}")
+        print(f"Max jobs: {self.max_jobs or 'all'}")
+        print(f"Parser version: {self.parser_version}\n")
 
-        # --max-jobs giới hạn số bản ghi lưu được (kiểm tra ở vòng lặp dưới), không giới hạn
-        # số URL mục tiêu: một trang chi tiết lỗi không được chiếm chỗ của tin hợp lệ.
+        # --max-jobs caps saved records, not target URLs, so failed pages don't use up the quota.
         job_targets = self.listing.iter_job_targets()
 
         try:
             try:
                 self._crawl(job_targets)
             except AccessBlockedError as exc:
-                # Nguồn chặn truy cập (HTTP 401/403/503 hoặc thử thách chống bot):
-                # dừng toàn bộ đợt thu thập, không thử vượt qua (report/main.tex §1.4, §3.1).
+                # Blocked (401/403/503 or bot challenge): stop the whole run, never work around it.
                 self.blocked = exc
-                print(f"\n[DỪNG] {exc}. Kết thúc đợt thu thập theo quy định nguồn dữ liệu.")
+                print(f"\n[STOP] {exc}. Ending the crawl.")
                 self.log_result(
                     source_url=exc.url,
                     status="FAILURE",
@@ -230,7 +223,7 @@ class CrawlerRunner:
     def _crawl(self, job_targets):
         for detail_url, source_job_key, card_title in job_targets:
             if self.max_jobs is not None and self.saved_records_count >= self.max_jobs:
-                print(f"\nĐã đạt chỉ tiêu tối đa {self.max_jobs} bản ghi. Kết thúc.")
+                print(f"\nReached {self.max_jobs} records, done.")
                 break
 
             # In-memory deduplication check
@@ -246,7 +239,7 @@ class CrawlerRunner:
                 raise AccessBlockedError(detail_url, status_code, block_reason)
 
             if status_code != 200 or not html:
-                print(f"[{self.saved_records_count + 1}] THẤT BẠI: {detail_url} (HTTP {status_code}: {net_err})")
+                print(f"[{self.saved_records_count + 1}] FAILED: {detail_url} (HTTP {status_code}: {net_err})")
                 self.log_result(
                     source_url=detail_url,
                     status="FAILURE",
@@ -268,7 +261,7 @@ class CrawlerRunner:
                     fallback_title=card_title,
                 )
             except Exception as exc:
-                print(f"[{self.saved_records_count + 1}] LỖI PARSER: {detail_url} ({exc})")
+                print(f"[{self.saved_records_count + 1}] PARSER ERROR: {detail_url} ({exc})")
                 self.log_result(
                     source_url=detail_url,
                     status="FAILURE",
@@ -281,7 +274,7 @@ class CrawlerRunner:
                 continue
 
             if not is_valid or not record:
-                print(f"[{self.saved_records_count + 1}] KHÔNG ĐẠT SCHEMA: {detail_url} ({val_err})")
+                print(f"[{self.saved_records_count + 1}] SCHEMA ERROR: {detail_url} ({val_err})")
                 self.log_result(
                     source_url=detail_url,
                     status="FAILURE",
@@ -295,7 +288,7 @@ class CrawlerRunner:
 
             job_id = record["job_id"]
             if job_id in self.seen_job_ids:
-                print(f"  -> Trùng job_id {job_id}, bỏ qua.")
+                print(f"  -> duplicate job_id {job_id}, skipped.")
                 continue
             self.seen_job_ids.add(job_id)
 
@@ -313,7 +306,7 @@ class CrawlerRunner:
             )
 
             print(
-                f"[{self.saved_records_count}] Lưu OK: {record['raw_job_title']} | "
+                f"[{self.saved_records_count}] saved: {record['raw_job_title']} | "
                 f"exp={repr(record['raw_experience'])} | {record['company']}"
             )
 
@@ -328,84 +321,81 @@ def parse_args():
         "--source",
         choices=("itviec", "topcv", "careerviet", "jobsgo"),
         default="itviec",
-        help="Nguồn thu thập (mặc định: itviec).",
+        help="Source to crawl (default: itviec).",
     )
     parser.add_argument(
         "--include-broad",
         action="store_true",
-        help="TopCV: thêm từ khóa rộng 'data', 'ai' (nhiều tin ngoài phạm vi, cleaner sẽ lọc)",
+        help="TopCV: also search the broad keywords 'data', 'ai' (the cleaner filters the noise)",
     )
     parser.add_argument(
         "--no-title-gate",
         action="store_true",
-        help="TopCV/CareerViet/JobsGO: mở cả tin có chức danh không chứa từ khoá Data/AI",
+        help="TopCV/CareerViet/JobsGO: also open postings whose title has no Data/AI term",
     )
     parser.add_argument(
         "--output-data",
         type=str,
         default=None,
-        help="File JSONL đầu ra (mặc định: data/raw/<nguồn>/jobs_<nguồn>_<ngày>.jsonl; "
-             "không ghi đè file pilot đã commit)",
+        help="Output JSONL (default: data/raw/<source>/jobs_<source>_<date>.jsonl)",
     )
     parser.add_argument(
         "--output-log",
         type=str,
         default=None,
-        help="File log CSV (mặc định: data/raw/<nguồn>/crawl_log_<nguồn>_<ngày>.csv; "
-             "mỗi đợt thu một file theo ngày)",
+        help="Crawl log CSV (default: data/raw/<source>/crawl_log_<source>_<date>.csv)",
     )
     parser.add_argument(
         "--max-jobs",
         type=int,
         default=None,
-        help="Số lượng tin tối đa cần thu thập (mặc định: None = toàn bộ khả dụng)",
+        help="Max records to save (default: all)",
     )
     parser.add_argument(
         "--parser-version",
         type=str,
         default=None,
-        help="Phiên bản parser ghi vào log/record (mặc định theo nguồn)",
+        help="Parser version written to records/log (default: per source)",
     )
     parser.add_argument(
         "--engine",
         choices=("http", "browser"),
         default=None,
-        help="Cách tải trang: http (requests) hoặc browser (Chrome thật qua Playwright). "
-             "Mặc định: http, riêng JobsGO dùng browser.",
+        help="http (requests) or browser (Chrome via Playwright). Default: http; JobsGO uses browser.",
     )
     parser.add_argument(
         "--max-pages-per-seed",
         type=int,
         default=None,
-        help="Số trang tìm kiếm tối đa cho mỗi từ khóa (mặc định theo nguồn)",
+        help="Max search pages per keyword (default: per source)",
     )
     parser.add_argument(
         "--headed",
         action="store_true",
-        help="Hiện cửa sổ trình duyệt (mặc định: headless)",
+        help="Show the browser window (default: headless)",
     )
     parser.add_argument(
         "--user-data-dir",
         type=str,
         default=None,
-        help="Thư mục hồ sơ Chrome để giữ cookie giữa các lần chạy (tuỳ chọn)",
+        help="Chrome profile dir to keep cookies between runs (optional)",
     )
     parser.add_argument(
         "--resume",
         action="store_true",
-        help="Nạp bản ghi đã có trong --output-data và chỉ thu thêm tin mới",
+        help="Load records already in --output-data and only add new ones",
     )
     parser.add_argument(
         "--delay-min",
         type=float,
         default=None,
-        help="Thời gian chờ tối thiểu giữa các request (giây; mặc định http 1.5, browser 2.0)",
+        help="Min delay between requests in seconds (default: http 1.5, browser 2.0)",
     )
     parser.add_argument(
         "--delay-max",
         type=float,
         default=None,
-        help="Thời gian chờ tối đa giữa các request (giây; mặc định http 2.5, browser 4.0)",
+        help="Max delay between requests in seconds (default: http 2.5, browser 4.0)",
     )
     return parser.parse_args()
 
