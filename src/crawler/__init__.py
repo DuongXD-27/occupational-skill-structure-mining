@@ -1,6 +1,4 @@
-"""
-Crawler package for Vietnam Data & AI Job Skill Landscape 2026.
-"""
+"""Crawlers for ITviec, TopCV, CareerViet and JobsGO."""
 
 from src.crawler.fetcher import PoliteFetcher
 from src.crawler.listing import ListingCrawler
