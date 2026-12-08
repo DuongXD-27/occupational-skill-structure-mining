@@ -1,19 +1,14 @@
-"""Nhiệm vụ 2, bước A — mỗi lần một kỹ năng được nhắc là bắt buộc, ưu tiên hay chỉ nhắc.
+"""Task 2A: is each skill mention required, preferred or only mentioned?
 
-Ba mức (report/main.tex, mục Bộ đáp án kỹ năng, "Mức yêu cầu của từng nhãn"):
-  required   nằm ở mục yêu cầu, hoặc câu có "must", "required", "strong experience in", "thành thạo";
-  preferred  mục "nice to have", "preferred", "is a plus", "ưu tiên", "là lợi thế";
-  mentioned  chỉ ở phần trách nhiệm hay giới thiệu công nghệ, không đặt thành yêu cầu.
-Cách diễn đạt rõ ràng trong câu thắng tiêu đề mục.
+  required   in the requirements section, or a phrase like "must", "strong experience in", "thành thạo";
+  preferred  "nice to have", "is a plus", "ưu tiên", "là lợi thế";
+  mentioned  only in responsibilities or a tech-stack intro.
+An explicit phrase in the sentence beats the section heading.
 
-Ba phương pháp được so:
-  section          chỉ dựa vào trường (mô tả/yêu cầu) và tiêu đề mục gần nhất phía trước;
-  section_keyword  như trên, rồi từ khoá trong câu ghi đè;
-  sentence_clf     hồi quy logistic trên câu chứa kỹ năng (TF-IDF) cộng trường và tiêu đề mục,
-                   học trên phần ``tune`` của gold, chấm trên ``holdout``.
-
-Văn bản một tin được coi là ``title + "\\n" + mô tả + "\\n" + yêu cầu`` sau chuẩn hoá NFKC, đúng như
-trường ``text`` của gold, nên vị trí trong gold dùng thẳng được.
+Methods compared: `section` (field + nearest heading), `section_keyword` (plus phrase
+override), `sentence_clf` (logistic regression on the sentence, trained on the gold `tune`
+half and scored on `holdout`). Text is NFKC title + description + requirements, same as
+the gold `text` field, so gold offsets apply directly.
 """
 from __future__ import annotations
 
@@ -33,8 +28,8 @@ from src.parser.skill_extractor import DEFAULT_TAXONOMY, load_taxonomy, skill_ma
 LEVELS = ["required", "preferred", "mentioned"]
 LEVEL_RANK = {"required": 0, "preferred": 1, "mentioned": 2}
 
-# Tiêu đề mục. So trên chữ đã bỏ dấu, viết thường. Một tiêu đề phải đứng đầu dòng/gạch đầu dòng
-# hoặc kết thúc bằng dấu ":" để không bắt nhầm "ưu tiên" ở giữa câu (việc đó là của từ khoá).
+# Section headings, matched on accent-stripped lower case. A heading must start a line/bullet or
+# end with ":" so "ưu tiên" inside a sentence is left to the phrase rules.
 _HEADERS = {
     "preferred": r"(nice[\s-]+to[\s-]+have|good[\s-]+to[\s-]+have|preferred(\s+(qualifications?|skills?|experience))?|"
                  r"bonus(\s+points?)?|plus(\s+points?)?|it'?s\s+a\s+plus|would\s+be\s+a\s+plus|"
@@ -55,7 +50,7 @@ _HEADER_RE = re.compile(
     + r")\s*(?:[:：]|\n|$)",
     re.IGNORECASE | re.MULTILINE,
 )
-# Ở bản văn bản bị dồn một dòng (ITviec v0.2) tiêu đề đứng giữa câu, nhưng hầu như luôn có dấu ":".
+# In text flattened to one line (early ITviec parser) headings sit mid-line but almost always end with ":".
 _INLINE_HEADER_RE = re.compile(
     r"(?P<h>" + "|".join(f"(?P<{k}>{v})" for k, v in _HEADERS.items()) + r")\s*[:：]",
     re.IGNORECASE,
@@ -99,7 +94,7 @@ def make_document(job_id: str, title: str, description: str, requirements: str) 
 
 
 def segment_bounds(text: str, pos: int, lo: int, hi: int) -> tuple[int, int]:
-    """Câu/gạch đầu dòng chứa vị trí pos, trong khoảng [lo, hi) của trường."""
+    """Sentence/bullet containing pos, within the field span [lo, hi)."""
     start, end = lo, hi
     for m in _SEGMENT_SPLIT.finditer(text, lo, hi):
         if m.end() <= pos:
@@ -111,7 +106,7 @@ def segment_bounds(text: str, pos: int, lo: int, hi: int) -> tuple[int, int]:
 
 
 def section_before(doc: Document, pos: int) -> Optional[str]:
-    """Loại của tiêu đề mục gần nhất phía trước pos trong cùng trường (None nếu không có)."""
+    """Kind of the nearest heading before pos in the same field (None if none)."""
     f = doc.field_of(pos)
     lo, _ = doc.field_spans.get(f, (0, len(doc.text)))
     chunk = fold_keep_len(doc.text[lo:pos])
@@ -125,7 +120,7 @@ def section_before(doc: Document, pos: int) -> Optional[str]:
 
 
 def fold_keep_len(text: str) -> str:
-    """Bỏ dấu, viết thường nhưng giữ nguyên độ dài để vị trí còn khớp."""
+    """Strip accents and lower-case, keeping the length so offsets still match."""
     out = []
     for ch in text:
         c = ch.lower()
@@ -137,14 +132,14 @@ def fold_keep_len(text: str) -> str:
     return "".join(out)
 
 
-# ---------------------------------------------------------------- tìm mọi lần nhắc
+# ---------------------------------------------------------------- mentions
 
 class MentionFinder:
     def __init__(self, taxonomy_path: str | Path = DEFAULT_TAXONOMY):
         self.rows = load_taxonomy(Path(taxonomy_path))
 
     def find(self, doc: Document, fields: Iterable[str] = ("description", "requirements")) -> list[dict]:
-        """Mọi lần nhắc kỹ năng (không gộp theo kỹ năng như bộ trích xuất), bỏ chồng lấn: cụm dài thắng."""
+        """Every skill mention (not deduplicated per skill); on overlap the longer match wins."""
         cands = [c for row in self.rows for c in skill_match_candidates(row, doc.text)]
         prio = {"canonical_name": 0, "alias": 1, "abbreviation": 2}
         cands.sort(key=lambda c: (-(c["end"] - c["start"]), prio[c["match_type"]], c["start"]))
@@ -172,7 +167,7 @@ def add_context(doc: Document, mentions: list[dict]) -> list[dict]:
     return mentions
 
 
-# ---------------------------------------------------------------- hai luật
+# ---------------------------------------------------------------- rules
 
 def level_section(m: dict) -> str:
     sec = m.get("section") or ""
@@ -197,7 +192,7 @@ def level_section_keyword(m: dict) -> str:
 RULES = {"section": level_section, "section_keyword": level_section_keyword}
 
 
-# ---------------------------------------------------------------- bộ phân loại câu
+# ---------------------------------------------------------------- sentence classifier
 
 def _clf_text(m: dict) -> str:
     return f"__field_{m['field']} __sec_{m.get('section') or 'none'} " + fold(m.get("segment", ""))
@@ -213,10 +208,10 @@ def make_sentence_classifier():
     )
 
 
-# ---------------------------------------------------------------- áp cho cả tập tin
+# ---------------------------------------------------------------- apply to postings
 
 def job_mentions(jobs: pd.DataFrame, finder: Optional[MentionFinder] = None) -> pd.DataFrame:
-    """jobs có cột job_id, title, description, requirements. Trả một dòng mỗi lần nhắc."""
+    """jobs: job_id, title, description, requirements. One row per mention."""
     finder = finder or MentionFinder()
     rows = []
     for r in jobs.itertuples(index=False):
@@ -232,13 +227,13 @@ def apply_levels(mentions: pd.DataFrame, method: str = "section_keyword", model=
         return pd.Series([RULES[method](m) for m in recs], index=mentions.index)
     if method == "sentence_clf":
         if model is None:
-            raise ValueError("sentence_clf cần mô hình đã huấn luyện")
+            raise ValueError("sentence_clf needs a fitted model")
         return pd.Series(model.predict([_clf_text(m) for m in recs]), index=mentions.index)
     raise ValueError(method)
 
 
 def job_skill_levels(mentions: pd.DataFrame, levels: pd.Series) -> pd.DataFrame:
-    """Một dòng mỗi (tin, kỹ năng): mức mạnh nhất qua các lần nhắc (required > preferred > mentioned)."""
+    """One row per (posting, skill): the strongest level over its mentions."""
     df = mentions.assign(level=levels.values)
     df["rank"] = df["level"].map(LEVEL_RANK)
     out = df.sort_values("rank").groupby(["job_id", "skill"], as_index=False).first()
@@ -252,7 +247,7 @@ GOLD_LEVEL_COLUMNS = ["job_id", "split", "skill", "start", "end", "evidence", "f
 
 
 def gold_mentions(gold_path: str | Path) -> pd.DataFrame:
-    """Các nhãn kỹ năng trong gold, kèm trường, tiêu đề mục và câu chứa nó."""
+    """Gold skill labels with their field, heading and sentence."""
     import json
     from src.parser.evaluation import gold_split
     rows = []
@@ -262,7 +257,7 @@ def gold_mentions(gold_path: str | Path) -> pd.DataFrame:
         g = json.loads(line)
         doc = make_document(g["job_id"], g.get("raw_job_title"), g.get("job_description"), g.get("job_requirements"))
         if doc.text != g.get("text", doc.text):
-            raise ValueError(f"{g['job_id']}: văn bản gold không khớp title+mô tả+yêu cầu")
+            raise ValueError(f"{g['job_id']}: gold text does not match title + description + requirements")
         for a in g.get("annotations", []):
             m = {"job_id": g["job_id"], "skill": a["canonical_name"], "start": a["start"], "end": a["end"],
                  "evidence": a.get("evidence", doc.text[a["start"]:a["end"]]), "field": doc.field_of(a["start"])}
@@ -274,9 +269,9 @@ def gold_mentions(gold_path: str | Path) -> pd.DataFrame:
 
 
 def draft_gold_levels(gold_path: str | Path, out_csv: str | Path) -> pd.DataFrame:
-    """Bảng để người duyệt điền cột ``level`` (gợi ý sẵn ``draft_level`` từ luật section_keyword).
+    """Sheet for reviewers to fill `level` (with a `draft_level` hint from section_keyword).
 
-    Tệp đã có thì giữ nguyên mức người duyệt đã điền, chỉ thêm dòng mới.
+    An existing file keeps the levels already filled in; only new rows are added.
     """
     gm = gold_mentions(gold_path)
     gm["draft_level"] = apply_levels(gm, "section_keyword")
@@ -295,7 +290,7 @@ def draft_gold_levels(gold_path: str | Path, out_csv: str | Path) -> pd.DataFram
 
 
 def load_gold_levels(path: str | Path) -> pd.DataFrame:
-    """Các dòng đã có ``level`` hợp lệ do người điền."""
+    """Rows with a valid filled-in level."""
     path = Path(path)
     if not path.exists():
         return pd.DataFrame(columns=GOLD_LEVEL_COLUMNS)
@@ -307,11 +302,11 @@ def load_gold_levels(path: str | Path) -> pd.DataFrame:
 
 
 def evaluate(gold_levels: pd.DataFrame, iterations: int = 2000, seed: int = 42) -> dict:
-    """F1 từng mức của ba phương pháp trên phần holdout của gold; khoảng tin cậy bốc lại theo tin."""
+    """Per-level F1 of the three methods on the gold holdout; bootstrap over postings."""
     from .common import bootstrap_ci, per_class_f1
     if gold_levels.empty:
         return {"status": "no_gold_levels",
-                "message": "Chưa có mức yêu cầu do người điền trong gold (cột level). Chạy draft_gold_levels rồi duyệt."}
+                "message": "No filled-in gold levels (column level). Run draft_gold_levels and fill it in."}
     tune = gold_levels[gold_levels["split"] == "tune"]
     hold = gold_levels[gold_levels["split"] == "holdout"]
     preds = {name: apply_levels(hold, name).values for name in RULES}
@@ -345,7 +340,7 @@ def evaluate(gold_levels: pd.DataFrame, iterations: int = 2000, seed: int = 42) 
 
 
 def fit_sentence_classifier(gold_levels: pd.DataFrame):
-    """Mô hình câu học trên toàn bộ gold có mức (dùng khi đây là phương pháp tốt nhất)."""
+    """Sentence model fitted on all gold levels (used when it is the best method)."""
     clf = make_sentence_classifier()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
