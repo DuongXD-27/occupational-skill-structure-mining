@@ -1,4 +1,4 @@
-"""Điều phối và kiểm tra hợp đồng giữa các module của dự án."""
+"""Pipeline runner and data contracts between stages."""
 
 from .runner import run_pipeline
 
