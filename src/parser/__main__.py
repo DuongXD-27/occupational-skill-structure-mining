@@ -1,4 +1,4 @@
-"""CLI xuất đặc trưng và đánh giá parser."""
+"""CLI: extract features (preview) and evaluate the extractor against gold."""
 import argparse
 import json
 import sys
@@ -9,7 +9,7 @@ from .skill_extractor import DEFAULT_TAXONOMY
 
 
 def main():
-    # Thông báo lỗi và báo cáo có tiếng Việt: tránh UnicodeEncodeError trên console không UTF-8.
+    # Postings are Vietnamese: avoid UnicodeEncodeError on non-UTF-8 consoles.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
@@ -26,7 +26,7 @@ def main():
     item.add_argument("--taxonomy", type=Path, default=DEFAULT_TAXONOMY)
     item.add_argument("--reference", type=Path, default=Path(__file__).resolve().parents[2] / "data/sample/sample_jobs.jsonl")
     item.add_argument("--subset", choices=("all", "tune", "holdout"), default="all",
-                      help="tune: nửa dùng để chỉnh alias; holdout: nửa báo cáo P/R/F1 chính thức")
+                      help="tune: half used to adjust aliases; holdout: half for the reported P/R/F1")
     args = parser.parse_args()
     try:
         if args.command == "evaluate":
@@ -35,7 +35,7 @@ def main():
         else:
             preview = args.command == "preview"
             if preview and args.output_dir.resolve().name != "development":
-                raise ValueError("Preview phải nằm trong thư mục development để phân biệt artifact chính thức.")
+                raise ValueError("Preview output must go under a development/ folder.")
             prefix = "sample_" if preview else ""
             report = export_features(args.input, args.output_dir / f"{prefix}job_skills.parquet",
                                      args.output_dir / f"{prefix}job_skill_matrix.parquet", args.taxonomy, preview=preview)
