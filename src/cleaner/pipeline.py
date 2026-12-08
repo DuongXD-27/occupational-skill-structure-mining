@@ -1,23 +1,9 @@
-"""
-src/cleaner/pipeline.py
-Full cleaning pipeline — orchestrates QR-01 through QR-06 in order.
+"""Cleaning pipeline: QR-01 to QR-06 in order.
 
-Execution order (report/main.tex §3.4):
-  Step 1: Load raw data (read-only)
-  Step 2: QR-01 — Missing value inspection (flag; fatal records are kept and
-          excluded via relevance_flag=false, never deleted — scope §6, pipeline contract)
-  Step 3: QR-05a — Exact duplicate check (source_url)
-  Step 4: QR-02 — Normalize location
-  Step 5: QR-03 — raw_experience is kept verbatim; only crawler field mismatches are
-          flagged (no year parsing — decision 2026-10-04)
-  Step 6: QR-04 — Normalize job title
-  Step 7: QR-05b — Near-duplicate check (needs normalized_job_title + normalized_location)
-  Step 8: QR-06 — Relevance classification
-  Step 9: Export the 22-field table + a separate quality-flag log
-
-Never modifies raw fields. All outputs go to derived (Stage B) fields.
-The main table holds exactly the 22 schema fields (report/main.tex §3.3);
-quality_flags are written to a JSONL log next to it (integration_decisions §D).
+missing values -> exact duplicates -> location -> experience check -> title ->
+near duplicates -> cross-source duplicates -> relevance -> export.
+Raw fields are never modified and nothing is deleted. The main table has exactly the
+22 schema fields; quality flags go to a JSONL file next to it.
 """
 
 from __future__ import annotations
@@ -33,19 +19,19 @@ import pandas as pd
 from .location import load_mapping, normalize_location
 from .title import normalize_title
 from .relevance import classify_relevance
-from .duplicates import detect_exact_duplicates, detect_near_duplicates
+from .duplicates import detect_cross_source_duplicates, detect_exact_duplicates, detect_near_duplicates
 
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Thresholds for dataset-wide warnings (QR-01 §2.3)
+# Thresholds for dataset-wide warnings (QR-01)
 # ---------------------------------------------------------------------------
 WARN_BOTH_TEXT_MISSING_PCT = 10.0
 WARN_JR_MISSING_PCT = 20.0
 WARN_LOCATION_MISSING_PCT = 30.0
 WARN_DUPLICATE_PCT = 15.0
 
-# The 22-field schema, in order (report/main.tex §3.3)
+# The 22-field schema, in order
 SCHEMA_FIELDS = (
     "job_id source source_job_id source_url crawl_timestamp parser_version raw_job_title "
     "normalized_job_title company raw_location normalized_location posted_date raw_experience "
@@ -67,7 +53,7 @@ _WORK_MODE_RE = re.compile(
 
 
 class QualityThresholdError(RuntimeError):
-    """QR-01 §2.3: too many records lack both text fields; the pipeline must stop."""
+    """Too many records lack both text fields; the pipeline must stop."""
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +76,7 @@ def _apply_qr01(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     nothing is deleted. Returns (df, fatal_job_ids).
 
     Raises QualityThresholdError when more than WARN_BOTH_TEXT_MISSING_PCT % of the
-    records miss both job_description and job_requirements (§2.3: halt the pipeline).
+    records miss both job_description and job_requirements (halt the pipeline).
     """
     fatal_ids: list[str] = []
 
@@ -136,11 +122,11 @@ def _apply_qr01(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
         if not jr:
             flags.append("MISSING_JOB_REQUIREMENTS")
 
-        # Scrape error check (§2.4) — only when text exists but too short
+        # Scrape error check, only when text exists but is too short
         if jd and jr and len(jd) < 30 and len(jr) < 30:
             flags.append("SCRAPE_FAILED")
 
-        # HTML / error title (§2.4)
+        # HTML / error page title
         title = (row.get("raw_job_title") or "")
         if re.search(r"<[^>]+>|404|page\s+not\s+found", title, re.IGNORECASE):
             flags.append("SCRAPE_ERROR_CONTENT")
@@ -204,7 +190,7 @@ def _prepare_columns(df: pd.DataFrame) -> pd.DataFrame:
         raise ValueError(
             "Input has fields outside the 22-field schema: "
             + ", ".join(sorted(blocking))
-            + ". Archive the old file and convert it before cleaning (integration_decisions §B)."
+            + ". Convert the old file before cleaning."
         )
     df = df.drop(columns=extra)
     for col in SCHEMA_FIELDS:
@@ -308,6 +294,9 @@ def run_pipeline(
     # Step 7: QR-05b — Near-duplicate check (normalized fields are now available)
     logger.info("Step 7: QR-05b — Near-duplicate check")
     detect_near_duplicates(df, allow_jd_only=allow_jd_only_duplicates)
+    # Step 7b: QR-05c — the same posting re-published on another source
+    logger.info("Step 7b: QR-05c — Cross-source duplicate check")
+    detect_cross_source_duplicates(df)
 
     n_duplicates = int(df["duplicate_flag"].sum())
     dup_pct = n_duplicates / len(df) * 100 if len(df) else 0
@@ -325,12 +314,13 @@ def run_pipeline(
             raw_job_title=row.get("raw_job_title"),
             job_description=row.get("job_description"),
             job_requirements=row.get("job_requirements"),
+            source=row.get("source"),
         )
         df.at[i, "relevance_flag"] = bool(rel_flag)
         df.at[i, "exclusion_reason"] = excl_reason
         _merge_flags(i, rel_flags)
 
-    # job_text: description + requirements for skill extraction (schema §4)
+    # job_text: description + requirements for skill extraction
     def _make_job_text(row) -> Optional[str]:
         jd = (row.get("job_description") or "").strip()
         jr = (row.get("job_requirements") or "").strip()

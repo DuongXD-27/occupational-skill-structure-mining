@@ -1,4 +1,4 @@
-"""Các bảng/hình bổ sung theo analysis_spec §4–§6 và 8 kiểm tra chất lượng §9."""
+"""Extra analysis tables/figures and the 8 quality checks."""
 import numpy as np
 import pandas as pd
 import pytest
@@ -21,7 +21,7 @@ def test_negative_pairs_are_below_chance_and_well_supported(data):
     assert len(neg) > 0
     assert (neg["lift"] < 1).all()
     assert (neg["expected"] >= config.MIN_COOCCURRENCE).all()
-    # dữ liệu gieo 4 nghề: cặp "tránh nhau" mạnh nhất phải là skill của hai nghề khác nhau
+    # 4 planted families: the strongest "avoiding" pair comes from two different families
     family = {s: f for f, spec in synthetic.FAMILIES.items() for s in spec["core"]}
     for a, b in zip(neg["skill_a"].head(10), neg["skill_b"].head(10)):
         assert family.get(a) != family.get(b) or family.get(a) is None
@@ -29,7 +29,7 @@ def test_negative_pairs_are_below_chance_and_well_supported(data):
 
 def test_negative_pairs_ignore_pairs_that_are_merely_rare():
     M = pd.DataFrame({"a": [1] * 50 + [0] * 50, "b": [0] * 98 + [1] * 2})
-    assert rq2.negative_pairs(M).empty     # kỳ vọng 1 lần < 5: hiếm, không phải "tránh nhau"
+    assert rq2.negative_pairs(M).empty     # expected 1 < 5: rare, not avoiding
 
 
 def test_top_pairs_has_each_metric(data):
@@ -86,14 +86,14 @@ def test_rq4_reports_method_comparison(data):
 
 
 def test_hierarchical_never_sees_titles(data):
-    """Nhãn phân cấp chỉ phụ thuộc M: đổi title không đổi nhãn."""
+    """Hierarchical labels depend on M only: changing titles changes nothing."""
     df, M = data
     a = rq4.run_rq4(M, titles=df.set_index("job_id")["normalized_job_title"], stability_iterations=3)
     b = rq4.run_rq4(M, titles=None, stability_iterations=3)
     assert a["hierarchical_labels"].equals(b["hierarchical_labels"])
 
 
-# --- báo cáo ghi đủ file -----------------------------------------------
+# --- the report writes every file -----------------------------------------------
 
 def test_write_analysis_writes_new_artifacts(data, tmp_path):
     df, M = data
@@ -113,7 +113,7 @@ def test_write_analysis_writes_new_artifacts(data, tmp_path):
             assert (tmp_path / a).stat().st_size > 0
 
 
-# --- 8 kiểm tra chất lượng ---------------------------------------------
+# --- 8 quality checks ---------------------------------------------
 
 def _tables(n=40, skills_per_job=4, text_len=600):
     rng = np.random.default_rng(0)

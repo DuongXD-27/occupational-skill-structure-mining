@@ -12,7 +12,7 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Điều phối pipeline Data/AI và kiểm tra schema.")
+    parser = argparse.ArgumentParser(description="Run the pipeline stages and check data contracts.")
     parser.add_argument("--config", default="config/pipeline.json")
     parser.add_argument("--stage", choices=("all", *STAGES), default="all")
     args = parser.parse_args()

@@ -62,14 +62,14 @@ def test_invalid_input_preserves_outputs(tmp_path, mutation):
 
 def test_paths_cannot_overwrite_inputs(tmp_path):
     clean = jobs(tmp_path)
-    with pytest.raises(ValueError, match="ghi đè"):
+    with pytest.raises(ValueError, match="overwrite"):
         export_features(clean, clean, tmp_path / "matrix.parquet")
-    with pytest.raises(ValueError, match="trùng"):
+    with pytest.raises(ValueError, match="must differ"):
         export_features(clean, tmp_path / "same.parquet", tmp_path / "same.parquet")
 
 
 def test_pipeline_cannot_enable_raw_preview(tmp_path):
-    with pytest.raises(ValueError, match="dữ liệu sạch"):
+    with pytest.raises(ValueError, match="needs clean data"):
         run(SimpleNamespace(paths={}, options={"preview": True}))
 
 

@@ -1,4 +1,4 @@
-"""Kiểm thử offline cho crawler ITviec (không gửi request thật)."""
+"""Offline tests for the ITviec crawler (no real requests)."""
 
 import json
 

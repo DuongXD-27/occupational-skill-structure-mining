@@ -1,4 +1,4 @@
-"""Kiểm thử các ranh giới bàn giao; module giả lập chỉ chép fixture có sẵn."""
+"""Stage boundary tests; fake modules just copy prepared fixtures."""
 
 import json
 from datetime import date, datetime
@@ -106,7 +106,7 @@ def test_full_chain_and_counts(project):
                                 "skill_records": 2, "matrix_rows": 2}
     assert (project.root / "raw.jsonl").read_bytes() == before
     assert report["status"] == "completed" and report["research_acceptance"] is False
-    assert report["rq"]["RQ1"]["owner"] == "Đức"
+    assert report["rq"]["RQ1"]["owner"] == "Duc"
     assert all(item["status"] == "completed" for item in report["rq"].values())
     assert json.loads((project.root / "run.json").read_text(encoding="utf-8")) == report
     assert (project.root / "analysis" / "manifest.json").is_file()
@@ -130,7 +130,7 @@ def test_rerun_extract_without_raw_or_rq1(project):
 def test_missing_field_stops_before_extractor(project):
     rows = [{k: v for k, v in r.items() if k != "relevance_flag"} for r in project.clean]
     parquet(project.root / "clean.parquet", rows)
-    with pytest.raises(PipelineError, match="thiếu trường relevance_flag"):
+    with pytest.raises(PipelineError, match="missing field relevance_flag"):
         run_pipeline(project.path, "extract")
     assert project.calls == []
     report = json.loads((project.root / "run.json").read_text(encoding="utf-8"))
@@ -140,14 +140,14 @@ def test_missing_field_stops_before_extractor(project):
 @pytest.mark.parametrize("mutation,expected", [
     (lambda rows: rows[0].update(relevance_flag="true"), "relevance_flag"),
     (lambda rows: rows[0].update(duplicate_flag=None), "duplicate_flag"),
-    (lambda rows: rows[0].update(raw_job_title="Changed"), "ghi đè trường gốc"),
-    (lambda rows: rows[0].update(job_id="changed"), "mất/thêm job_id"),
-    (lambda rows: rows[1].update(job_id="j1"), "job_id bị lặp"),
+    (lambda rows: rows[0].update(raw_job_title="Changed"), "was modified"),
+    (lambda rows: rows[0].update(job_id="changed"), "dropped or added job_ids"),
+    (lambda rows: rows[1].update(job_id="j1"), "duplicate job_id"),
     (lambda rows: rows[3].update(exclusion_reason=None), "exclusion_reason"),
-    (lambda rows: [r.update(quality_flags=[]) for r in rows], "ngoài schema 22"),
+    (lambda rows: [r.update(quality_flags=[]) for r in rows], "outside the 22-field schema"),
 ])
 def test_cleaner_contract_failures(project, mutation, expected):
-    # JSONL cho phép kiểm tra kiểu hỗn hợp mà writer Parquet đã chặn trước đó.
+    # JSONL allows mixed types that the Parquet writer would reject.
     project.config["paths"]["clean"] = "clean.jsonl"
     save_config(project)
     mutation(project.clean)
@@ -160,12 +160,12 @@ def test_cleaner_contract_failures(project, mutation, expected):
 
 @pytest.mark.parametrize("mutation,expected", [
     (lambda p: p.skills[0].update(skill_count=1), "skill_count"),
-    (lambda p: p.skills[0].update(extracted_skills="SQL"), "list\\[string\\]"),
-    (lambda p: p.skills[0].update(extracted_skills=["Unknown", "Python"]), "ngoài taxonomy"),
-    (lambda p: p.skills[0].update(extracted_skills=["SQL", "SQL"]), "kỹ năng trùng"),
-    (lambda p: p.matrix[0].update(SK1=2), "số nguyên 0/1"),
-    (lambda p: p.matrix[0].update(SK1=0), "ma trận không khớp"),
-    (lambda p: p.skills.append({"job_id": "j3", "extracted_skills": [], "skill_count": 0}), "job_id phải khớp"),
+    (lambda p: p.skills[0].update(extracted_skills="SQL"), "list\\[str\\]"),
+    (lambda p: p.skills[0].update(extracted_skills=["Unknown", "Python"]), "duplicate or unknown skill"),
+    (lambda p: p.skills[0].update(extracted_skills=["SQL", "SQL"]), "duplicate or unknown skill"),
+    (lambda p: p.matrix[0].update(SK1=2), "must be 0/1"),
+    (lambda p: p.matrix[0].update(SK1=0), "matrix does not match"),
+    (lambda p: p.skills.append({"job_id": "j3", "extracted_skills": [], "skill_count": 0}), "job_ids must match"),
 ])
 def test_features_contract_failures(project, mutation, expected):
     project.config["paths"]["skills"] = "skills.jsonl"
@@ -183,7 +183,7 @@ def test_no_output_cannot_reuse_stale_file(project):
     run_pipeline(project.path, "clean")
     previous = (project.root / "clean.parquet").read_bytes()
     project.module.clean = lambda ctx: None
-    with pytest.raises(PipelineError, match="không tìm thấy file"):
+    with pytest.raises(PipelineError, match="file not found"):
         run_pipeline(project.path, "clean")
     assert (project.root / "clean.parquet").read_bytes() == previous
 
@@ -201,7 +201,7 @@ def test_failed_extraction_preserves_old_features(project):
 def test_missing_module_is_explicit(project):
     project.config["modules"]["rq1"] = None
     save_config(project)
-    with pytest.raises(PipelineError, match="Chưa bàn giao module rq1"):
+    with pytest.raises(PipelineError, match="No module for rq1"):
         run_pipeline(project.path)
     report = json.loads((project.root / "run.json").read_text(encoding="utf-8"))
     assert report["rq"]["RQ1"]["status"] == "failed"
@@ -221,16 +221,16 @@ def test_readonly_input_mutation_is_detected(project):
     def broken(ctx):
         ctx.paths["raw"].write_text("changed", encoding="utf-8")
     project.module.clean = broken
-    with pytest.raises(PipelineError, match="đã sửa đầu vào chỉ đọc"):
+    with pytest.raises(PipelineError, match="modified a read-only input"):
         run_pipeline(project.path, "clean")
 
 
 @pytest.mark.parametrize("result,expected", [
-    ({"RQ1": {"status": "completed", "artifacts": []}}, "phải có file kết quả"),
-    ({"RQ1": {"status": "skipped"}}, "phải có reason"),
-    ({"RQ1": {"status": "completed", "artifacts": ["../outside.csv"]}}, "nằm ngoài thư mục"),
-    ({"RQ1": {"status": "completed", "artifacts": ["missing.csv"]}}, "không tồn tại"),
-    ({"RQ2": {"status": "completed"}}, "trả đúng trạng thái"),
+    ({"RQ1": {"status": "completed", "artifacts": []}}, "needs output files"),
+    ({"RQ1": {"status": "skipped"}}, "needs a reason"),
+    ({"RQ1": {"status": "completed", "artifacts": ["../outside.csv"]}}, "outside the output dir"),
+    ({"RQ1": {"status": "completed", "artifacts": ["missing.csv"]}}, "missing or empty"),
+    ({"RQ2": {"status": "completed"}}, "must return a status"),
 ])
 def test_rq_handoff_contract(project, result, expected):
     run_pipeline(project.path, "clean")
@@ -245,7 +245,7 @@ def test_skipped_rq_is_not_research_acceptance(project):
     original = project.module.analysis
     def small_sample(ctx):
         result = original(ctx)
-        result["RQ4"] = {"status": "skipped", "reason": "Chưa đạt 300 tin.", "artifacts": []}
+        result["RQ4"] = {"status": "skipped", "reason": "Fewer than 300 postings.", "artifacts": []}
         return result
     project.module.analysis = small_sample
     report = run_pipeline(project.path)
@@ -274,7 +274,7 @@ def test_config_paths_are_relative_to_config_not_cwd(project, monkeypatch):
 def test_config_disallows_overwriting_inputs_or_nested_outputs(project, target):
     project.config["paths"]["skills"] = target
     save_config(project)
-    with pytest.raises(PipelineError, match="trùng/lồng nhau"):
+    with pytest.raises(PipelineError, match="overlap"):
         load_config(project.path)
 
 
@@ -302,7 +302,7 @@ def test_cli_failure_returns_nonzero_and_actionable_error(project):
     completed = subprocess.run([sys.executable, "-m", "src.pipeline", "--config", str(project.path), "--stage", "clean"],
                                cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, encoding="utf-8")
     assert completed.returncode == 1
-    assert "Không nạp được module clean" in completed.stderr
+    assert "Cannot load module clean" in completed.stderr
 
 
 def test_requirements_only_job_is_valid(project):
@@ -339,7 +339,7 @@ def test_empty_cleaner_output_is_rejected(project):
     project.config["paths"]["clean"] = "clean.jsonl"
     save_config(project)
     project.module.clean = lambda ctx: ctx.paths["clean"].write_text("", encoding="utf-8")
-    with pytest.raises(PipelineError, match="bảng rỗng"):
+    with pytest.raises(PipelineError, match="table is empty"):
         run_pipeline(project.path, "clean")
 
 
@@ -354,7 +354,7 @@ def test_removed_columns_are_rejected(project, field, value):
     for row in project.clean:
         row[field] = value
     jsonl(project.root / "clean_fixture.jsonl", project.clean)
-    with pytest.raises(PipelineError, match=f"ngoài schema 22 trường: {field}"):
+    with pytest.raises(PipelineError, match=f"outside the 22-field schema: {field}"):
         run_pipeline(project.path, "clean")
 
 
@@ -413,7 +413,7 @@ def test_matrix_without_skill_columns_when_no_skills(project):
 def test_matrix_without_columns_rejected_when_skills_exist(project):
     project.matrix[:] = [{"job_id": row["job_id"]} for row in project.matrix]
     jsonl(project.root / "matrix_fixture.jsonl", project.matrix)
-    with pytest.raises(PipelineError, match="không có cột kỹ năng"):
+    with pytest.raises(PipelineError, match="has no skill columns"):
         run_pipeline(project.path)
 
 
@@ -428,7 +428,7 @@ def test_input_hashed_before_module_import(project, monkeypatch):
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(importlib, "import_module", tampering_import)
-    with pytest.raises(PipelineError, match="sửa đầu vào chỉ đọc"):
+    with pytest.raises(PipelineError, match="modified a read-only input"):
         run_pipeline(project.path, "clean")
 
 

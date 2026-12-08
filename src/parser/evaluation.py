@@ -1,4 +1,4 @@
-"""Đánh giá tập nhãn độc lập, giữ rõ trạng thái nhãn dự thảo/người rà soát."""
+"""Score the extractor against the gold skill labels."""
 from __future__ import annotations
 
 from collections import Counter
@@ -17,10 +17,10 @@ SUBSETS = ("all", "tune", "holdout")
 
 
 def gold_split(job_id: str) -> str:
-    """Nửa cố định của gold theo job_id (quyết định 2026-11-03, F.9).
+    """Fixed half of the gold set by job_id hash.
 
-    `tune`: được xem lỗi để chỉnh alias/taxonomy. `holdout`: chỉ dùng báo cáo P/R/F1
-    chính thức. Băm theo job_id nên tin thêm sau không làm đổi nhóm của tin cũ.
+    `tune` errors may be inspected to fix aliases; `holdout` is only used for the
+    reported P/R/F1. Hashing by job_id keeps old jobs in place when new ones are added.
     """
     digest = hashlib.sha256(f"{SPLIT_SALT}:{job_id}".encode()).hexdigest()
     return "holdout" if int(digest[:8], 16) % 2 == 0 else "tune"
@@ -42,9 +42,9 @@ def verify_independence(rows, reference):
     for row in rows:
         for previous, tokens in zip(seen, seen_shingles):
             if any(row.get(k) and row.get(k) == previous.get(k) for k in ("job_id", "source_url", "source_job_id")):
-                raise ValueError(f"Gold trùng ID/URL với reference hoặc tin khác: {row['job_id']}")
+                raise ValueError(f"Gold shares an ID/URL with the reference or another job: {row['job_id']}")
             if similarity(shingles(row), tokens) >= .5:
-                raise ValueError(f"Gold có văn bản trùng/gần trùng: {row['job_id']}")
+                raise ValueError(f"Gold text is a (near) duplicate: {row['job_id']}")
         seen.append(row)
         seen_shingles.append(shingles(row))
 
@@ -58,7 +58,7 @@ def metrics(tp, fp, fn):
 
 def score_predictions(gold, predicted):
     if set(gold) != set(predicted):
-        raise ValueError("Tập job_id của gold và predictions phải khớp.")
+        raise ValueError("Gold and prediction job_ids must match.")
     counts = Counter()
     per_skill = {}
     errors = []
@@ -78,11 +78,11 @@ def score_predictions(gold, predicted):
 
 def evaluate_file(gold_path, output_dir, taxonomy_path, reference_path, subset="all"):
     if subset not in SUBSETS:
-        raise ValueError(f"subset phải là một trong {SUBSETS}.")
+        raise ValueError(f"subset must be one of {SUBSETS}.")
     gold_path, output_dir = Path(gold_path), Path(output_dir)
     inputs = {Path(p).resolve() for p in (gold_path, taxonomy_path, reference_path)}
     if any((output_dir / name).resolve() in inputs for name in ("metrics.json", "errors.jsonl", "per_skill.csv", "predictions.jsonl")):
-        raise ValueError("Báo cáo không được ghi đè gold/taxonomy/reference.")
+        raise ValueError("The report must not overwrite gold/taxonomy/reference.")
     extractor = SkillExtractor(taxonomy_path)
     rows = read_jobs(gold_path)
     verify_independence(rows, read_jobs(reference_path))
@@ -90,36 +90,36 @@ def evaluate_file(gold_path, output_dir, taxonomy_path, reference_path, subset="
     for row in rows:
         text = document_text(row)
         if row.get("text") != text or row.get("text_sha256") != hashlib.sha256(text.encode()).hexdigest():
-            raise ValueError(f"Gold text/hash không khớp nguồn: {row['job_id']}")
+            raise ValueError(f"Gold text/hash does not match the source: {row['job_id']}")
         names = row.get("gold_skills")
         if not isinstance(names, list) or any(not isinstance(n, str) or n not in by_name for n in names) or len(set(names)) != len(names):
-            raise ValueError("Gold labels phải là canonical names duy nhất trong taxonomy.")
+            raise ValueError("Gold labels must be unique taxonomy canonical names.")
         if row.get("annotation_status") not in ("assistant_annotated_draft", "human_reviewed") or not row.get("annotated_by"):
-            raise ValueError("Gold chưa có nhãn hoặc thiếu nguồn gán nhãn.")
+            raise ValueError("Gold is unlabelled or has no annotator field.")
         if row.get("annotation_status") == "human_reviewed" and row.get("human_reviewed") is not True:
-            raise ValueError("Trạng thái human_reviewed không khớp metadata.")
+            raise ValueError("human_reviewed status does not match the metadata.")
         annotations = row.get("annotations")
         if (not isinstance(annotations, list) or len(annotations) != len(names)
                 or any(not isinstance(a, dict) or not isinstance(a.get("canonical_name"), str) for a in annotations)
                 or {a.get("canonical_name") for a in annotations} != set(names)):
-            raise ValueError("Mỗi gold label phải có đúng một annotation bằng chứng.")
+            raise ValueError("Each gold label needs exactly one evidence annotation.")
         for annotation in annotations:
             a, b = annotation.get("start"), annotation.get("end")
             if type(a) is not int or type(b) is not int or not 0 <= a < b <= len(text):
-                raise ValueError("Gold evidence span không hợp lệ.")
+                raise ValueError("Invalid gold evidence span.")
             if text[a:b] != annotation.get("evidence") or by_name[annotation["canonical_name"]] != annotation.get("skill_id"):
-                raise ValueError("Gold evidence/skill_id không khớp.")
+                raise ValueError("Gold evidence/skill_id mismatch.")
     all_jobs = len(rows)
     if subset != "all":
         rows = [r for r in rows if gold_split(r["job_id"]) == subset]
         if not rows:
-            raise ValueError(f"Không có tin nào thuộc nhóm {subset}.")
+            raise ValueError(f"No jobs in subset {subset}.")
     predictions = {r["job_id"]: extractor.extract(r["text"]) for r in rows}
     scored = score_predictions({r["job_id"]: r["gold_skills"] for r in rows}, predictions)
     human_reviewed = all(r["annotation_status"] == "human_reviewed" and r.get("human_reviewed") is True for r in rows)
     report = {"evaluation_kind": "human_reviewed_gold" if human_reviewed else "assistant_annotated_draft",
               "research_acceptance": False, "human_reviewed": human_reviewed,
-              "subset": subset, "split_rule": f"sha256('{SPLIT_SALT}:'+job_id) chẵn → holdout",
+              "subset": subset, "split_rule": f"sha256('{SPLIT_SALT}:'+job_id) even -> holdout",
               "gold_jobs_total": all_jobs, "jobs": len(rows), "gold_annotations": sum(len(r["gold_skills"]) for r in rows),
               "prediction_annotations": sum(len(p) for p in predictions.values()),
               "jobs_with_errors": len(scored["errors"]), "micro": scored["micro"],

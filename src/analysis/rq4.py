@@ -1,7 +1,4 @@
-"""RQ4 — giấu title, để thuật toán tự gom nhóm job.
-
-Phương pháp và cách chọn k: report/main.tex §2.6 và §4.5.
-"""
+"""Skill-based clustering with titles hidden; titles are only joined afterwards."""
 
 import numpy as np
 import pandas as pd
@@ -17,209 +14,158 @@ from sklearn.metrics import (
 from . import config
 
 
-# Kiểm tra dữ liệu
-
-def check_minimum_size(
-    n,
-    minimum=config.MIN_POSTINGS_FOR_CLUSTERING,
-):
-    """Kiểm tra đủ số job để clustering."""
+def check_minimum_size(n, minimum=config.MIN_POSTINGS_FOR_CLUSTERING):
     if n < minimum:
-        return False, (
-            f"RQ4 not run: needs at least {minimum} valid records, "
-            f"currently {n}."
-        )
-
+        return False, f"RQ4 not run: needs at least {minimum} valid records, currently {n}."
     return True, f"RQ4 can run: {n} records (minimum {minimum})."
 
 
-# Bước 1 — Clustering theo skill
-
 def _fit(X, k, seed):
-    """Chia dữ liệu thành k cụm. X chỉ chứa skill, không có title."""
-    return KMeans(n_clusters=k, n_init=10, random_state=seed).fit_predict(X)
+    """K-Means on L2-normalised rows.
+
+    For unit vectors squared Euclidean distance is 2 - 2*cosine, so this clusters by
+    cosine (same measure as the silhouette) and long postings are not split from short ones.
+    """
+    return KMeans(n_clusters=k, n_init=10, random_state=seed).fit_predict(_unit_rows(X))
 
 
-# Bước 3-5 — Độ ổn định
+def _unit_rows(X):
+    """L2-normalise each row; all-zero rows stay zero."""
+    X = np.asarray(X, dtype=float)
+    n = np.linalg.norm(X, axis=1, keepdims=True)
+    return X / np.where(n == 0, 1.0, n)
 
-def compute_stability(
-    X,
-    k,
-    iterations=config.STABILITY_ITERATIONS,
-    frac=config.STABILITY_SAMPLE_FRAC,
-    seed=config.RANDOM_SEED,
-):
-    """Khi dữ liệu đổi, các job có còn được xếp chung nhóm không.
 
-    Nhãn cụm là tùy tiện: nhóm máy gọi là 0 lần này có thể là 1 lần sau. So
-    theo nhãn sẽ ra 0% dù hai lần chia y hệt nhau.
+def shuffled_baseline(M, k, iterations=config.SHUFFLE_ITERATIONS,
+                      stability_iterations=config.SHUFFLE_STABILITY_ITERATIONS,
+                      seed=config.RANDOM_SEED):
+    """Shuffle each skill column independently and recluster at the same k.
 
-    Nên không hỏi "job này nhãn mấy", mà hỏi "hai job này có chung nhóm
-    không". ARI làm đúng việc đó — nó đếm theo cặp, bỏ qua tên nhãn.
+    Skill frequencies stay, co-occurrence is destroyed. Real structure has to beat this.
+    One row per shuffle.
     """
     rng = np.random.default_rng(seed)
-    so_tin = len(X)
-    co_mau = int(so_tin * frac)
-
-    diem = []
-
-    for _ in range(iterations):
-        # bước 3: hai mẫu chồng lấn
-        mau_a = rng.choice(so_tin, size=co_mau, replace=False)
-        mau_b = rng.choice(so_tin, size=co_mau, replace=False)
-        phan_giao = np.intersect1d(mau_a, mau_b)
-
-        if len(phan_giao) < k:
-            continue
-
-        # clustering riêng từng mẫu, mỗi lần một seed khởi tạo khác nhau để độ ổn
-        # định phản ánh cả dao động do khởi tạo K-Means
-        seed_a, seed_b = (int(v) for v in rng.integers(0, 2**31 - 1, size=2))
-        nhan_a = pd.Series(_fit(X[mau_a], k, seed_a), index=mau_a)
-        nhan_b = pd.Series(_fit(X[mau_b], k, seed_b), index=mau_b)
-
-        # bước 5: chỉ chấm trên phần giao, so theo cặp
-        diem.append(
-            adjusted_rand_score(nhan_a[phan_giao], nhan_b[phan_giao])
-        )
-
-    return float(np.mean(diem)) if diem else np.nan
-
-
-# Bước 6 — Thử các giá trị k
-
-def run_clustering(
-    M,
-    k_min=config.K_MIN,
-    k_max=config.K_MAX,
-    stability_iterations=config.STABILITY_ITERATIONS,
-    seed=config.RANDOM_SEED,
-):
-    """Thử các giá trị k và đánh giá từng k. Title không phải đầu vào ở đây."""
     X = M.values.astype(float)
-
     rows = []
-    nhan_theo_k = {}            # giữ lại để run_rq4 khỏi phải fit lần nữa
+    for i in range(iterations):
+        Xs = np.column_stack([rng.permutation(X[:, j]) for j in range(X.shape[1])])
+        labels = _fit(Xs, k, seed + i)
+        sil = float(silhouette_score(Xs, labels, metric="cosine")) if len(set(labels)) > 1 else np.nan
+        rows.append({"iteration": i, "k": k, "silhouette": round(sil, 4),
+                     "stability": round(compute_stability(Xs, k, stability_iterations, seed=seed + i), 4)})
+    return pd.DataFrame(rows)
 
+
+def compute_stability(X, k, iterations=config.STABILITY_ITERATIONS,
+                      frac=config.STABILITY_SAMPLE_FRAC, seed=config.RANDOM_SEED):
+    """Mean ARI between clusterings of two overlapping subsamples, scored on the overlap.
+
+    ARI compares pairs ("are these two jobs together?"), so arbitrary label ids don't matter.
+    """
+    rng = np.random.default_rng(seed)
+    n = len(X)
+    size = int(n * frac)
+    scores = []
+    for _ in range(iterations):
+        a = rng.choice(n, size=size, replace=False)
+        b = rng.choice(n, size=size, replace=False)
+        common = np.intersect1d(a, b)
+        if len(common) < k:
+            continue
+        # a different init seed per fit, so stability also covers K-Means init noise
+        seed_a, seed_b = (int(v) for v in rng.integers(0, 2**31 - 1, size=2))
+        labels_a = pd.Series(_fit(X[a], k, seed_a), index=a)
+        labels_b = pd.Series(_fit(X[b], k, seed_b), index=b)
+        scores.append(adjusted_rand_score(labels_a[common], labels_b[common]))
+    return float(np.mean(scores)) if scores else np.nan
+
+
+def run_clustering(M, k_min=config.K_MIN, k_max=config.K_MAX,
+                   stability_iterations=config.STABILITY_ITERATIONS, seed=config.RANDOM_SEED):
+    """Score every k in the range. Titles are not an input here."""
+    X = M.values.astype(float)
+    rows = []
+    labels_by_k = {}  # kept so run_rq4 does not refit
     for k in range(k_min, k_max + 1):
-        nhan = _fit(X, k, seed)
-        nhan_theo_k[k] = nhan
-
+        labels = _fit(X, k, seed)
+        labels_by_k[k] = labels
         rows.append({
             "k": k,
-            "silhouette": round(
-                float(silhouette_score(X, nhan, metric="cosine")), 4
-            ),
-            "davies_bouldin": round(
-                float(davies_bouldin_score(X, nhan)), 4
-            ),
-            "stability": round(
-                compute_stability(X, k, stability_iterations, seed=seed), 4
-            ),
+            "silhouette": round(float(silhouette_score(X, labels, metric="cosine")), 4),
+            "davies_bouldin": round(float(davies_bouldin_score(X, labels)), 4),
+            "stability": round(compute_stability(X, k, stability_iterations, seed=seed), 4),
         })
+    return pd.DataFrame(rows), labels_by_k
 
-    return pd.DataFrame(rows), nhan_theo_k
 
+def select_k(sweep, margin=config.STABILITY_TIE_MARGIN, silhouette_margin=config.SILHOUETTE_TIE_MARGIN):
+    """Highest stability; ties (within margin) go to silhouette, then to the smaller k.
 
-# Bước 7 — Chọn k
-
-def select_k(
-    sweep,
-    margin=config.STABILITY_TIE_MARGIN,
-    silhouette_margin=config.SILHOUETTE_TIE_MARGIN,
-):
-    """Chọn k: stability cao nhất, hòa thì xét silhouette, hòa nữa lấy k nhỏ.
-
-    Thứ tự này quan trọng và spec viết chưa rõ. Bỏ vế silhouette thì trên dữ
-    liệu gieo sẵn 4 nghề, code chọn k=3: stability bão hòa ở 1.0 cho cả hai,
-    còn silhouette tách rõ (0.41 so với 0.54). Leader đã duyệt thứ tự này ngày 2026-11-03.
+    Without the silhouette step, synthetic data with 4 planted families picks k=3:
+    stability saturates at 1.0 for both, silhouette separates them (0.41 vs 0.54).
     """
-    cao_nhat = sweep["stability"].max()
-    ung_vien = sweep[sweep["stability"] >= cao_nhat - margin]
+    best = sweep["stability"].max()
+    cand = sweep[sweep["stability"] >= best - margin]
+    best_sil = cand["silhouette"].max()
+    cand = cand[cand["silhouette"] >= best_sil - silhouette_margin]
+    return int(cand.sort_values("k").iloc[0]["k"])
 
-    sil_cao_nhat = ung_vien["silhouette"].max()
-    ung_vien = ung_vien[
-        ung_vien["silhouette"] >= sil_cao_nhat - silhouette_margin
-    ]
-
-    return int(ung_vien.sort_values("k").iloc[0]["k"])
-
-
-# Hồ sơ các cụm
 
 def cluster_profiles(M, labels, top=5):
-    """Skill phổ biến nhất trong mỗi cụm — đọc TRƯỚC khi ghép title vào."""
-    ho_so = M.groupby(labels).mean()
-
+    """Most common skills per cluster, read before titles are joined."""
+    profiles = M.groupby(labels).mean()
     return pd.DataFrame([
-        {
-            "cluster": c,
-            "n_jobs": int((labels == c).sum()),
-            "top_skills": ", ".join(
-                ho_so.loc[c].sort_values(ascending=False).head(top).index
-            ),
-        }
-        for c in sorted(ho_so.index)
+        {"cluster": c, "n_jobs": int((labels == c).sum()),
+         "top_skills": ", ".join(profiles.loc[c].sort_values(ascending=False).head(top).index)}
+        for c in sorted(profiles.index)
     ])
 
 
-# Bước 2 — Sau khi clustering xong mới ghép title
-
 def _with_titles(labels, titles, M):
-    """Nhãn cụm và title của các tin CÓ title (tin thiếu title bị bỏ khỏi so sánh)."""
-    nghe_that = titles.reindex(M.index)
-    co = nghe_that.notna().values
-    return np.asarray(labels)[co], nghe_that.values[co]
+    """Cluster labels and titles of postings that have a title."""
+    t = titles.reindex(M.index)
+    has = t.notna().values
+    return np.asarray(labels)[has], t.values[has]
 
 
 def unblind(labels, titles, M):
-    """Ghép title vào các cụm — chỉ đến lúc này, và chỉ để diễn giải."""
-    nhan, nghe = _with_titles(labels, titles, M)
-    df = pd.DataFrame({"cluster": nhan, "title": nghe})
-
-    return (
-        df.groupby("cluster")["title"]
-        .apply(lambda s: ", ".join(s.value_counts().head(3).index))
-        .reset_index(name="titles_after_unblinding")
-    )
+    """Top titles per cluster, for interpretation only."""
+    lab, tit = _with_titles(labels, titles, M)
+    df = pd.DataFrame({"cluster": lab, "title": tit})
+    return (df.groupby("cluster")["title"]
+            .apply(lambda s: ", ".join(s.value_counts().head(3).index))
+            .reset_index(name="titles_after_unblinding"))
 
 
 def compare_to_titles(labels, titles, M):
-    """Con số chính của cả đồ án.
-
-    Gần 1: dữ liệu tái tạo lại đúng các title đang dùng.
-    Gần 0: tên nghề và công việc thật đã lệch nhau.
-    """
-    nhan, nghe_that = _with_titles(labels, titles, M)
-    if len(nghe_that) == 0:
+    """ARI/NMI between clusters and titles: near 1 means titles match the skill structure."""
+    lab, tit = _with_titles(labels, titles, M)
+    if len(tit) == 0:
         raise ValueError("no posting has a title; cannot compare clusters to titles")
-    labels = nhan
-
     return {
-        "ari": round(float(adjusted_rand_score(nghe_that, labels)), 4),
-        "nmi": round(
-            float(normalized_mutual_info_score(nghe_that, labels)), 4
-        ),
-        "n_compared": int(len(nghe_that)),
+        "ari": round(float(adjusted_rand_score(tit, lab)), 4),
+        "nmi": round(float(normalized_mutual_info_score(tit, lab)), 4),
+        "n_compared": int(len(tit)),
     }
 
 
 def cluster_title_crosstab(labels, titles, M):
-    """Bảng chéo cụm × title (số tin). Chỉ gọi SAU khi nhãn cụm đã chốt."""
-    nhan, nghe = _with_titles(labels, titles, M)
-    return pd.crosstab(pd.Series(nghe, name="title"), pd.Series(nhan, name="cluster"))
+    """Cluster x title counts. Only call after the labels are fixed."""
+    lab, tit = _with_titles(labels, titles, M)
+    return pd.crosstab(pd.Series(tit, name="title"), pd.Series(lab, name="cluster"))
 
 
 def cluster_examples(M, labels, titles=None, n=3):
-    """Mỗi cụm `n` tin gần tâm cụm nhất (cosine) — để người đọc thấy cụm là gì."""
+    """The `n` postings closest (cosine) to each cluster centroid."""
     X = M.values.astype(float)
     labels = np.asarray(labels)
     norm = np.linalg.norm(X, axis=1)
     rows = []
     for c in sorted(set(labels)):
         idx = np.where(labels == c)[0]
-        tam = X[idx].mean(axis=0)
-        cos = X[idx] @ tam / np.where(norm[idx] * np.linalg.norm(tam) == 0, 1, norm[idx] * np.linalg.norm(tam))
+        centroid = X[idx].mean(axis=0)
+        denom = norm[idx] * np.linalg.norm(centroid)
+        cos = X[idx] @ centroid / np.where(denom == 0, 1, denom)
         for rank, i in enumerate(idx[np.argsort(-cos)][:n], 1):
             jid = M.index[i]
             rows.append({
@@ -231,128 +177,110 @@ def cluster_examples(M, labels, titles=None, n=3):
     return pd.DataFrame(rows)
 
 
-# Phân cụm phân cấp — phương pháp đối chứng cho K-Means (phạm vi bắt buộc §11)
+def hierarchical_labels(M, k, metric=config.HIERARCHICAL_METRIC, method=config.HIERARCHICAL_LINKAGE):
+    """Hierarchical clustering cut at k clusters (labels 0..k-1), as a check on K-Means.
 
-def hierarchical_labels(M, k,
-                        metric=config.HIERARCHICAL_METRIC,
-                        method=config.HIERARCHICAL_LINKAGE):
-    """Cắt cây phân cấp thành k cụm. Nhãn 0..k-1, cùng quy ước với K-Means.
-
-    Khoảng cách Jaccard hợp với vector skill nhị phân hơn Euclid (hai tin cùng
-    THIẾU một skill không làm chúng giống nhau). Title không phải đầu vào.
+    Jaccard suits binary skill vectors: two postings both lacking a skill are not similar.
     """
     from scipy.cluster.hierarchy import fcluster, linkage
     from scipy.spatial.distance import pdist
 
     X = M.values.astype(bool)
     Z = linkage(pdist(X, metric=metric), method=method)
-    nhan = fcluster(Z, t=k, criterion="maxclust")
-    _, nhan = np.unique(nhan, return_inverse=True)
-    return nhan
+    labels = fcluster(Z, t=k, criterion="maxclust")
+    _, labels = np.unique(labels, return_inverse=True)
+    return labels
 
 
-def _diem_noi_tai(X, nhan):
-    """Silhouette (cosine) và Davies-Bouldin; None khi chỉ có 1 cụm."""
-    if len(set(nhan)) < 2:
+def _internal_scores(X, labels):
+    """Silhouette (cosine) and Davies-Bouldin; None for a single cluster."""
+    if len(set(labels)) < 2:
         return None, None
-    return (round(float(silhouette_score(X, nhan, metric="cosine")), 4),
-            round(float(davies_bouldin_score(X, nhan)), 4))
+    return (round(float(silhouette_score(X, labels, metric="cosine")), 4),
+            round(float(davies_bouldin_score(X, labels)), 4))
 
 
 def compare_methods(M, kmeans_labels, hier_labels, titles=None):
-    """Bảng so sánh K-Means với phân cấp ở cùng k.
+    """K-Means vs hierarchical at the same k.
 
-    Ngoài điểm nội tại còn ghi cỡ cụm lớn nhất: liên kết average hay tạo một cụm
-    khổng lồ cộng vài cụm lẻ, silhouette vẫn đẹp nhưng cấu trúc vô dụng.
+    Also reports the largest cluster share: average linkage often makes one giant
+    cluster plus singletons, which can still score a decent silhouette.
     """
     X = M.values.astype(float)
     rows = []
-    for ten, nhan in (("kmeans", kmeans_labels), ("hierarchical", hier_labels)):
-        nhan = np.asarray(nhan)
-        sil, db = _diem_noi_tai(X, nhan)
-        co = pd.Series(nhan).value_counts()
+    for name, labels in (("kmeans", kmeans_labels), ("hierarchical", hier_labels)):
+        labels = np.asarray(labels)
+        sil, db = _internal_scores(X, labels)
+        sizes = pd.Series(labels).value_counts()
         row = {
-            "method": ten,
-            "k": int(len(co)),
+            "method": name,
+            "k": int(len(sizes)),
             "silhouette": sil,
             "davies_bouldin": db,
-            "largest_cluster_share": round(float(co.max() / len(nhan)), 4),
-            "singleton_clusters": int((co == 1).sum()),
+            "largest_cluster_share": round(float(sizes.max() / len(labels)), 4),
+            "singleton_clusters": int((sizes == 1).sum()),
         }
         if titles is not None:
-            row.update({f"{m}_vs_titles": v for m, v in compare_to_titles(nhan, titles, M).items()
+            row.update({f"{m}_vs_titles": v for m, v in compare_to_titles(labels, titles, M).items()
                         if m != "n_compared"})
         rows.append(row)
-    bang = pd.DataFrame(rows)
-    giong_nhau = {
+    agreement = {
         "ari_between_methods": round(float(adjusted_rand_score(kmeans_labels, hier_labels)), 4),
         "nmi_between_methods": round(float(normalized_mutual_info_score(kmeans_labels, hier_labels)), 4),
     }
-    return bang, giong_nhau
+    return pd.DataFrame(rows), agreement
 
-
-# PCA chỉ để trực quan hóa
 
 def pca_coordinates(M, labels):
-    """Giảm xuống 2 chiều để vẽ. PCA không bao giờ là đầu vào của clustering."""
-    xy = PCA(
-        n_components=2,
-        random_state=config.RANDOM_SEED,
-    ).fit_transform(M.values.astype(float))
-
-    return pd.DataFrame({
-        "job_id": M.index,
-        "x": xy[:, 0],
-        "y": xy[:, 1],
-        "cluster": labels,
-    })
+    """2-D PCA for plotting only; never an input to clustering."""
+    xy = PCA(n_components=2, random_state=config.RANDOM_SEED).fit_transform(M.values.astype(float))
+    return pd.DataFrame({"job_id": M.index, "x": xy[:, 0], "y": xy[:, 1], "cluster": labels})
 
 
-# Chạy toàn bộ RQ4 — thứ tự các dòng chính là luật chống gian lận
-
-def run_rq4(
-    M,
-    titles=None,
-    stability_iterations=config.STABILITY_ITERATIONS,
-):
-    """Chạy toàn bộ RQ4. Đảo thứ tự các bước dưới là hỏng cả kết quả."""
+def run_rq4(M, titles=None, stability_iterations=config.STABILITY_ITERATIONS):
+    """Clustering first, titles last. Do not reorder these steps."""
     ok, message = check_minimum_size(len(M))
-
     if not ok:
         return {"status": "skipped", "message": message}
 
-    sweep, nhan_theo_k = run_clustering(         # title chưa xuất hiện
-        M,
-        stability_iterations=stability_iterations,
-    )
-
-    k = select_k(sweep)                          # vẫn chưa
-
-    labels = nhan_theo_k[k]                      # cụm chốt tại đây
-    hier = hierarchical_labels(M, k)             # đối chứng, cùng k, vẫn chưa thấy title
+    sweep, labels_by_k = run_clustering(M, stability_iterations=stability_iterations)
+    k = select_k(sweep)
+    labels = labels_by_k[k]                  # clusters are fixed here
+    hier = hierarchical_labels(M, k)
 
     result = {
         "status": "ok",
         "message": message,
         "sweep": sweep,
         "chosen_k": k,
-        # lấy thẳng từ sweep — không tính lại thứ đã có
-        "scores": sweep.loc[sweep["k"] == k,
-                            ["silhouette", "davies_bouldin"]].iloc[0].to_dict(),
+        "scores": sweep.loc[sweep["k"] == k, ["silhouette", "davies_bouldin"]].iloc[0].to_dict(),
         "profiles": cluster_profiles(M, labels),
         "pca": pca_coordinates(M, labels),
         "labels": pd.Series(labels, index=M.index, name="cluster"),
         "hierarchical_labels": pd.Series(hier, index=M.index, name="cluster_hierarchical"),
     }
 
-    # mọi thứ phía trên đã tính xong khi title còn bị giấu
+    # everything above was computed with titles hidden
     if titles is not None:
         result["unblinded"] = unblind(labels, titles, M)
         result["agreement"] = compare_to_titles(labels, titles, M)
         result["crosstab"] = cluster_title_crosstab(labels, titles, M)
     result["examples"] = cluster_examples(M, labels, titles)
+    result["method_comparison"], result["method_agreement"] = compare_methods(M, labels, hier, titles)
 
-    result["method_comparison"], result["method_agreement"] = compare_methods(
-        M, labels, hier, titles)
-
+    sh = shuffled_baseline(M, k)
+    result["shuffled"] = sh
+    real = sweep.loc[sweep["k"] == k].iloc[0]
+    result["vs_shuffled"] = {
+        "k": k,
+        "silhouette_real": float(real["silhouette"]),
+        "silhouette_shuffled_mean": round(float(sh["silhouette"].mean()), 4),
+        "silhouette_shuffled_max": round(float(sh["silhouette"].max()), 4),
+        "stability_real": float(real["stability"]),
+        "stability_shuffled_mean": round(float(sh["stability"].mean()), 4),
+        "stability_shuffled_max": round(float(sh["stability"].max()), 4),
+        # real structure only counts if it beats every shuffle
+        "structure_above_shuffled": bool(real["silhouette"] > sh["silhouette"].max()
+                                         and real["stability"] > sh["stability"].max()),
+    }
     return result

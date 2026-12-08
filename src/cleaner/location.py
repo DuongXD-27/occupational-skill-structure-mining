@@ -1,13 +1,7 @@
-"""
-src/cleaner/location.py
-QR-02: Normalize raw_location → normalized_location
+"""Location normalization (rule QR-02): raw_location -> normalized_location.
 
-Rules (QR-02, report/main.tex §3.4 and appendix E):
-- raw_location is immutable; output goes to normalized_location.
-- Mapping driven by config/location_mapping.csv (no hardcoded if/else chains).
-- Placeholder strings (Not Available, N/A) → null + flag MISSING_LOCATION.
-- Multi-location (comma/slash between different regions) → "Nhiều địa điểm".
-- Unrecognized → null + flag LOCATION_UNRECOGNIZED.
+Rules come from config/location_mapping.csv. Placeholders (N/A) -> null + MISSING_LOCATION;
+several regions -> "Nhiều địa điểm"; anything else unknown -> null + LOCATION_UNRECOGNIZED.
 """
 
 from __future__ import annotations

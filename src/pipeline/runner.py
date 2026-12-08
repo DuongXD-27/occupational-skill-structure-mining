@@ -1,4 +1,4 @@
-"""Chạy từng bước hoặc toàn chuỗi, kiểm tra đầu ra rồi xuất báo cáo."""
+"""Run one stage or all of them, check each output and write a run report."""
 
 from datetime import datetime, timezone
 import hashlib
@@ -36,20 +36,20 @@ def digest(path):
 def resolve_module(config, stage):
     entry = config.modules.get(stage)
     if not entry:
-        raise PipelineError(f"Chưa bàn giao module {stage}: cấu hình modules.{stage} = null.")
+        raise PipelineError(f"No module for {stage}: modules.{stage} is null.")
     module, name = entry.split(":")
     try:
         function = getattr(importlib.import_module(module), name)
     except (ImportError, AttributeError) as exc:
-        raise PipelineError(f"Không nạp được module {stage} ({entry}): {exc}") from exc
+        raise PipelineError(f"Cannot load module {stage} ({entry}): {exc}") from exc
     if not callable(function):
-        raise PipelineError(f"Entry point {entry} không phải hàm callable.")
+        raise PipelineError(f"Entry point {entry} is not callable.")
     return function
 
 
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    # File tạm cùng thư mục cho phép replace trên cùng ổ đĩa.
+    # Temp file in the same dir so replace() stays on one drive.
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
                                      suffix=".tmp", delete=False) as file:
         temporary = Path(file.name)
@@ -76,7 +76,7 @@ def validate_inputs(config, stage):
         return {"raw_records": len(rows)}, rows, None
     rows = validate_jobs(paths["clean"], "skill extraction" if stage == "extract" else stage, cleaned=True)
     if not eligible(rows):
-        raise PipelineError(f"Không thể chạy {stage}: không có tin hợp lệ sau làm sạch.")
+        raise PipelineError(f"Cannot run {stage}: no valid postings after cleaning.")
     taxonomy = read_taxonomy(paths["taxonomy"]) if stage in ("extract", "analysis") else None
     counts = clean_counts(rows)
     if stage == "analysis":
@@ -86,7 +86,7 @@ def validate_inputs(config, stage):
 
 
 def quality_log_path(clean_path):
-    """Đường dẫn log cờ chất lượng đi kèm bảng sạch: <tên>.quality_flags.jsonl."""
+    """Quality-flag log next to the clean table: <name>.quality_flags.jsonl."""
     return clean_path.with_name(clean_path.stem + ".quality_flags.jsonl")
 
 
@@ -105,14 +105,14 @@ def publish(source, target):
 def run_stage(config, stage, report):
     counts, inputs, taxonomy = validate_inputs(config, stage)
     report["counts"].update(counts)
-    # Hash đầu vào TRƯỚC khi import module, để phát hiện cả tác dụng phụ lúc import.
+    # Hash inputs before importing the module so import side effects are caught too.
     fingerprints = {key: digest(config.paths[key]) for key in INPUTS[stage]}
     function = resolve_module(config, stage)
     report["stages"][stage]["inputs"] = {
         key: {"path": str(config.paths[key]), "sha256": value}
         for key, value in fingerprints.items()
     }
-    # Kết quả cũ không thể được dùng để giả lập một lần chạy thành công.
+    # Stale outputs must not pass for a successful run.
     first_target = config.paths[OUTPUTS[stage][0]]
     first_target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".pipeline-", dir=first_target.parent) as scratch:
@@ -126,11 +126,11 @@ def run_stage(config, stage, report):
         try:
             result = function(context)
         except Exception as exc:
-            raise PipelineError(f"Module {stage} thất bại ({config.modules[stage]}): {exc}") from exc
+            raise PipelineError(f"Module {stage} failed ({config.modules[stage]}): {exc}") from exc
         finally:
             for key, value in fingerprints.items():
                 if not config.paths[key].is_file() or digest(config.paths[key]) != value:
-                    raise PipelineError(f"Module {stage} đã sửa đầu vào chỉ đọc: {config.paths[key]}")
+                    raise PipelineError(f"Module {stage} modified a read-only input: {config.paths[key]}")
         if stage == "clean":
             rows = validate_jobs(paths["clean"], "cleaner output", cleaned=True)
             validate_preservation(inputs, rows, paths["clean"])
@@ -144,7 +144,7 @@ def run_stage(config, stage, report):
         for key in OUTPUTS[stage]:
             publish(paths[key], config.paths[key])
         if stage == "clean":
-            # Cờ chất lượng không thuộc schema 22 trường: cleaner ghi file JSONL cạnh bảng sạch.
+            # Quality flags are not part of the 22-field schema; they live in a JSONL file.
             sidecar = quality_log_path(paths["clean"])
             if sidecar.is_file():
                 publish(sidecar, quality_log_path(config.paths["clean"]))
@@ -160,7 +160,7 @@ def run_stage(config, stage, report):
 def run_pipeline(config_path: str | Path, stage="all"):
     config = load_config(config_path)
     if stage not in (*STAGES, "all"):
-        raise PipelineError(f"Bước không hợp lệ: {stage}")
+        raise PipelineError(f"Unknown stage: {stage}")
     selected = STAGES if stage == "all" else (stage,)
     report = {
         "started_at": timestamp(), "config": str(config.file), "stage": stage,
@@ -168,7 +168,7 @@ def run_pipeline(config_path: str | Path, stage="all"):
         "status": "running", "counts": {},
         "stages": {s: {"status": "not_run"} for s in STAGES},
         "rq": {rq: {"status": "not_run", "owner": owner}
-               for rq, owner in (("RQ1", "Đức"), ("RQ2", "Triều"), ("RQ3", "Triều"), ("RQ4", "Triều"))},
+               for rq, owner in (("RQ1", "Duc"), ("RQ2", "Trieu"), ("RQ3", "Trieu"), ("RQ4", "Trieu"))},
     }
     try:
         for current in selected:

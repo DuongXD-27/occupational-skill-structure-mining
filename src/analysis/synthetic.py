@@ -1,19 +1,14 @@
-"""Sinh tin tuyển dụng giả, biết trước đáp án.
+"""Synthetic postings with a known structure, used by the tests.
 
-Vì sao cần: Cường chưa bóc skill xong, mà dữ liệu thật thì không cho mình biết
-kết quả đúng là gì. Ở đây mình tự đặt cấu trúc trước, rồi xem thuật toán có
-tìm lại được đúng cấu trúc đó không.
-
-Chú ý: `Python` và `SQL` cố tình nằm ở nhiều nghề. Đây là cái bẫy — một cặp
-skill hay xuất hiện cùng nhau chỉ vì cả hai đều phổ biến thì KHÔNG phải là
-cặp liên quan, và RQ2 phải phân biệt được.
+Python and SQL are deliberately shared across families: a pair that co-occurs only
+because both skills are common must not show up as associated.
 """
 import numpy as np
 import pandas as pd
 
 from . import config
 
-# Bốn nhóm nghề, mỗi nhóm có bộ skill lõi riêng. Đây là ĐÁP ÁN.
+# Four job families with their own core skills: the ground truth.
 FAMILIES = {
     "computer_vision": {
         "core": ["Python", "PyTorch", "OpenCV", "Computer Vision", "YOLO"],
@@ -33,19 +28,16 @@ FAMILIES = {
     },
 }
 
-# Skill không thuộc nghề nào — nhiễu thuần, để bài toán khó lên
+# Skills that belong to no family (pure noise).
 FILLER = ["Git", "Docker", "Linux", "Agile", "English", "Jira", "Communication"]
 
 
 def generate_jobs(n=400, noise=0.15, drop=0.2, seed=config.RANDOM_SEED):
-    """Sinh `n` tin tuyển dụng từ các nghề khai báo ở trên.
+    """`n` postings from FAMILIES.
 
-    noise: xác suất thêm một skill lạc từ nghề khác
-    drop : xác suất bỏ bớt một skill lõi (tin thật thường không liệt kê đủ)
-
-    Trả về DataFrame gồm job_id, true_family, normalized_job_title,
-    extracted_skills. Cột `true_family` là đáp án — RQ4 tuyệt đối không được
-    nhìn thấy nó khi phân cụm.
+    noise: chance of adding one core skill from another family
+    drop:  chance of leaving out each core skill
+    `true_family` is the answer key; clustering must never see it.
     """
     rng = np.random.default_rng(seed)
     fam_names = list(FAMILIES)
@@ -57,10 +49,9 @@ def generate_jobs(n=400, noise=0.15, drop=0.2, seed=config.RANDOM_SEED):
         spec = FAMILIES[fam]
 
         skills = [s for s in spec["core"] if rng.random() > drop]
-        # tin nào cũng có vài skill chung chung, giống quảng cáo thật
+        # every posting gets a few generic skills
         skills += list(rng.choice(FILLER, size=rng.integers(1, 3), replace=False))
-        # thỉnh thoảng lẫn một skill vốn thuộc nghề KHÁC (không lấy skill lõi của
-        # chính nghề này, nếu không `noise` không còn là xác suất có skill lạc)
+        # sometimes one core skill of another family
         if rng.random() < noise:
             foreign = [x for x in all_core if x not in spec["core"]]
             skills.append(str(rng.choice(foreign)))
@@ -76,12 +67,7 @@ def generate_jobs(n=400, noise=0.15, drop=0.2, seed=config.RANDOM_SEED):
 
 
 def build_matrix(df, min_skill_count=config.MIN_SKILL_COUNT):
-    """Chuyển thành bảng tin x skill, ô bằng 1 nếu tin đó yêu cầu skill đó.
-
-    Mọi phân tích phía sau chỉ đọc bảng này, không đọc gì khác.
-    Skill dưới ngưỡng bị loại ngay tại đây, một lần, không loại lại ở từng
-    module.
-    """
+    """Job x skill 0/1 matrix; skills below the threshold are dropped here once."""
     skills = sorted({s for row in df["extracted_skills"] for s in row})
     M = pd.DataFrame(
         [[1 if s in set(row) else 0 for s in skills] for row in df["extracted_skills"]],

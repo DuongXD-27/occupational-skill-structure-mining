@@ -1,8 +1,4 @@
-"""
-src/cleaner/__init__.py
-Cleaning pipeline package for the occupational-skill-structure-mining project.
-Exports the public API used by the pipeline adapter, RQ1 and tests.
-"""
+"""Cleaning: missing values, duplicates, location/title normalization, relevance."""
 
 from .location import normalize_location
 from .title import normalize_title

@@ -1,25 +1,10 @@
-"""
-src/cleaner/title.py
-QR-04: Normalize raw_job_title → normalized_job_title
+"""Title normalization (rule QR-04): raw_job_title -> normalized_job_title.
 
-Rules (QR-04, report/main.tex §3.4):
-- Surface cleaning ONLY. Never merge distinct roles.
-- raw_job_title is immutable.
-- Steps: trim → collapse spaces → strip non-title noise (salary, bonus, punctuation)
-  → expand abbreviations → drop seniority level → drop explicit tech-stack suffix
-  → Title Case.
-- Decision 2026-10-03 (report/main.tex appendix B):
-  "Senior Data Analyst" → "Data Analyst". Only pure seniority levels are removed
-  (Senior/Sr/Snr, Junior/Jr, Middle/Mid/Mid-level, Fresher, Entry-level).
-  Lead/Principal/Head/Manager/Intern describe a role and are kept.
-- Tech-stack suffix: a bracketed or delimited segment (or the words after the role
-  noun) is removed only when EVERY item in it is a skill of taxonomy/skills_taxonomy.csv
-  (canonical name, abbreviation or alias). Brackets with domain/role content such as
-  "(CRM & Loyalty)" are kept — never strip () or [] mechanically.
-- Flag AMBIGUOUS_TITLE if two distinct roles in one title.
-- Flag TITLE_TOO_SHORT (<3 chars after cleaning).
-- Flag TITLE_TOO_LONG (>100 chars); the title is kept whole for manual review.
-- Audit flags SENIORITY_REMOVED / TECH_SUFFIX_REMOVED record what was dropped.
+Surface cleaning only; distinct roles are never merged. Steps: whitespace, recruitment
+noise (salary, perks, language), abbreviations, pure seniority levels (Senior, Junior,
+Fresher...; Lead/Head/Manager/Intern are roles and stay), tech-stack suffixes made only of
+taxonomy skills ("Data Engineer (Spark, Kafka)"), Title Case.
+Flags: AMBIGUOUS_TITLE, TITLE_TOO_SHORT, TITLE_TOO_LONG, SENIORITY_REMOVED, TECH_SUFFIX_REMOVED.
 """
 
 from __future__ import annotations
@@ -83,16 +68,16 @@ _RECRUIT_NOISE_RE = re.compile(
 
 
 def _is_place(segment: str) -> bool:
-    """Segment chỉ gồm tên địa điểm (dùng bảng location_mapping của QR-02)."""
+    """True if the segment is only place names (uses the QR-02 mapping)."""
     from .location import normalize_location  # local import: avoid cycle at module load
     parts = [p for p in re.split(r"[/,]|\bvà\b", segment) if p.strip()]
     return bool(parts) and all(normalize_location(p.strip(" ()[]"))[0] for p in parts)
 
 
 def _split_top_level(text: str) -> tuple[list[str], list[str]]:
-    """Tách theo " - ", " – ", " | ", ", " ở cấp ngoài cùng (không cắt trong ngoặc).
+    """Split on top-level " - ", " – ", " | ", ", " (never inside brackets).
 
-    Trả (các đoạn, các dấu phân cách gốc) để ghép lại đúng như nguồn."""
+    Returns (segments, separators) so the title can be rebuilt as written."""
     parts, seps, depth, cur, i = [], [], 0, "", 0
     while i < len(text):
         ch = text[i]
@@ -425,7 +410,7 @@ def normalize_title(
     for pattern, repl in _ABBREV_COMPILED:
         text = pattern.sub(repl, text)
 
-    # Step 9: drop seniority level (decision 2026-10-03)
+    # Step 9: drop seniority level
     text, seniority_removed = _strip_seniority(text)
     if seniority_removed:
         flags.append("SENIORITY_REMOVED")

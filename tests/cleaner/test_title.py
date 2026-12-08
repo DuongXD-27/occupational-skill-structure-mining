@@ -159,7 +159,7 @@ class TestNormalizeTitle:
 
 
 class TestTopCVTitles:
-    """Tiêu đề kiểu TopCV hay kèm lương, số năm kinh nghiệm, nơi làm việc, phúc lợi."""
+    """TopCV-style titles often carry salary, years of experience, workplace and perks."""
 
     @pytest.mark.parametrize("raw,expected", [
         ("Data Analyst (Từ 1 Năm Kinh Nghiệm)", "Data Analyst"),

@@ -1,12 +1,10 @@
-"""
-Gộp các đợt thu (ITviec, TopCV, nhiều ngày) thành một file raw cho cleaner.
+"""Merge crawl batches into one raw file for the cleaner.
 
-Theo quyết định 2026-11-03 (integration_decisions F.7):
-- Chỉ giữ tin có crawl_timestamp trong khung quan sát 2026-09-30 → 2026-11-23 (tính cả hai đầu).
-- Cùng source_url thu nhiều lần thì giữ bản thu sớm nhất.
-- Không sửa nội dung bản ghi; các cột schema cũ toàn null (bản pilot v0.2) do cleaner xử lý.
+Keeps postings crawled between 2026-09-30 and 2026-11-23 (Vietnam dates, inclusive); for a
+source_url crawled more than once the earliest crawl wins. Records are not modified.
 
-    python scripts/combine_raw.py data/pilot/jobs_pilot.jsonl data/raw/itviec/*.jsonl data/raw/topcv/*.jsonl \
+    python scripts/combine_raw.py data/raw/pilot/jobs_pilot.jsonl data/raw/itviec/*.jsonl \
+        data/raw/topcv/*.jsonl data/raw/careerviet/*.jsonl data/raw/jobsgo/*.jsonl \
         --output data/raw/jobs_raw.jsonl
 """
 
@@ -24,8 +22,8 @@ WINDOW_START = date(2026, 9, 30)
 WINDOW_END = date(2026, 11, 23)
 
 
-# Khung quan sát tính theo ngày ở Việt Nam (UTC+7): đợt pilot chạy 05:10 ngày 30/09 giờ
-# Việt Nam, tức 22:10 ngày 29/09 UTC; lấy ngày theo UTC sẽ loại nhầm cả đợt.
+# Dates are taken in Vietnam time (UTC+7): the pilot ran at 05:10 on 30/09 local time,
+# which is 29/09 in UTC and would otherwise fall outside the window.
 VN_TZ = timezone(timedelta(hours=7))
 
 
@@ -65,7 +63,7 @@ def combine(paths, start=WINDOW_START, end=WINDOW_END):
     ids = collections.Counter(r["job_id"] for r in rows)
     clash = [k for k, n in ids.items() if n > 1]
     if clash:
-        raise ValueError(f"job_id bị trùng giữa các URL khác nhau: {clash[:5]}")
+        raise ValueError(f"job_id shared by different URLs: {clash[:5]}")
     stats.update(collections.Counter(f"kept_{r['source']}" for r in rows))
     return rows, stats
 
@@ -75,7 +73,7 @@ def main(argv=None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("inputs", nargs="+", help="Các file JSONL của từng đợt thu (hỗ trợ glob)")
+    ap.add_argument("inputs", nargs="+", help="JSONL files of the crawl batches (globs allowed)")
     ap.add_argument("--output", default="data/raw/jobs_raw.jsonl")
     ap.add_argument("--start", type=date.fromisoformat, default=WINDOW_START)
     ap.add_argument("--end", type=date.fromisoformat, default=WINDOW_END)
