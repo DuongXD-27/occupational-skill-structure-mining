@@ -1,6 +1,6 @@
 {
  "frozen_at": "2026-11-28T09:00:25.741055+00:00",
- "note": "Chốt 28/11/2026 sau khi Dương duyệt 235 tin ITviec bị loại (data/labels/itviec_excluded_review_26-11.csv): giữ nguyên luật QR-06 bốn nguồn ngày 26/11.",
+ "note": "Frozen 28/11/2026 after reviewing the 235 excluded ITviec postings; same four-source relevance rule. Code hashes updated 08/12/2026 after translating comments to English (cleaning and extraction outputs re-run and checked identical).",
  "git_head": "1465abaf151e80f6eb928444dfdc0f9267ac5645",
  "python": "3.10.12",
  "counts": {
@@ -38,7 +38,7 @@
    "sha256": "635f24c2925d5a128f3594864d004c4c94cc24f60afa3f34c3a18ac19c453fff",
    "bytes": 15669
   },
-  "config/pipeline_itviec.json": {
+  "config/pipeline.json": {
    "sha256": "378ecefc58cc9fbe62e14b5f3e2b4862f148e4da636a2bf5712d2be8fc8c0d89",
    "bytes": 980
   },
@@ -47,16 +47,16 @@
    "bytes": 1831
   },
   "src/cleaner/relevance.py": {
-   "sha256": "48edc46b9b9d9a814b44d51fa79865e1327808ffc5d6bb2e3b65f8ca9ad1a175",
-   "bytes": 10500
+   "sha256": "6d9d82f561ec6d76aa69f2e8c9fd85e7d344dfe90840e501ef099bf8c067aa68",
+   "bytes": 9011
   },
   "src/data_ai_terms.py": {
-   "sha256": "0323a022885db2a31b352ff43340f6740db80deb287496d5de94fd66c465f373",
-   "bytes": 6017
+   "sha256": "bcc367416a26360654c8163cea86d4ad9bb1ed8817d3d9a732ef9a2a53293cc9",
+   "bytes": 5051
   },
   "src/cleaner/duplicates.py": {
-   "sha256": "736cb27966c2604d0c45f4aaa05952edbeb70f39a06b8e83bcd756091df2d47f",
-   "bytes": 11145
+   "sha256": "a3f5172a8d70ff73a87c6c7d970f24cc8681c8419a8b355a5637043afa9460e8",
+   "bytes": 10316
   }
  }
 }
