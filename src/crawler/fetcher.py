@@ -1,6 +1,4 @@
-"""
-HTTP Fetcher module with headers, session handling, polite rate-limiting, and error handling.
-"""
+"""Polite HTTP fetcher: real User-Agent, random delays, 429 backoff, block detection."""
 
 import random
 import re
@@ -25,9 +23,7 @@ DEFAULT_HEADERS = {
 }
 
 
-# HTTP status codes that signal the site is refusing automated access.
-# Per report/main.tex §3.1 the crawl must stop on these
-# instead of retrying or trying to bypass the protection.
+# Status codes meaning the site refuses automated access: stop, never retry or bypass.
 BLOCK_STATUS_CODES = {401, 403, 503}
 
 # Only real interstitial markers belong here. Normal TopCV pages embed the
