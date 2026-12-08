@@ -1,7 +1,4 @@
-"""Kiểm thử trên dữ liệu giả, nơi đã biết trước đáp án.
-
-Dữ liệu thật không làm được việc này: nó không bao giờ cho biết kết quả đúng
-lẽ ra phải là gì.
+"""Tests on synthetic data where the right answer is known.
 """
 import pandas as pd
 import pytest
@@ -15,7 +12,7 @@ def data():
     return df, synthetic.build_matrix(df)
 
 
-# --- RQ2: skill và cặp skill -------------------------------------------
+# --- skills and skill pairs -------------------------------------------
 
 def test_matrix_is_binary(data):
     _, M = data
@@ -23,9 +20,8 @@ def test_matrix_is_binary(data):
 
 
 def test_related_pair_beats_common_pair(data):
-    """Cái bẫy: Python và SQL hay gặp chung vì cả hai đều ở khắp nơi.
-    PyTorch và OpenCV gặp chung vì chúng thực sự thuộc về nhau. Chỉ số liên hệ
-    đúng phải tách được hai trường hợp; đếm thô thì không."""
+    """Python and SQL co-occur because both are everywhere; PyTorch and OpenCV because
+    they belong together. Association measures must tell the two apart; raw counts cannot."""
     assoc = rq2.compute_associations(data[1])
     key = {frozenset([a, b]): n for a, b, n in
            zip(assoc["skill_a"], assoc["skill_b"], assoc["npmi"])}
@@ -47,7 +43,7 @@ def test_communities_split_vision_from_analysis(data):
     assert comms["OpenCV"] != comms["Power BI"]
 
 
-# --- RQ3: title so với skill -------------------------------------------
+# --- titles vs skills -------------------------------------------
 
 def test_dispersion_skips_small_titles():
     df = synthetic.generate_jobs(n=12)
@@ -70,7 +66,7 @@ def test_same_family_titles_are_similar(data):
     assert sim["cosine"].max() > 0.5
 
 
-# --- RQ4: phân cụm -----------------------------------------------------
+# --- clustering -----------------------------------------------------
 
 def test_refuses_to_run_below_threshold():
     df = synthetic.generate_jobs(n=250)
@@ -81,15 +77,14 @@ def test_refuses_to_run_below_threshold():
 
 
 def test_titles_never_enter_the_feature_matrix(data):
-    """Ma trận đưa vào phân cụm chỉ được chứa skill."""
+    """The clustering input contains skills only."""
     df, M = data
     titles = set(df["normalized_job_title"])
     assert not (titles & set(M.columns))
 
 
 def test_recovers_the_planted_structure(data):
-    """Đã gieo sẵn 4 nghề. Phân cụm không hề nhìn thấy chúng, nhưng phải
-    khớp với chúng ở mức cao."""
+    """Four planted families: clustering never sees them but must recover them."""
     df, M = data
     out = rq4.run_rq4(M, titles=df.set_index("job_id")["true_family"],
                       stability_iterations=10)
@@ -104,10 +99,10 @@ def test_results_are_reproducible(data):
     assert a.equals(b)
 
 
-# --- loaders: bản giao có thể không đúng dạng mình cần ------------------
+# --- loaders: the handover may not have the expected shape ------------------
 
 def _fake_handover(tmp_path, M, as_codes=True, as_bool=True, job_id_column=True):
-    """Dựng file parquet đúng dạng mà report/main.tex §3.3 mô tả."""
+    """Parquet file in the extractor's handover format."""
     out = M.copy()
     codes = {}
     if as_codes:
@@ -129,8 +124,7 @@ def _fake_handover(tmp_path, M, as_codes=True, as_bool=True, job_id_column=True)
 
 
 def test_loader_normalises_a_schema_shaped_handover(data, tmp_path):
-    """Mã số, kiểu bool, job_id nằm ở cột, cộng một cột thừa skill_count —
-    tất cả phải quay về đúng ma trận mà module cần."""
+    """Codes, bool cells, job_id as a column and an extra skill_count column all load correctly."""
     _, M = data
     p, tax = _fake_handover(tmp_path, M)
     loaded = loaders.load_skill_matrix(p, tax)
@@ -138,7 +132,7 @@ def test_loader_normalises_a_schema_shaped_handover(data, tmp_path):
 
 
 def test_loader_rejects_codes_when_taxonomy_is_missing(data, tmp_path):
-    """Thiếu taxonomy thì không đổi được mã sang tên → báo lỗi, không âm thầm trả mã."""
+    """Without the taxonomy codes cannot be mapped to names: fail instead of returning codes."""
     _, M = data
     p, _ = _fake_handover(tmp_path, M)
     with pytest.raises(loaders.MatrixProblem, match="taxonomy"):
@@ -170,8 +164,7 @@ def test_check_titles_refuses_when_no_title_reaches_the_threshold():
 
 
 def test_loader_finds_the_id_column_under_other_names(data, tmp_path):
-    """job_id có thể tới dưới tên id, posting_id, vacancy_id. Mất nó vừa âm thầm
-    vừa đắt: nhãn cụm hết truy ngược về được tin tuyển dụng."""
+    """job_id may arrive as id, posting_id or vacancy_id; without it clusters cannot be traced back."""
     _, M = data
     p, tax = _fake_handover(tmp_path, M)
     renamed = pd.read_parquet(p).rename(columns={"job_id": "posting_id"})
@@ -195,7 +188,7 @@ def test_loader_refuses_a_matrix_with_no_identifier(data, tmp_path):
 
 
 def test_loader_maps_codes_under_a_different_prefix(data, tmp_path):
-    """sk_001 thay vì skill_001 vẫn phải ánh xạ về được tên đọc được."""
+    """sk_001 instead of skill_001 still maps to a readable name."""
     _, M = data
     codes = {name: f"sk_{i:03d}" for i, name in enumerate(M.columns, 1)}
     frame = M.rename(columns=codes).reset_index()
@@ -210,25 +203,24 @@ def test_loader_maps_codes_under_a_different_prefix(data, tmp_path):
 
 
 def test_notable_pairs_shows_shared_and_distinguishing_skills(data):
-    """Cosine 0.95 không cho biết hai title giống nhau ở chỗ nào.
-    Bảng này phải mở ra được: skill nào chung, skill nào chỉ một bên có."""
+    """A cosine alone does not say where two titles agree; the table lists shared and one-sided skills."""
     df, M = data
     titles = df.set_index("job_id")["normalized_job_title"]
     out = rq3.run_rq3(M, titles, iterations=20)
 
     notable = out["notable"]
     assert not notable.empty
-    assert set(notable.columns) >= {"skill_chung", "chi_title_a", "chi_title_b"}
+    assert set(notable.columns) >= {"shared_skills", "only_title_a", "only_title_b"}
 
-    # cặp giống nhau nhất phải có skill chung
-    assert notable.iloc[0]["skill_chung"]
+    # the most similar pair shares skills
+    assert notable.iloc[0]["shared_skills"]
 
-    # phải có ít nhất một cặp chỉ ra được skill phân biệt
-    co_phan_biet = notable["chi_title_a"].str.len() + notable["chi_title_b"].str.len()
-    assert (co_phan_biet > 0).any()
+    # at least one pair shows distinguishing skills
+    distinct = notable["only_title_a"].str.len() + notable["only_title_b"].str.len()
+    assert (distinct > 0).any()
 
 
-# --- Các trường hợp biên đã sửa sau review ---------------------------------
+# --- edge cases ---------------------------------
 
 def test_npmi_is_one_when_pair_in_every_posting():
     M = pd.DataFrame({"A": [1] * 6, "B": [1] * 6, "C": [1, 0, 1, 0, 1, 0]})
@@ -283,7 +275,7 @@ def test_synthetic_noise_is_foreign_skill():
 
 
 def test_rq3_needs_three_qualifying_titles():
-    """Chốt 2026-11-03: dưới 3 title đạt 5 tin thì RQ3 không được báo cáo."""
+    """Fewer than 3 titles with 5 postings: the title analysis is skipped."""
     df = synthetic.generate_jobs(n=40)
     M = synthetic.build_matrix(df, min_skill_count=1)
     titles = df.set_index("job_id")["normalized_job_title"].copy()
