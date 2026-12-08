@@ -1,136 +1,140 @@
-# Khai Phá Cấu Trúc Kỹ Năng Nghề Nghiệp Data/AI (Occupational Skill Structure Mining)
+# Data/AI Job Skills in Vietnam (2026)
 
-**Học phần:** IT4142E - Khoa học Dữ liệu (Data Science)  
-**Kho lưu trữ:** [DuongXD-27/occupational-skill-structure-mining](https://github.com/DuongXD-27/occupational-skill-structure-mining)
+IT4142E Data Science, group 5.
 
----
+We collected Data/AI job postings from four Vietnamese job boards (ITviec, TopCV, CareerViet,
+JobsGO), cleaned them, extracted skills with a fixed skill taxonomy, and used the result to:
 
-## 1. Tổng quan dự án
+1. tell which role a posting really is (data analyst, data engineer, data scientist, ML engineer,
+   AI application engineer, or not a Data/AI job), from its content rather than its title;
+2. find the core, nice-to-have and distinctive skills of each role;
+3. match a person's skills to roles and suggest what to learn next.
 
-Dự án **"Vietnam Data & AI Job Skill Landscape 2026: Khai phá cấu trúc nghề nghiệp và nhu cầu kỹ năng Data/AI tại Việt Nam năm 2026 từ dữ liệu tuyển dụng trực tuyến tự thu thập"** tập trung xây dựng một pipeline Khoa học Dữ liệu hoàn chỉnh từ đầu đến cuối (end-to-end):
-- Thu thập dữ liệu tin tuyển dụng thực tế trong lĩnh vực Dữ liệu và Trí tuệ nhân tạo (Data/AI) từ các cổng tuyển dụng công khai.
-- Làm sạch, chuẩn hóa và kiểm soát chất lượng dữ liệu theo quy chuẩn chặt chẽ.
-- Trích xuất kỹ năng kỹ thuật dựa trên bộ từ vựng kỹ năng (taxonomy) được kiểm chứng thực nghiệm.
-- Phân tích thống kê mô tả, tần suất kỹ năng, độ đồng xuất hiện (co-occurrence) và độ phân tán nội bộ chức danh.
-- Phân cụm việc làm dựa trên không gian kỹ năng thuần túy và đối chiếu các cụm phát hiện được với chức danh thị trường thực tế.
+A small web app, **Skill Navigator**, puts the three together. The full write-up is in
+`report/` (Vietnamese and English).
 
----
-
-## 2. Cấu trúc thư mục
+## Repository layout
 
 ```text
-├── report/main.tex      # BÁO CÁO DUY NHẤT: phạm vi, quy định, quyết định, phương pháp, kết quả
-├── config/              # Cấu hình đường ống, bảng ánh xạ địa điểm
-├── data/
-│   ├── sample/          # 45 tin mẫu dùng xây taxonomy
-│   ├── pilot/           # Đợt thu 30/09/2026 (252 tin)
-│   ├── evaluation/      # Gold kỹ năng 50 tin, góp ý rà soát, tệp duyệt
-│   └── labels/          # Mẫu và tệp gán nhãn vai trò
-├── notebooks/           # EDA và phân tích
-├── scripts/             # Gộp đợt thu, đếm lại taxonomy, gộp nhãn, chạy phân tích
-├── src/                 # crawler, cleaner, parser, analysis, pipeline, tasks (Nhiệm vụ 1–3)
-├── app/                 # Ứng dụng web Skill Navigator (chỉ dùng thư viện chuẩn)
-├── taxonomy/            # 246 kỹ năng chuẩn, danh sách công cụ ngoài taxonomy
-├── tests/               # Kiểm thử
-└── tools/               # Trang duyệt gold và trang gán nhãn vai trò (chạy offline)
+config/       pipeline settings, location mapping, hashes of the frozen dataset
+data/
+  sample/       45 postings used to build the taxonomy (the gold set must not overlap them)
+  labels/       300 human role labels and the labelling sample with strata weights
+  evaluation/   gold skill labels for 50 postings and their requirement levels
+src/
+  crawler/      the four crawlers
+  cleaner/      cleaning, deduplication, Data/AI relevance rule, title statistics
+  parser/       skill extraction and its evaluation against the gold set
+  tasks/        tasks 1-3 (role identification, skill profiles, recommendation)
+  analysis/     skill pairs, title consistency, clustering
+  pipeline/     runs the stages and checks the data passed between them
+scripts/      merge crawl batches, check the frozen data, extra figures
+app/          Skill Navigator (standard library server + one HTML page)
+taxonomy/     246 canonical skills with aliases
+tests/        automated tests
+report/       report_vi.tex/.pdf and report_en.tex/.pdf
 ```
 
-Dữ liệu thô, dữ liệu đã xử lý và đầu ra phân tích (`data/raw/`, `data/processed/`, `data/features/`,
-`reports/`) được sinh khi chạy và không có trên GitHub.
+## Setup
 
----
-
-## 3. Tài liệu
-
-Toàn bộ phạm vi, lược đồ dữ liệu, quy tắc chất lượng, hướng dẫn gán nhãn (kỹ năng và vai trò), đặc tả
-phân tích, giao thức đánh giá, nhật ký quyết định và kết quả nằm trong **một tài liệu duy nhất**:
-[`report/main.tex`](report/main.tex). Biên dịch bằng XeLaTeX:
+Python 3.10 or newer.
 
 ```bash
-cd report && latexmk -xelatex main.tex
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m pytest -q                # about 2 minutes, all tests should pass
 ```
 
-Khi có quyết định mới, sửa trực tiếp báo cáo và ghi vào phụ lục «Nhật ký quyết định».
-Không tạo thêm tệp README hay Markdown rải rác trong repo.
+`requirements.txt` pins the library versions used for the reported numbers. Other versions
+should run, but tie order in some tables and model scores may differ slightly.
 
----
+## Data
 
-## 4. Hướng dẫn chạy và kiểm thử
+Job postings are used for this course only and are **not published**, so `data/raw/`,
+`data/processed/` and `data/features/` are not in the repository. To reproduce the results,
+get `data/raw/jobs_raw.jsonl` from the team (2,406 postings) and place it there.
 
-### Kiểm tra tính nhất quán của Taxonomy
-Chạy script sau từ thư mục gốc của repository để xác thực rằng toàn bộ 246 kỹ năng trong taxonomy đều xuất hiện trong tập dữ liệu mẫu và có số lần quan sát chính xác:
+To collect it again instead (results will differ, postings change every day):
 
 ```bash
-python scripts/recount_taxonomy.py --check
+playwright install chromium                                    # once, for JobsGO
+python -m src.crawler.main --source itviec
+python -m src.crawler.main --source topcv
+python -m src.crawler.main --source careerviet
+python -m src.crawler.main --source jobsgo --engine browser
+python scripts/combine_raw.py data/raw/pilot/jobs_pilot.jsonl data/raw/itviec/*.jsonl \
+    data/raw/topcv/*.jsonl data/raw/careerviet/*.jsonl data/raw/jobsgo/*.jsonl \
+    --output data/raw/jobs_raw.jsonl
 ```
 
-### Thu thập dữ liệu mẫu
-Để chạy crawler thu thập dữ liệu mẫu từ ITviec:
+The crawlers only read public pages, wait 1.5-4 s between requests and stop as soon as a site
+blocks them.
+
+## Reproducing the results
+
+Run from the repository root, in this order. Every step uses fixed seeds, so the numbers come
+out the same each time.
 
 ```bash
-python src/crawler/sample_crawler.py
-```
-Dữ liệu thu thập sẽ được ghi vào `data/sample/sample_jobs.jsonl` và nhật ký sẽ ghi vào `data/sample/crawl_log_sample.csv`.
-
-### Điều phối pipeline và kiểm thử tích hợp
-
-```powershell
-python -m pip install -r requirements.txt
-python -m pytest tests/integration -q
+# 1. Clean the raw postings and extract skills (about 30 s)
+python -m src.pipeline --config config/pipeline.json --stage clean
 python -m src.pipeline --config config/pipeline.json --stage extract
+python scripts/freeze_data.py --check            # should print "Matches the frozen data."
+
+# 2. Score the skill extractor on the held-out half of the gold set
+python -m src.parser evaluate --gold data/evaluation/gold_jobs.reviewed.jsonl \
+    --subset holdout --output-dir reports/skill_extraction/holdout
+
+# 3. Tasks 1-3; also writes the analysis set (398 postings) and the app bundle (about 2.5 min)
+python -m src.tasks --config config/pipeline.json
+
+# 4. Market analysis on the analysis set (about 2 min)
+python -m src.pipeline --config config/pipeline_analysis_set.json --stage rq1
+python -m src.pipeline --config config/pipeline_analysis_set.json --stage analysis
+python scripts/rq4_role_recovery.py
+python scripts/eda_figures.py
+
+# 5. Open the app at http://127.0.0.1:8765
+python -m app.server
 ```
 
-Khung tích hợp nằm ở `src/pipeline/`, hỗ trợ chạy riêng `clean`, `rq1`, `extract`,
-`analysis` hoặc toàn chuỗi với `--stage all`. Cấu hình `config/pipeline.json` gọi
-module thật của cleaner/RQ1 (`src/cleaner`), parser (`src/parser`) và phân tích
-(`src/analysis`). Kiểm thử tích hợp dùng module giả lập, không thay thế nghiệm thu nghiên cứu.
+## Where to find each result
 
-Phân công, hợp đồng giữa các khâu và API bàn giao: `report/main.tex` mục 4.1.
-
-### Trích xuất kỹ năng và đánh giá
-
-```powershell
-python -m pip install -r requirements.txt
-python -m pytest tests/parser -q
-python -m src.parser preview --input data/sample/sample_jobs.jsonl --output-dir data/features/development
-python -m src.parser evaluate --gold data/evaluation/gold_jobs.draft.jsonl --output-dir reports/skill_extraction/tune --subset tune
-```
-
-Recount và pipeline dùng chung matcher trong `src/parser/`. Gold kỹ năng, quy trình duyệt, chia
-tune/holdout và kết quả P/R/F1: `report/main.tex` mục 4.4 và 5.1. Nhãn nháp do trợ lý gán, chờ người duyệt.
-
-### Gán nhãn vai trò (mẫu v2, bốn nguồn)
-
-```powershell
-python scripts/sample_role_labeling.py                  # data/labels/role_sample.csv: 300 tin theo tầng nguồn × hợp lệ/bị loại
-python tools/role_labeling/build.py                     # tools/role_labeling/index.html (không commit)
-python scripts/merge_role_labels.py                     # gộp tệp JSON trong data/labels/role_reviews/, tính kappa
-```
-
-Vai trò: DA, DE, DS, MLE, AIE, OTHER. Hướng dẫn: `config/role_guideline_data_ai.md`.
-
-### Nhiệm vụ 1–3 và ứng dụng web
-
-```powershell
-python scripts/freeze_data.py --check                   # đang chạy trên đúng bộ dữ liệu đã chốt?
-python -m src.tasks --config config/pipeline_itviec.json
-python -m app.server                                    # mở http://127.0.0.1:8765
-```
-
-`python -m src.tasks` đọc bảng sạch và kỹ năng của đường ống, nhãn người ở `data/labels/role_labels.csv`
-(chưa có thì chạy trên nhãn yếu suy từ chức danh, chỉ để thử) và mức yêu cầu do người duyệt điền ở
-`data/evaluation/gold_levels.csv` (lần đầu chạy sẽ tạo bản nháp). Kết quả ghi vào `reports/tasks/`:
-
-| Thư mục/tệp | Nội dung |
+| Result in the report | File |
 |---|---|
-| `task1/scores.csv` | Nhiệm vụ 1: macro-F1, khoảng tin cậy 95%, hiệu so với mốc chức danh của từng phương pháp |
-| `task1/per_class.csv`, `confusion_*.csv`, `job_roles.csv` | F1 từng vai trò, ma trận nhầm, vai trò gán cho mọi tin |
-| `task2/requirement_level.json` | Nhiệm vụ 2A: F1 của ba cách xác định mức bắt buộc/ưu tiên/chỉ nhắc |
-| `task2/role_skills.csv`, `core_skills.json` | Nhiệm vụ 2B: kỹ năng cốt lõi, có thì tốt, đặc trưng và độ ổn định |
-| `task3/recommendation.json` | Nhiệm vụ 3: Recall@5 khi che kỹ năng, so với mốc phổ biến nhất |
-| `summary.json`, `app_bundle.pkl` | Tóm tắt, điều kiện chấp nhận; gói dữ liệu cho ứng dụng |
+| Postings kept by cleaning and filtering | `reports/integration/latest_run.json` |
+| Skill extractor precision / recall / F1 | `reports/skill_extraction/holdout/metrics.json` |
+| Role identification scores (fixed split, cross-validation) | `reports/tasks/task1/scores.csv`, `cv_scores.csv` |
+| Error of the two filter stages | `reports/tasks/task1/filter_evaluation.json` |
+| Required / preferred / mentioned classification | `reports/tasks/task2/requirement_level.json` |
+| Core, nice-to-have and distinctive skills | `reports/tasks/task2/core_skills.json`, `role_skills.csv` |
+| Next-skill recommendation (Recall@5) | `reports/tasks/task3/recommendation.json` |
+| Summary of all three tasks | `reports/tasks/summary.json` |
+| Title fragmentation | `reports/analysis/rq1_analysis_set/rq1_summary.csv` |
+| Skill frequency, skill pairs, title consistency, clusters | `reports/analysis/rq2_rq4_data_ai/` |
+| Do clusters recover the roles | `reports/analysis/rq2_rq4_data_ai/rq4_role_recovery.csv` |
+| Exploratory tables and figures | `reports/eda/` |
 
-Mốc LLM (tuỳ chọn, cần `ANTHROPIC_API_KEY`, gửi văn bản tin ra API bên ngoài):
-`python -m src.tasks.llm_baseline`. Mốc danh sách kỹ năng công khai cho Nhiệm vụ 3: điền
-`config/public_role_skills.csv` (role, rank, skill, source) trước khi xem kết quả.
+## Labels
 
+- `data/labels/role_labels.csv`: one role per posting for the 300-posting sample (primary and
+  optional secondary role). 60 postings were labelled by two people independently
+  (Cohen's kappa 0.78); disagreements were settled in a meeting.
+- `data/labels/role_sample.csv`: how the sample was drawn (source x kept/excluded strata) and the
+  weight of each posting, used to estimate the filter error.
+- `data/evaluation/gold_jobs.reviewed.jsonl`: skill labels with evidence spans for 50 postings
+  (704 labels). 18 postings were labelled by two people independently (kappa 0.73).
+- `data/evaluation/gold_levels.csv`: whether each gold skill is required, preferred or only
+  mentioned in the posting.
+
+The gold set is split by a hash of `job_id` into a tuning half and a held-out half. Only the
+tuning half was looked at while improving the taxonomy; the reported scores use the held-out half.
+
+## Building the report
+
+```bash
+cd report
+latexmk -xelatex report_vi.tex
+latexmk -xelatex report_en.tex
+```
