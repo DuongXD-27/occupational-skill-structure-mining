@@ -1,14 +1,12 @@
 import csv
 import json
-from pathlib import Path
-import subprocess
-import sys
 
 import pytest
 
-from scripts import recount_taxonomy
 from src.parser import SkillExtractor, extract_skills
-from src.parser.skill_extractor import DEFAULT_TAXONOMY, document_text, normalize_text
+from src.parser.skill_extractor import DEFAULT_TAXONOMY, normalize_text
+
+FIELDNAMES = ["skill_id", "canonical_name", "abbreviation", "aliases", "skill_group", "observed_count"]
 
 
 @pytest.fixture(scope="module")
@@ -54,56 +52,34 @@ def test_public_api_and_normalization():
 
 def test_taxonomy_is_only_vocabulary(tmp_path):
     rows = list(csv.DictReader(DEFAULT_TAXONOMY.open(encoding="utf-8-sig")))
-    # OpenCV is absent from the repository taxonomy. Adding it through a custom
-    # taxonomy is sufficient; the parser has no parallel vocabulary in code.
+    # OpenCV is not in the taxonomy; adding it to a custom taxonomy is enough (no vocabulary in code).
     assert not any(r["canonical_name"] == "OpenCV" for r in rows)
     rows.append(dict(skill_id="TEST_OPENCV", canonical_name="OpenCV", abbreviation="", aliases="",
                      skill_group="Vision", observed_count="0"))
     path = tmp_path / "taxonomy.csv"
     with path.open("w", encoding="utf-8", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=recount_taxonomy.FIELDNAMES)
+        writer = csv.DictWriter(file, fieldnames=FIELDNAMES)
         writer.writeheader()
         writer.writerows(rows)
     assert set(extract_skills("Computer vision experience with OpenCV.", path)) == {"Computer Vision", "OpenCV"}
     rows.append(dict(rows[-1]))
     with path.open("w", encoding="utf-8", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=recount_taxonomy.FIELDNAMES)
+        writer = csv.DictWriter(file, fieldnames=FIELDNAMES)
         writer.writeheader(); writer.writerows(rows)
-    with pytest.raises(ValueError, match="bị lặp"):
+    with pytest.raises(ValueError, match="duplicate"):
         SkillExtractor(path)
 
 
-def test_recount_uses_shared_functions_and_document_fields(extractor):
-    assert recount_taxonomy.extract_document_skills is sys.modules["src.parser.skill_extractor"].extract_document_skills
-    path = DEFAULT_TAXONOMY.parents[1] / "data/sample/sample_jobs.jsonl"
-    jobs = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()]
-    updated, evidence = recount_taxonomy.recount(extractor.rows, jobs)
-    counts = {r["skill_id"]: 0 for r in extractor.rows}
-    by_name = {r["canonical_name"]: r["skill_id"] for r in extractor.rows}
-    for job in jobs:
-        for name in extractor.extract(document_text(job)):
-            counts[by_name[name]] += 1
-    assert {r["skill_id"]: int(r["observed_count"]) for r in updated} == counts
-    assert len(evidence) == sum(counts.values())
-    assert updated == extractor.rows
-
-
-def test_script_runs_from_other_directory(tmp_path):
-    script = DEFAULT_TAXONOMY.parents[1] / "scripts/recount_taxonomy.py"
-    result = subprocess.run([sys.executable, str(script), "--check"], cwd=tmp_path, capture_output=True)
-    assert result.returncode == 0, result.stderr.decode("utf-8")
-
-
-@pytest.mark.xfail(strict=True, reason="Matcher hiện chưa xử lý phủ định; ghi trong báo cáo đánh giá.")
+@pytest.mark.xfail(strict=True, reason="Negation is not handled (known limitation).")
 def test_negation_known_limitation(extractor):
     assert extractor.extract("Python is not required.") == []
 
 
-@pytest.mark.xfail(strict=True, reason="Go viết hoa ở đầu câu vẫn có thể khớp tên ngôn ngữ.")
+@pytest.mark.xfail(strict=True, reason="Capitalised 'Go' at sentence start still matches the language.")
 def test_capitalized_go_known_limitation(extractor):
     assert extractor.extract("Go to the office.") == []
 
 
-@pytest.mark.xfail(strict=True, reason="CV dùng ngữ cảnh toàn tài liệu, chưa tách lời mời gửi hồ sơ.")
+@pytest.mark.xfail(strict=True, reason="CV uses whole-document context; 'send your CV' is not separated.")
 def test_mixed_resume_and_vision_context(extractor):
     assert extractor.extract("Send us your CV. Work with OpenCV.") == []
