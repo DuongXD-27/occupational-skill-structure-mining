@@ -22,8 +22,8 @@ def test_titles_without_data_ai_terms():
 
 def test_body_evidence_needs_three_skills_two_specific():
     assert has_body_evidence("Thành thạo Python, SQL; biết Airflow là lợi thế")
-    assert not has_body_evidence("Thành thạo Python và SQL")                     # mới 2 kỹ năng
-    assert not has_body_evidence("Dùng SQL, Power BI và Python làm báo cáo tài chính")  # 1 kỹ năng đặc thù
-    assert not has_body_evidence("Sử dụng SQL và Power BI để làm báo cáo")      # chỉ công cụ chung
+    assert not has_body_evidence("Thành thạo Python và SQL")                     # only 2 skills
+    assert not has_body_evidence("Dùng SQL, Power BI và Python làm báo cáo tài chính")  # 1 specific skill
+    assert not has_body_evidence("Sử dụng SQL và Power BI để làm báo cáo")      # generic tools only
     assert not has_body_evidence("Thành thạo Excel, báo cáo thống kê kho")
     assert body_skill_evidence("pyspark và kho dữ liệu") == ["data warehouse", "spark"]
