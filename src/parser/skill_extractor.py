@@ -1,4 +1,4 @@
-"""Trích xuất từ taxonomy; dùng chung cho recount và pipeline."""
+"""Dictionary matcher over the skill taxonomy (canonical names, abbreviations, aliases)."""
 from __future__ import annotations
 
 import csv
@@ -181,7 +181,7 @@ DEFAULT_TAXONOMY = Path(__file__).resolve().parents[2] / "taxonomy" / "skills_ta
 
 
 def document_text(job: dict) -> str:
-    """Giữ cùng vùng văn bản với recount: title thô, mô tả, yêu cầu."""
+    """Text searched for skills: raw title, description, requirements."""
     return normalize_text("\n".join(str(job.get(field) or "") for field in TEXT_FIELDS))
 
 
@@ -191,13 +191,13 @@ class SkillExtractor:
         ids = [row["skill_id"] for row in self.rows]
         names = [row["canonical_name"] for row in self.rows]
         if not self.rows or any(not value.strip() for value in ids + names):
-            raise ValueError("Taxonomy phải có skill_id/canonical_name không rỗng.")
+            raise ValueError("Taxonomy needs non-empty skill_id/canonical_name.")
         if len(set(ids)) != len(ids) or len(set(names)) != len(names):
-            raise ValueError("Taxonomy có skill_id/canonical_name bị lặp.")
+            raise ValueError("Taxonomy has duplicate skill_id/canonical_name.")
 
     def matches(self, text: str) -> list[dict]:
         if not isinstance(text, str):
-            raise TypeError("text phải là chuỗi.")
+            raise TypeError("text must be a string.")
         return extract_document_skills(self.rows, normalize_text(text))
 
     def extract(self, text: str) -> list[str]:
