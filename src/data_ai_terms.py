@@ -1,15 +1,8 @@
-"""Từ vựng Data/AI dùng chung cho crawler (lọc thẻ tin ở trang tìm kiếm) và cleaner (QR-06).
+"""Data/AI vocabulary shared by the crawlers (search-card filter) and the relevance rule.
 
-Các trang đa ngành (TopCV, CareerViet, JobsGO) trả về nhiều tin không liên quan cho từ khoá
-Data/AI: CareerViet tìm kiếm mờ, JobsGO trả tin bất kỳ khi hết kết quả khớp. Khảo sát ngày
-13/11/2026 trên dữ liệu thô cho thấy chỉ khoảng 14% tin CareerViet và JobsGO qua bộ lọc cũ
-thực sự là việc Data/AI (report/main.tex, mục nguồn dữ liệu). Module này cung cấp:
-
-- ``is_data_ai_title``: chức danh có từ khoá Data/AI hay không (bằng chứng mạnh);
-- ``body_skill_evidence``: các kỹ năng Data/AI có tên xuất hiện trong nội dung tin.
-
-So khớp trên văn bản đã bỏ dấu và viết thường, nên ``Phân tích dữ liệu`` và
-``Phan tich du lieu`` cho cùng kết quả.
+General job boards return many unrelated postings for Data/AI queries, so a posting needs
+either a Data/AI title or several named Data/AI skills in its text. Matching runs on
+lower-cased text with Vietnamese accents stripped.
 """
 from __future__ import annotations
 
@@ -19,7 +12,7 @@ from typing import Optional
 
 
 def fold(text: Optional[str]) -> str:
-    """Viết thường, bỏ dấu tiếng Việt (đ → d) và gộp khoảng trắng."""
+    """Lower-case, strip Vietnamese accents (đ -> d), collapse whitespace."""
     if not isinstance(text, str) or not text:
         return ""
     t = unicodedata.normalize("NFD", text.lower().replace("đ", "d").replace("Đ", "d"))
@@ -27,8 +20,7 @@ def fold(text: Optional[str]) -> str:
     return " ".join(t.split())
 
 
-# Cụm có chữ "data" nhưng không phải việc dữ liệu: "100% data có sẵn" (telesale),
-# "data khách hàng", "data entry".
+# Phrases containing "data" that are not data jobs ("data khách hàng", "data entry").
 _DATA_FALSE_FRIENDS = r"(?:co\s+san|san\s+co|san\b|khach(?:\s+hang)?|entry|input|nhap)"
 
 _TITLE_TERMS = [
@@ -66,12 +58,12 @@ _TITLE_RE = re.compile("|".join(_TITLE_TERMS))
 
 
 def is_data_ai_title(title: Optional[str]) -> bool:
-    """Chức danh có từ khoá Data/AI (Anh hoặc Việt, có hoặc không dấu)."""
+    """True if the title has a Data/AI term (English or Vietnamese, with or without accents)."""
     return bool(_TITLE_RE.search(fold(title)))
 
 
-# Kỹ năng Data/AI có tên, đủ đặc thù để coi là bằng chứng khi chức danh không có từ khoá.
-# Không có Excel, "báo cáo", "thống kê" trơn: các từ này xuất hiện cả ở tin kế toán, kho vận.
+# Named Data/AI skills specific enough to count as evidence when the title has none.
+# Plain Excel, "báo cáo", "thống kê" are left out: accounting and logistics postings use them too.
 SKILL_TERMS = {
     "sql": r"\b(?:sql|mysql|postgres(?:ql)?|t-sql|pl/sql)\b",
     "python": r"\bpython\b",
@@ -112,23 +104,21 @@ SKILL_TERMS = {
     "vector database": r"\bvector\s+(?:database|db|store)\b",
 }
 _SKILL_RES = {name: re.compile(p) for name, p in SKILL_TERMS.items()}
-# Các mục chỉ là công cụ phân tích chung; cần thêm ít nhất một mục khác mới đủ bằng chứng.
+# Generic analysis tools; they only count together with another skill.
 _WEAK_SKILLS = {"sql", "power bi", "statistical modeling"}
 
 
 def body_skill_evidence(*texts: Optional[str]) -> list[str]:
-    """Danh sách kỹ năng Data/AI có tên (không trùng) xuất hiện trong các đoạn văn bản."""
+    """Distinct named Data/AI skills found in the given text fields."""
     folded = " ".join(fold(t) for t in texts if t)
     return sorted(name for name, rx in _SKILL_RES.items() if rx.search(folded))
 
 
 def has_body_evidence(*texts: Optional[str], min_skills: int = 3, min_specific: int = 2) -> bool:
-    """Ít nhất ``min_skills`` kỹ năng Data/AI khác nhau, trong đó ít nhất ``min_specific``
-    kỹ năng không thuộc nhóm công cụ chung (SQL, Power BI, mô hình thống kê).
+    """At least ``min_skills`` distinct Data/AI skills, ``min_specific`` of them not generic tools.
 
-    Ngưỡng 3/2 chọn ngày 13/11/2026 trên dữ liệu CareerViet, JobsGO, TopCV: với ngưỡng 2/1,
-    phần lớn tin chỉ qua lọc nhờ nội dung là kế toán, lập kế hoạch tài chính hay lập trình
-    viên có nhắc Python và SQL."""
+    3/2 was chosen on CareerViet/JobsGO/TopCV data: with 2/1 most extra postings were
+    accounting, finance or developers that only mention Python and SQL."""
     found = body_skill_evidence(*texts)
     specific = [s for s in found if s not in _WEAK_SKILLS]
     return len(found) >= min_skills and len(specific) >= min_specific
