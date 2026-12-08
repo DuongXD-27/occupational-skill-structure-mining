@@ -1,5 +1,4 @@
-"""Kiểm thử offline cho JobsGO. HTML mẫu tự dựng theo cấu trúc khảo sát
-ngày 2026-11-13 (không chép nội dung tin thật)."""
+"""Offline JobsGO tests. The HTML is hand-made to match the page structure (no real postings)."""
 
 import json
 
