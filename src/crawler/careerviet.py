@@ -1,19 +1,9 @@
-"""
-CareerViet — nguồn thứ ba (yêu cầu bổ sung 2026-11-13).
+"""CareerViet crawler.
 
-Cấu trúc trang khảo sát ngày 2026-11-13:
-- Trang tìm kiếm: https://careerviet.vn/viec-lam/<slug>-k-vi.html, mỗi trang 50 thẻ
-  `div.job-item`; link chi tiết ở `a.job_link[data-id]` (dạng
-  /vi/tim-viec-lam/<slug>.<id>.html). Trang N>1:
-  /viec-lam/<slug>-k-trang-N-vi.html. Số tin khai báo trong <title>/<h1>
-  ("Tuyển dụng N việc làm ...").
-- Trang chi tiết có JSON-LD `JobPosting` (title, description, datePosted,
-  hiringOrganization, jobLocation, experienceRequirements, identifier) và các
-  khối HTML `div.detail-row` với tiêu đề "Mô tả Công việc", "Yêu Cầu Công Việc",
-  "Phúc lợi". Phần "Yêu Cầu Công Việc" của nguồn đôi khi chứa cả "Quyền lợi";
-  parser cắt bỏ phần phúc lợi theo quy định không thu phúc lợi.
-
-Trường thô giữ nguyên văn bản nguồn như parser ITviec/TopCV.
+Search: /viec-lam/<slug>-k-vi.html (page N: -k-trang-N-vi.html), 50 `div.job-item` cards.
+Detail: JSON-LD JobPosting plus `div.detail-row` blocks; only "Mô tả Công việc" and
+"Yêu Cầu Công Việc" are kept, and any benefits text inside requirements is cut off.
+Raw fields keep the source text.
 """
 
 from __future__ import annotations
@@ -99,7 +89,7 @@ def parse_total_count(html: str) -> Optional[int]:
 
 
 class CareerVietListingCrawler:
-    """Duyệt trang tìm kiếm CareerViet và trả về (detail_url, source_job_id, title)."""
+    """Walk CareerViet search pages; yield (detail_url, source_job_id, title)."""
 
     def __init__(
         self,
@@ -115,9 +105,8 @@ class CareerVietListingCrawler:
         self.pages_scanned_per_seed: Dict[str, int] = {}
         self.total_discovered_urls = 0
         self.total_duplicates_skipped = 0
-        # Lọc thẻ theo chức danh (src/data_ai_terms.py): thẻ không có từ khoá Data/AI không
-        # được mở trang chi tiết; dừng từ khoá sau 2 trang liên tiếp không có thẻ nào khớp
-        # (JobsGO trả tin bất kỳ khi hết kết quả). Tắt bằng title_gate=False.
+        # Title gate: cards without a Data/AI term are not opened, and a keyword stops after
+        # 2 pages in a row with no match (boards return anything once results run out).
         self.title_gate = title_gate
         self.total_off_topic_skipped = 0
 
@@ -128,7 +117,7 @@ class CareerVietListingCrawler:
         for seed in self.seed_urls:
             self.pages_scanned_per_seed[seed] = 0
             declared_pages: Optional[int] = None
-            print(f"\n[CareerViet] Bắt đầu từ khóa: {seed}")
+            print(f"\n[CareerViet] keyword: {seed}")
             off_topic_pages = 0
             for page in range(1, self.max_pages_per_seed + 1):
                 current = page_url(seed, page)
@@ -138,7 +127,7 @@ class CareerVietListingCrawler:
                 if reason:
                     raise AccessBlockedError(current, status, reason)
                 if status != 200 or not html:
-                    print(f"[CareerViet] Dừng tại {current} (HTTP {status}, error={error})")
+                    print(f"[CareerViet] stop at {current} (HTTP {status}, error={error})")
                     break
                 cards, total = parse_listing(html)
                 if page == 1 and total is not None:
@@ -160,11 +149,11 @@ class CareerVietListingCrawler:
                     yielded += 1
                     if max_jobs is not None and yielded >= max_jobs:
                         return
-                print(f"[CareerViet] {current}: {len(cards)} thẻ ({new} mới, {len(cards) - on_topic} lệch chủ đề)")
+                print(f"[CareerViet] {current}: {len(cards)} cards ({new} new, {len(cards) - on_topic} off-topic)")
                 if self.title_gate and cards and on_topic == 0:
                     off_topic_pages += 1
                     if off_topic_pages >= 2:
-                        print("[CareerViet] Dừng từ khoá: 2 trang liên tiếp không có tin Data/AI")
+                        print("[CareerViet] keyword done: 2 pages without Data/AI postings")
                         break
                 else:
                     off_topic_pages = 0
@@ -176,7 +165,7 @@ class CareerVietListingCrawler:
 
 
 def parse_listing(html: str) -> Tuple[List[Tuple[str, Optional[str]]], Optional[int]]:
-    """Trả về [(detail_url, card_title)] và tổng số tin nếu trang khai báo."""
+    """Return [(detail_url, card_title)] and the total count if the page shows one."""
     soup = BeautifulSoup(html, "html.parser")
     cards: List[Tuple[str, Optional[str]]] = []
     for item in soup.select("div.job-item"):
@@ -212,7 +201,7 @@ def _job_posting(soup: BeautifulSoup) -> Dict[str, Any]:
 
 
 def _trim_benefits(row: Tag) -> Tag:
-    """Bỏ 'Quyền lợi' và các sibling phía sau khỏi khối Yêu cầu Công Việc."""
+    """Drop 'Quyền lợi' and everything after it from the requirements block."""
     clone = BeautifulSoup(str(row), "html.parser").find("div", class_="detail-row")
     if clone is None:
         return row
@@ -305,7 +294,7 @@ def parse_careerviet_html(
     source_job_id: Optional[str] = None,
     fallback_title: Optional[str] = None,
 ) -> Tuple[bool, Optional[Dict[str, Any]], Optional[str]]:
-    """Bóc trang chi tiết CareerViet thành bản ghi 22 trường."""
+    """Parse a CareerViet detail page into a 22-field record."""
     soup = BeautifulSoup(html, "html.parser")
     job = _job_posting(soup)
     url = canonical_detail_url(url) or url
