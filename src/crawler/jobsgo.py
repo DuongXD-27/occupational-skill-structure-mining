@@ -1,18 +1,8 @@
-"""
-JobsGO — nguồn thứ tư (yêu cầu bổ sung 2026-11-13).
+"""JobsGO crawler.
 
-Cấu trúc trang khảo sát ngày 2026-11-13:
-- Trang tìm kiếm: https://jobsgo.vn/tim-viec-lam-<slug>.html, mỗi trang tối đa 50 thẻ
-  `div.job-card[data-id]`; link chi tiết ở `h3.job-title a[href]` dạng
-  https://jobsgo.vn/viec-lam/<slug>-<id>.html. Các trang nhiều kết quả dùng tham số
-  `?p=N` (quan sát trên trang Data Scientist); trang ít kết quả trả lại cùng thẻ.
-- Trang chi tiết có JSON-LD `JobPosting` (title, description, datePosted,
-  hiringOrganization, jobLocation, experienceRequirements, identifier) và khối
-  `div.job-detail-card` với các tiêu đề "Mô tả công việc", "Yêu cầu công việc",
-  "Quyền lợi được hưởng". Parser chỉ lấy hai phần đầu.
-
-JobsGO chặn HTTP client thường bằng Cloudflare, nên nguồn này cần chạy với
-`--engine browser`. Trường thô giữ nguyên văn bản nguồn.
+Search: /viec-lam-<slug>.html?p=N, up to 50 `div.job-card[data-id]` cards.
+Detail: JSON-LD JobPosting plus `div.job-detail-card`; only description and requirements
+are kept. JobsGO blocks plain HTTP clients (Cloudflare), so run it with --engine browser.
 """
 
 from __future__ import annotations
@@ -61,8 +51,7 @@ BENEFIT_HEADINGS = ("quyền lợi được hưởng", "quyền lợi")
 
 
 def seed_urls() -> List[str]:
-    # Trang canonical `/viec-lam-<slug>.html` mới phân trang đúng bằng `?p=N`;
-    # `/tim-viec-lam-<slug>.html` chỉ trả trang đầu (đã kiểm chứng 13/11/2026).
+    # Only the canonical /viec-lam-<slug>.html paginates with ?p=N; /tim-viec-lam-... repeats page 1.
     return [f"{BASE_URL}/viec-lam-{k}.html" for k in SEED_KEYWORDS]
 
 
@@ -86,7 +75,7 @@ def source_job_id_from_url(url: str) -> Optional[str]:
 
 
 class JobsGOListingCrawler:
-    """Duyệt trang tìm kiếm JobsGO, dừng khi hết thẻ hoặc không còn tin mới."""
+    """Walk JobsGO search pages until cards or new postings run out."""
 
     def __init__(
         self,
@@ -102,9 +91,8 @@ class JobsGOListingCrawler:
         self.pages_scanned_per_seed: Dict[str, int] = {}
         self.total_discovered_urls = 0
         self.total_duplicates_skipped = 0
-        # Lọc thẻ theo chức danh (src/data_ai_terms.py): thẻ không có từ khoá Data/AI không
-        # được mở trang chi tiết; dừng từ khoá sau 2 trang liên tiếp không có thẻ nào khớp
-        # (JobsGO trả tin bất kỳ khi hết kết quả). Tắt bằng title_gate=False.
+        # Title gate: cards without a Data/AI term are not opened, and a keyword stops after
+        # 2 pages in a row with no match (boards return anything once results run out).
         self.title_gate = title_gate
         self.total_off_topic_skipped = 0
 
@@ -115,7 +103,7 @@ class JobsGOListingCrawler:
         for seed in self.seed_urls:
             self.pages_scanned_per_seed[seed] = 0
             empty_streak = 0
-            print(f"\n[JobsGO] Bắt đầu từ khóa: {seed}")
+            print(f"\n[JobsGO] keyword: {seed}")
             off_topic_pages = 0
             for page in range(1, self.max_pages_per_seed + 1):
                 current = page_url(seed, page)
@@ -125,7 +113,7 @@ class JobsGOListingCrawler:
                 if reason:
                     raise AccessBlockedError(current, status, reason)
                 if status != 200 or not html:
-                    print(f"[JobsGO] Dừng tại {current} (HTTP {status}, error={error})")
+                    print(f"[JobsGO] stop at {current} (HTTP {status}, error={error})")
                     break
                 cards, _ = parse_listing(html)
                 new = 0
@@ -145,11 +133,11 @@ class JobsGOListingCrawler:
                     yielded += 1
                     if max_jobs is not None and yielded >= max_jobs:
                         return
-                print(f"[JobsGO] {current}: {len(cards)} thẻ ({new} mới, {len(cards) - on_topic} lệch chủ đề)")
+                print(f"[JobsGO] {current}: {len(cards)} cards ({new} new, {len(cards) - on_topic} off-topic)")
                 if self.title_gate and cards and on_topic == 0:
                     off_topic_pages += 1
                     if off_topic_pages >= 2:
-                        print("[JobsGO] Dừng từ khoá: 2 trang liên tiếp không có tin Data/AI")
+                        print("[JobsGO] keyword done: 2 pages without Data/AI postings")
                         break
                 else:
                     off_topic_pages = 0
@@ -165,7 +153,7 @@ class JobsGOListingCrawler:
 
 
 def parse_listing(html: str) -> Tuple[List[Tuple[str, Optional[str]]], Optional[int]]:
-    """Trả về [(detail_url, card_title)] và tổng số tin nếu trang khai báo."""
+    """Return [(detail_url, card_title)] and the total count if the page shows one."""
     soup = BeautifulSoup(html, "html.parser")
     cards: List[Tuple[str, Optional[str]]] = []
     for card in soup.select("div.job-card[data-id]"):
@@ -282,7 +270,7 @@ def parse_jobsgo_html(
     source_job_id: Optional[str] = None,
     fallback_title: Optional[str] = None,
 ) -> Tuple[bool, Optional[Dict[str, Any]], Optional[str]]:
-    """Bóc trang chi tiết JobsGO thành bản ghi 22 trường."""
+    """Parse a JobsGO detail page into a 22-field record."""
     soup = BeautifulSoup(html, "html.parser")
     job = _job_posting(soup)
     url = canonical_detail_url(url) or url
