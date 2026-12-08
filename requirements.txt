@@ -1,11 +1,16 @@
-numpy
-pandas
-pyarrow
-scikit-learn
-scipy
-networkx
-matplotlib
+# Versions used for the reported results (Python 3.10)
+numpy==2.2.6
+pandas==2.3.3
+pyarrow==25.0.1
+scikit-learn==1.7.2
+scipy==1.15.3
+networkx==3.4.2
+matplotlib==3.10.9
+
+# Crawling only
 requests
 beautifulsoup4
 playwright
+
+# Tests
 pytest
