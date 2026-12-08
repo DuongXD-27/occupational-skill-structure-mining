@@ -1,0 +1,1553 @@
+% !TEX program = xelatex
+% =====================================================================
+%  Báo cáo đồ án IT4142E – Nhóm 5
+%  Biên dịch bằng XeLaTeX (Overleaf: Menu → Compiler → XeLaTeX)
+%    latexmk -xelatex main.tex
+% =====================================================================
+\documentclass[12pt]{article}
+
+% ---------------- Phông chữ, tiếng Việt ----------------
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+     ItalicFont=*-italic, BoldItalicFont=*-bolditalic]}
+\usepackage[fontsize=13pt]{scrextend}
+% Phông chữ đơn cách có đủ dấu tiếng Việt cho mã và đường dẫn
+\IfFontExistsTF{FreeMono}{\setmonofont{FreeMono}[Scale=0.88]}{}
+
+% ---------------- Bố cục trang ----------------
+\usepackage[paperheight=29.7cm,paperwidth=21cm,
+  right=2cm,left=3cm,top=2cm,bottom=2.5cm]{geometry}
+\usepackage{indentfirst}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+
+% ---------------- Toán ----------------
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{bm}
+
+% ---------------- Thuật toán ----------------
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+
+% ---------------- Bảng, hình ----------------
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{calc, positioning, arrows.meta}
+
+% ---------------- Hộp, mã ----------------
+\usepackage{tcolorbox}
+\usepackage{fvextra}
+\fvset{fontsize=\small, breaklines=true, breakanywhere=true}
+
+% ---------------- Hyperref để cuối ----------------
+\usepackage[hidelinks]{hyperref}
+\urlstyle{tt}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+% \pcode: đường dẫn dài, được ngắt dòng ở / _ . -
+\newcommand{\pcode}[1]{\path{#1}}
+
+% ---------------- Tên gọi tiếng Việt ----------------
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh sách hình}
+\renewcommand{\listtablename}{Danh sách bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\appendixname}{Phụ lục}
+\floatname{algorithm}{Thuật toán}
+\algrenewcommand\algorithmicif{\textbf{nếu}}
+\algrenewcommand\algorithmicthen{\textbf{thì}}
+\algrenewcommand\algorithmicelse{\textbf{ngược lại}}
+\algrenewcommand\algorithmicreturn{\textbf{trả về}}
+\algrenewcommand\algorithmicfor{\textbf{với mỗi}}
+\algrenewcommand\algorithmicdo{\textbf{làm}}
+\algrenewcommand\algorithmicrequire{\textbf{Đầu vào:}}
+\algrenewcommand\algorithmicensure{\textbf{Đầu ra:}}
+
+% ---------------- Ký hiệu dùng trong bài ----------------
+\newcommand{\cmark}{\checkmark}
+\newcommand{\xmark}{$\times$}
+\newcommand{\code}[1]{\texttt{#1}}
+
+
+\begin{document}
+\sloppy
+
+% =====================================================================
+%  TRANG BÌA
+% =====================================================================
+\begin{titlepage}
+\hypersetup{pageanchor=false}
+\begin{tikzpicture}[overlay, remember picture]
+\draw[line width=3pt]
+    ($ (current page.north west) + (3.0cm,-2.0cm) $)
+    rectangle
+    ($ (current page.south east) + (-2.0cm,2.5cm) $);
+\draw[line width=0.5pt]
+    ($ (current page.north west) + (3.1cm,-2.1cm) $)
+    rectangle
+    ($ (current page.south east) + (-2.1cm,2.6cm) $);
+\end{tikzpicture}
+\begin{center}
+\vspace{-6pt}
+{\fontsize{12pt}{15pt}\selectfont ĐẠI HỌC BÁCH KHOA HÀ NỘI} \\[2pt]
+\textbf{\fontsize{13pt}{16pt}\selectfont TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}
+
+\vspace{0.6cm}
+\IfFileExists{image/logo.png}{%
+  \includegraphics[width=1.53cm,height=2.26cm]{image/logo.png}%
+}{%
+  \fbox{\parbox[c][2.26cm][c]{1.53cm}{\centering\tiny logo}}%
+}
+
+\vspace{1.2cm}
+{\fontsize{14pt}{17pt}\selectfont IT4142E -- KHOA HỌC DỮ LIỆU} \\[12pt]
+\textbf{\fontsize{16pt}{19pt}\selectfont BÁO CÁO ĐỒ ÁN}
+\end{center}
+
+\vspace{1.2cm}
+\hspace{6pt}\textbf{\fontsize{14pt}{17pt}\selectfont Đề tài:}
+\begin{center}
+\begin{minipage}{0.9\textwidth}
+\centering
+\textbf{\fontsize{15pt}{23pt}\selectfont KHÁM PHÁ CẤU TRÚC NGHỀ NGHIỆP VÀ NHU CẦU KỸ NĂNG DATA/AI TẠI VIỆT NAM NĂM 2026 TỪ DỮ LIỆU TUYỂN DỤNG TRỰC TUYẾN TỰ THU THẬP}
+
+\vspace{8pt}
+{\fontsize{12pt}{15pt}\selectfont\itshape Mining Self-Collected Online Job Postings\\ to Discover Occupational and Skill Structure}
+\end{minipage}
+
+\par
+\vspace{1.4cm}
+\begin{tabular}{l l}
+  \multicolumn{2}{l}{\fontsize{14pt}{17pt}\selectfont \textbf{Nhóm 5}} \\[4pt]
+  \fontsize{13pt}{16pt}\selectfont NGUYỄN TUẤN DƯƠNG & \fontsize{13pt}{16pt}\selectfont 20235924 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont HOÀNG QUỐC CƯỜNG & \fontsize{13pt}{16pt}\selectfont 20235903 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont HỒ NHẬT TRIỀU & \fontsize{13pt}{16pt}\selectfont 20236003 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont PHẠM MINH ĐỨC & \fontsize{13pt}{16pt}\selectfont 20235918 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont BÙI TUẤN ĐẠT & \fontsize{13pt}{16pt}\selectfont 20235906 \\
+\end{tabular}
+
+\vspace{0.8cm}
+{\fontsize{14pt}{17pt}\selectfont Giảng viên: PGS.TS. THÂN QUANG KHOÁT}
+
+\vfill
+{\fontsize{14pt}{17pt}\selectfont HÀ NỘI, 12-2026}
+\end{center}
+\vspace{1.2cm}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+{\linespread{0.94}\selectfont\tableofcontents}
+\newpage
+\pagenumbering{arabic}
+% =====================================================================
+\section{Giới thiệu}
+% =====================================================================
+\subsection{Bối cảnh và động lực}
+
+Các nền tảng tuyển dụng dùng rất nhiều tên gọi cho cùng một loại việc, và cùng một tên cho nhiều loại việc. Công ty tự đặt chức danh, không theo chuẩn chung: một tin ``Technical Lead'' có thể là kỹ sư backend, kiến trúc sư phần mềm hay quản lý dự án. Từ khi AI tạo sinh phổ biến, chữ ``AI'' còn được gắn vào nhiều chức danh vốn là việc phần mềm hay dữ liệu thông thường, làm ranh giới mờ thêm.
+
+Mảng Data/AI là ví dụ rõ nhất. Hai tin cùng tên ``AI Engineer'' có thể yêu cầu hai bộ kỹ năng khác hẳn nhau: một tin cần LLM, RAG, AI agent và REST API để xây ứng dụng trên mô hình có sẵn; tin kia cần PyTorch và MLOps để huấn luyện mô hình. Ngay danh mục chuyên môn của ITviec, trang tuyển dụng CNTT lớn ở Việt Nam, cũng gộp hai việc này: trong 30 tin ITviec xếp vào ``AI / Machine Learning Engineer'' tại một thời điểm khảo sát, khoảng 26 tin có từ khoá LLM, agent hay AI tạo sinh.
+
+Người chịu ảnh hưởng trực tiếp là sinh viên và người mới vào nghề Data/AI. Họ \textbf{đọc} chức danh để hiểu nghề, \textbf{tìm} việc bằng cách gõ chức danh, và \textbf{học} theo chức danh. Khi tên không đáng tin, họ hiểu sai nghề, bỏ lỡ những tin hợp với mình, nộp vào những tin không hợp, và học dàn trải.
+
+\subsection{Phát biểu bài toán}
+\label{sec:problem}
+
+\begin{tcolorbox}[colback=gray!5, colframe=black!40, boxrule=0.5pt, arc=1pt]
+Người mới vào nghề Data/AI ở Việt Nam không phân biệt được một tin tuyển dụng thực chất là việc gì và kỹ năng nào là bắt buộc, vì chức danh và danh mục của nền tảng tuyển dụng không nhất quán, còn danh sách kỹ năng thì dài và lẫn lộn. Đồ án xây dựng và đánh giá các phương pháp (1) nhận diện vai trò thật của một tin, (2) tách kỹ năng bắt buộc khỏi kỹ năng ``có thì tốt'' theo từng vai trò, và (3) đối chiếu kỹ năng của một người với các vai trò để chỉ ra phần còn thiếu.
+\end{tcolorbox}
+
+Ba nhiệm vụ tương ứng, mỗi nhiệm vụ có đầu vào, đầu ra và cách chấm riêng:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Nhận diện vai trò.} Đầu vào: nội dung một tin (mô tả và yêu cầu, không gồm chức danh). Đầu ra: một trong sáu lớp, gồm năm vai trò Data/AI \code{DA}, \code{DE}, \code{DS}, \code{MLE}, \code{AIE} và \code{OTHER} (không phải việc Data/AI). Chấm bằng macro-F1 trên nhãn do người gán.
+\item \textbf{Kỹ năng bắt buộc và kỹ năng phụ.} Bước đầu: với mỗi lần một kỹ năng được nhắc trong tin, xác định tin coi nó là \textit{bắt buộc}, \textit{ưu tiên} hay \textit{chỉ nhắc}; chấm bằng F1 từng mức trên đáp án do người điền. Bước sau: gộp theo vai trò để tìm kỹ năng cốt lõi, kỹ năng ``có thì tốt'' và kỹ năng đặc trưng của từng vai trò; kiểm tra bằng độ ổn định khi lấy mẫu lại.
+\item \textbf{Đối chiếu và gợi ý.} Đầu vào: tập kỹ năng của một người. Đầu ra: vai trò hợp nhất, các kỹ năng cốt lõi còn thiếu và năm kỹ năng nên học tiếp; chấm bằng Recall@5 trên các tin bị che bớt kỹ năng.
+\end{enumerate}
+
+\textbf{Mốc mà hệ thống phải thắng.} Chức danh có sẵn trên mỗi tin; một bản mô tả các vai trò viết kỹ đã giúp người đọc hiểu \textit{định nghĩa}. Hệ thống chỉ có giá trị nếu làm tốt hơn ``người dùng không có hệ thống'' ở ba việc mà chức danh và bản mô tả không làm được: áp định nghĩa vào \textit{một tin cụ thể} dài và lẫn lộn; cho số liệu của \textit{thị trường Việt Nam} (kỹ năng nào thực sự bắt buộc); và diễn đạt \textit{tin lai}. Vì vậy mọi phương pháp đều được so với các mốc mô phỏng người dùng: đoán vai trò chỉ từ chức danh, và học theo danh sách kỹ năng phổ biến nhất.
+
+Sản phẩm cuối là ứng dụng web \textbf{Skill Navigator} (mục~\ref{sec:app}) với ba chức năng: dán một tin để xem vai trò thật, kỹ năng bắt buộc và ưu tiên của tin; chọn một vai trò để xem hồ sơ kỹ năng của nó; nhập kỹ năng của mình để xem mình hợp vai trò nào và nên học gì tiếp.
+
+\subsection{Các câu hỏi về thị trường}
+\label{sec:rq}
+
+Trước khi giải ba nhiệm vụ, đồ án mô tả thị trường Data/AI quan sát được qua bốn câu hỏi. Câu trả lời vừa là bối cảnh cho người đọc, vừa kiểm tra các giả định mà ba nhiệm vụ dựa vào.
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Chức danh phân mảnh đến đâu?} Có bao nhiêu tên gọi khác nhau, tin tập trung vào vài tên hay rải đều, và sự phân mảnh đến từ vài công ty hay cả thị trường.
+\item \textbf{Kỹ năng nào được yêu cầu nhiều nhất, kỹ năng nào đi cùng nhau?}
+\item \textbf{Các tin cùng chức danh có yêu cầu giống nhau không?} Và hai chức danh khác nhau có thực chất là cùng một việc không.
+\item \textbf{Nếu giấu chức danh, các tin tự gom thành những nhóm nghề nào?} Các nhóm đó có trùng với các vai trò mà người gán nhận ra không.
+\end{itemize}
+
+\subsection{Phạm vi}
+\label{sec:scope}
+
+\textbf{Thế nào là một việc Data/AI.} Một tin là việc Data/AI khi \textbf{quá nửa công việc hằng ngày} là một trong năm loại: phân tích dữ liệu và BI, kỹ nghệ dữ liệu, khoa học dữ liệu, học máy (gồm vận hành mô hình), xây ứng dụng trên mô hình AI có sẵn. Phần Data/AI được ước lượng theo trách nhiệm, không theo số lần nhắc từ khoá, và hai loại việc \textbf{không tính} vào phần này dù tin nhắc nhiều đến đâu: \textit{dùng} AI làm công cụ (Copilot, Cursor, ChatGPT để viết mã, kiểm thử, viết tài liệu) và dữ liệu \textit{phục vụ ứng dụng chạy} (quản trị cơ sở dữ liệu: sao lưu, sẵn sàng cao, tối ưu truy vấn cho API). Tin có phần Data/AI từ 1/3 đến 1/2 là việc lai: không thuộc phạm vi, nhưng nhãn phụ ghi lại phần Data/AI. Định nghĩa đầy đủ và ví dụ ở Phụ lục~\ref{app:role-guideline}.
+
+\textbf{Nguồn và thời gian.} Tin đăng công khai trên bốn trang ITviec, TopCV, CareerViet, JobsGO, thu được trong khoảng 30/09--23/11/2026 (giờ Việt Nam); cùng một đường dẫn thu nhiều lần thì giữ bản thu sớm nhất. Giảng viên cho phép thu thập để phân tích với điều kiện không cung cấp dữ liệu ra bên ngoài, nên dữ liệu thô không được công bố và không được gửi tới dịch vụ bên ngoài.
+
+\textbf{Trong phạm vi.} Thu thập, làm sạch, chuẩn hoá và khử trùng; taxonomy và bộ trích xuất kỹ năng có đánh giá trên đáp án gán tay; phân tích chức danh, kỹ năng và phân cụm có mốc ngẫu nhiên; ba nhiệm vụ ở trên với đáp án do người làm; ứng dụng web.
+
+\textbf{Ngoài phạm vi.} Lập danh mục nghề chính thức cho Việt Nam; điều tra toàn bộ việc làm Data/AI ngoài bốn nguồn; dự báo xu hướng dài hạn; bộ trích xuất đạt mức tốt nhất hiện nay; tinh chỉnh LLM; phân tích lương hay học vấn; vượt CAPTCHA, đăng nhập hay biện pháp chống bot.
+
+\textbf{Quy mô.} 2.406 tin khác nhau thu từ bốn nguồn; \textbf{567 tin} qua bộ lọc theo luật và khử trùng; \textbf{398 tin} trong \textit{tập phân tích} sau tầng lọc thứ hai bằng mô hình (mục~\ref{sec:two-stage}). Chất lượng, khả năng truy nguồn và kiểm toán được ưu tiên hơn số lượng.
+
+\subsection{Khó khăn}
+
+\textbf{Không có đáp án sẵn.} Không ai cho sẵn danh sách kỹ năng đúng hay vai trò thật của mỗi tin. Danh mục của nền tảng do nhà tuyển dụng chọn; trên ITviec nó khớp với từ khoá trong chức danh ở 87\% số tin, nên chỉ là một tín hiệu cùng loại với chức danh. Đồ án phải tự làm đáp án bằng gán nhãn tay và chứng minh đáp án đáng tin bằng mức đồng ý giữa hai người gán.
+
+\textbf{Dữ liệu ít và lẫn nhiều tin không liên quan.} ITviec chỉ có vài trăm tin Data/AI mỗi đợt; ba trang tuyển dụng chung cho thêm dữ liệu nhưng trả về rất nhiều tin không phải Data/AI khi tìm theo từ khoá: trong 2.406 tin thu được, chỉ 567 tin qua bộ lọc.
+
+\textbf{Các vai trò lệch nhau.} Trong 220 tin hợp lệ có nhãn người, \code{DE} có 49 tin, \code{DA} 39, \code{AIE} 25, \code{MLE} 23 nhưng \code{DS} chỉ 14; 70 tin (32\%) thực ra không phải việc Data/AI. Độ chính xác chung dễ đánh lừa, và vai trò nhỏ có kết quả không ổn định (mục~\ref{sec:imbalance}).
+
+\textbf{Văn bản song ngữ.} Khoảng 62\% tin viết bằng tiếng Việt, phần còn lại bằng tiếng Anh, và nhiều tin trộn cả hai.
+
+\textbf{Thị trường liên tục hơn là phân ô.} Nhiều tin là việc lai (backend có làm LLM, kỹ sư dữ liệu kiêm dashboard), nên gán mỗi tin vào đúng một vai trò là một sự đơn giản hoá.
+
+\subsection{Đóng góp}
+
+\begin{enumerate}[leftmargin=2.5em, topsep=2pt, itemsep=2pt]
+\item \textbf{Bộ dữ liệu tự thu thập từ bốn nguồn, có nguồn gốc rõ ràng.} 2.406 tin, lược đồ 22 trường giữ nguyên văn bản gốc, mọi tin bị loại vẫn còn kèm lý do. Bộ lọc hai tầng (luật chung cho bốn nguồn, rồi mô hình học từ nhãn người) có sai số đo được: loại nhầm khoảng 1\%, giữ nhầm giảm từ 32\% xuống 14\%.
+\item \textbf{Ba bộ đáp án do người làm, có đo độ tin cậy.} 50 tin với 704 nhãn kỹ năng ($\kappa = 0{,}73$) và mức yêu cầu của từng nhãn; 300 tin gán vai trò, 60 tin do hai người gán độc lập ($\kappa = 0{,}78$).
+\item \textbf{Đánh giá đầy đủ cho ba nhiệm vụ.} Mỗi nhiệm vụ có mốc so sánh, khoảng tin cậy bootstrap và tiêu chí chấp nhận chốt trước khi xem kết quả; nhận diện vai trò được kiểm tra thêm bằng kiểm định chéo.
+\item \textbf{Bằng chứng về mức chức danh đánh lừa.} Chức danh đoán đúng phần lớn \code{DA}, \code{DE}, \code{DS} nhưng sai đúng chỗ người mới hay nhầm: 21/25 tin kỹ sư học máy mang chức danh có chữ ``AI'', và 33 tin không phải việc AI cũng có chữ ``AI'' trong chức danh. Phân cụm không dùng nhãn tìm lại được bốn vai trò \code{DA}, \code{DE}, \code{MLE}, \code{AIE} nhưng không tìm thấy \code{DS}.
+\item \textbf{Đường ống tái lập được và ứng dụng Skill Navigator.} Một lệnh chạy lại toàn bộ; mỗi khâu kiểm tra hợp đồng dữ liệu; tám bước kiểm tra chất lượng chặn phân tích khi dữ liệu không đạt; kết quả được đóng gói vào ứng dụng.
+\end{enumerate}
+
+\newpage
+% =====================================================================
+\section{Cơ sở lý thuyết}
+% =====================================================================
+Mục này định nghĩa các độ đo và khái niệm dùng trong báo cáo, mỗi khái niệm kèm một ví dụ tính tay.
+
+\subsection{Ma trận tin--kỹ năng}
+\label{sec:matrix}
+
+Mỗi tin là một hàng, mỗi kỹ năng trong taxonomy là một cột, ô bằng 1 nếu tin yêu cầu kỹ năng đó và 0 nếu không. Tin nhắc một kỹ năng nhiều lần thì ô vẫn là 1, vì câu hỏi là tin \textit{có yêu cầu} kỹ năng hay không. Trong tập phân tích, mỗi tin trung bình có khoảng 14 trên 246 ô bằng 1, nên khoảng 94\% số ô bằng 0 (ma trận thưa).
+
+\subsection{Precision, Recall và F1}
+
+Cho đáp án của một tin là \{SQL, Python, Power BI, ETL\} và bộ trích xuất trả \{SQL, Python, Excel\}. Đúng (TP) = 2, thừa (FP) = 1 (Excel), sót (FN) = 2 (Power BI, ETL).
+\begin{equation}
+P = \frac{TP}{TP + FP} = \tfrac{2}{3},\qquad R = \frac{TP}{TP + FN} = \tfrac{2}{4},\qquad F_1 = \frac{2PR}{P + R} \approx 0{,}57.
+\end{equation}
+Precision đo mức bắt nhầm, Recall đo mức bỏ sót. Với bộ trích xuất, báo cáo dùng \textbf{micro-average}: cộng TP, FP, FN của mọi tin rồi mới tính. Ví dụ hai tin có 10 và 4 kỹ năng, bắt được 9 và 1: macro-recall là $(0{,}90 + 0{,}25)/2 = 0{,}575$, micro-recall là $10/14 = 0{,}714$. Với bài toán phân loại, nơi các lớp có cỡ rất khác nhau, dùng \textbf{macro-F1} (trung bình F1 của các lớp) để lớp hiếm không bị lấn át.
+
+\subsection{Cohen's kappa và đồng thuận dương}
+\label{sec:kappa}
+
+Kappa đo mức hai người gán nhãn đồng ý với nhau sau khi trừ phần đồng ý do may~\cite{cohen1960kappa}:
+\begin{equation}
+\kappa = \frac{p_o - p_e}{1 - p_e},
+\end{equation}
+trong đó $p_o$ là tỉ lệ đồng ý quan sát được, $p_e$ là tỉ lệ đồng ý kỳ vọng nếu hai người gán ngẫu nhiên theo đúng tần suất nhãn của mỗi người.
+
+\textit{Ví dụ.} Một tin, xét 10 kỹ năng. Người A gán \{SQL, Python, Spark, ETL\}, người B gán \{SQL, Python, Spark, Airflow\}. Cùng gán 3, chỉ A gán 1, chỉ B gán 1, cùng không gán 5. $p_o = 8/10 = 0{,}8$; mỗi người gán 40\% số ô nên $p_e = 0{,}4^2 + 0{,}6^2 = 0{,}52$; $\kappa = (0{,}8 - 0{,}52)/0{,}48 = 0{,}58$. Nếu xét đủ 246 kỹ năng, 241 ô ``cùng không gán'' đẩy $\kappa$ lên 0,75. Vì kappa phụ thuộc số ô trống, báo cáo thêm \textbf{đồng thuận dương} $= 2\cdot\text{cùng gán}/(2\cdot\text{cùng gán} + \text{chỉ A} + \text{chỉ B}) = 6/8 = 0{,}75$, không đổi dù xét bao nhiêu kỹ năng.
+
+Theo thang Landis và Koch~\cite{landis1977kappa}: dưới 0,4 là yếu; 0,41--0,60 vừa; 0,61--0,80 đáng kể; trên 0,80 gần như hoàn toàn.
+
+\subsection{Jaccard và độ phân tán của một chức danh}
+\label{sec:jaccard}
+
+Độ giống của hai tin là \textbf{Jaccard} giữa hai tập kỹ năng: số kỹ năng chung chia cho số kỹ năng khác nhau của cả hai. Tin A \{SQL, Python, Spark, Airflow\} và tin B \{SQL, Python, Kafka\} chung 2 trên 5 kỹ năng, Jaccard = 0,4. Hai tin cùng \textit{thiếu} một kỹ năng không làm chúng giống nhau hơn, nên Jaccard hợp với ma trận 0/1.
+
+\textbf{Độ phân tán} của một chức danh = 1 $-$ Jaccard trung bình trên mọi cặp tin cùng chức danh. Con số này đứng một mình không có nghĩa, nên được so với \textbf{mốc ngẫu nhiên}: bốc ngẫu nhiên cùng số tin từ toàn bộ dữ liệu, tính độ phân tán, lặp 1.000 lần~\cite{efron1979bootstrap}. Chức danh được gọi là \textbf{nhất quán} khi độ phân tán nhỏ hơn phân vị 5\% của 1.000 lần bốc.
+
+\subsection{Lift và NPMI}
+
+Với $N$ tin, kỹ năng $A$ có ở $n_A$ tin, $B$ ở $n_B$ tin, cả hai ở $n_{AB}$ tin:
+\begin{equation}
+\text{lift} = \frac{p(A,B)}{p(A)\,p(B)},\qquad
+\text{NPMI} = \frac{\ln \text{lift}}{-\ln p(A,B)} \in [-1, 1].
+\end{equation}
+\textit{Ví dụ.} $N = 100$, $n_A = 20$, $n_B = 10$, $n_{AB} = 8$. Nếu độc lập thì chỉ 2 tin có cả hai; thực tế 8, nên lift = 4 và NPMI $= \ln 4 / (-\ln 0{,}08) = 0{,}55$~\cite{bouma2009npmi}. NPMI = 1 là luôn đi cùng, 0 là độc lập. Hai kỹ năng mỗi cái chỉ xuất hiện ở 1 tin và tình cờ chung tin đó có NPMI = 1, cao nhất bảng dù chỉ là trùng hợp; vì vậy chỉ xếp hạng các cặp cùng xuất hiện đủ nhiều lần.
+
+\subsection{Phân cụm và đánh giá phân cụm}
+\label{sec:clustering}
+
+\textbf{K-Means} chọn $k$ tâm, xếp mỗi tin vào tâm gần nhất, dời tâm về trung bình nhóm, lặp đến khi ổn định. Tâm của nhóm chính là ``chân dung nghề'': tỉ lệ tin trong nhóm có từng kỹ năng. \textbf{Phân cụm phân cấp} bắt đầu với mỗi tin là một nhóm và gộp dần hai nhóm giống nhất (Jaccard, liên kết trung bình) cho đến khi còn $k$ nhóm.
+
+\textbf{Khoảng cách Euclid đánh lừa theo độ dài tin.} Tin ngắn 5 kỹ năng nằm trọn trong tin dài 20 kỹ năng cách nhau $\sqrt{15} \approx 3{,}87$; hai tin ngắn 5 kỹ năng không chung kỹ năng nào lại chỉ cách $\sqrt{10} \approx 3{,}16$. Chuẩn hoá mỗi hàng về độ dài 1 (tương đương cosine) thì so \textit{tỉ lệ} kỹ năng chung thay vì \textit{số lượng}: cặp đầu có cosine $5/\sqrt{100} = 0{,}5$, cặp sau 0.
+
+\textbf{Silhouette}~\cite{rousseeuw1987silhouette}: với mỗi tin, $a$ là khoảng cách trung bình tới tin cùng nhóm, $b$ tới nhóm gần nhất khác; $s = (b - a)/\max(a, b) \in [-1, 1]$. \textbf{Davies--Bouldin}~\cite{davies1979db}: độ phân tán trong nhóm so với khoảng cách giữa nhóm, càng nhỏ càng tốt. \textbf{ARI}~\cite{hubert1985ari} đo hai cách chia giống nhau đến đâu bằng cách xét từng cặp tin và trừ phần đồng ý do may; tên nhóm không quan trọng: [0,0,0,1,1,1] và [1,1,1,0,0,0] có ARI = 1, còn [0,0,0,1,1,1] và [0,0,1,1,1,0] có ARI = $-0{,}11$. \textbf{Độ ổn định}~\cite{lange2004stability}: bốc hai mẫu 80\%, phân cụm riêng, so cách chia trên phần chung bằng ARI, lặp 100 lần.
+
+\textbf{Mốc dữ liệu xáo trộn.} Xáo trộn từng cột của ma trận: mỗi kỹ năng giữ nguyên số tin có nó nhưng bị chia lại ngẫu nhiên, nên mọi quan hệ ``đi cùng nhau'' bị phá. Cụm tìm được chỉ có ý nghĩa nếu dữ liệu thật tách nhóm rõ hơn dữ liệu xáo trộn.
+
+\textbf{Mô hình hỗn hợp.} LDA~\cite{blei2003lda} và NMF coi mỗi tin là hỗn hợp của nhiều ``chủ đề'', ở đây là nhiều chân dung nghề, nên phù hợp với vai trò lai hơn phân cụm cứng. \textbf{Phát hiện cộng đồng} (Louvain~\cite{blondel2008louvain}) trên mạng kỹ năng đi cùng nhau tìm các ``gói kỹ năng''.
+
+\subsection{Lớp lệch, mẫu theo tầng và nhãn yếu}
+\label{sec:imbalance}
+
+\textbf{Lớp lệch.} Khi các nhóm có cỡ rất khác nhau, độ chính xác chung đánh lừa. Giả sử tập test có 100 tin: 60 \code{AIE}, 30 \code{DA}, 10 \code{MLE}. Một mô hình luôn đoán \code{AIE} đúng 60\%, nhưng F1 của hai vai trò còn lại bằng 0, nên macro-F1 chỉ là $(0{,}75 + 0 + 0)/3 = 0{,}25$ (F1 của nhóm đầu là $2 \cdot 0{,}6 \cdot 1/(0{,}6 + 1) = 0{,}75$). Vì vậy nhận diện vai trò được chấm bằng \textbf{macro-F1} kèm F1 từng vai trò, và mô hình được huấn luyện với trọng số lớp tỉ lệ nghịch với cỡ lớp.
+
+\textbf{Vai trò nhỏ không ổn định.} Với vai trò chỉ có 10 tin trong tập test, đúng thêm hay sai thêm một tin làm recall thay đổi 10 điểm phần trăm. Tỉ lệ ước lượng trên ít tin có khoảng tin cậy rộng: 6 trên 10 tin bắt buộc Spark cho 60\%, nhưng khoảng tin cậy Wilson 95\% là khoảng 31--83\%. Vì vậy vai trò dưới 15 tin không có F1 riêng và không được kết luận về kỹ năng cốt lõi.
+
+\textbf{Mẫu theo tầng.} Chọn ngẫu nhiên 300 trong 2.210 tin không trùng thì 54 tin JobsGO hợp lệ (2,4\%) chỉ góp trung bình 7 tin, không đủ để nói gì về nguồn này. Mẫu gán nhãn được chọn \textit{theo tầng}: chia tin theo biến có sẵn (ở đây là nguồn $\times$ hợp lệ/bị loại), lấy mỗi tầng một số định trước. Khi suy ra con số cho toàn bộ dữ liệu (ví dụ ``bộ lọc loại nhầm bao nhiêu phần trăm tin''), mỗi tin được nhân trọng số bằng cỡ tầng chia cho số tin chọn từ tầng, để tầng được lấy dư không bị đếm quá.
+
+\textbf{Nhãn yếu.} Nhãn có sẵn cho mọi tin nhưng có nhiễu, ví dụ vai trò suy từ chức danh bằng luật từ khoá. Nhãn yếu có thể dùng để \textit{huấn luyện} khi nhãn người quá ít, nhưng \textit{không bao giờ} dùng làm đáp án: nếu chấm bằng chính nhãn yếu, mô hình học thuộc lỗi đặt tên của nhà tuyển dụng sẽ được điểm cao, và không đo được mức chức danh đánh lừa.
+
+\newpage
+% =====================================================================
+\section{Dữ liệu}
+% =====================================================================
+\subsection{Nguồn dữ liệu}
+\label{sec:sources}
+
+Đồ án dùng bốn trang tuyển dụng: ITviec, TopCV, CareerViet và JobsGO.
+
+\textbf{ITviec} chỉ đăng việc công nghệ, nên tin Data/AI có yêu cầu kỹ năng chi tiết. Trang chi tiết được kết xuất phía máy chủ và nhúng khối JSON-LD \code{JobPosting} (chức danh, ngày đăng, công ty, địa điểm, mô tả), nên tải bằng HTTP thông thường là đủ. Rủi ro là trang có lớp chống bot và tên lớp CSS có thể đổi; crawler vì vậy đọc JSON-LD làm nguồn chính, dùng thuộc tính dữ liệu ổn định thay cho lớp CSS, nghỉ 1,5--3 giây giữa các yêu cầu và \textbf{dừng ngay} khi bị chặn (HTTP 401, 403, 503 hay trang thử thách). Lương bị ẩn sau đăng nhập nên không thu.
+
+\textbf{TopCV, CareerViet, JobsGO} đăng việc mọi ngành và không có danh mục Data/AI riêng, nên crawler tìm theo 18 từ khoá (data analyst, data engineer, machine learning, AI engineer, \dots). TopCV và JobsGO chặn yêu cầu HTTP thông thường nên được tải bằng trình duyệt tự động, cùng nhịp nghỉ và luật dừng khi bị chặn. Kết quả tìm kiếm của ba trang này lẫn rất nhiều tin không liên quan (kinh doanh ``giải pháp AI'', nhập liệu, kế toán, marketing ``ứng dụng AI''), nên chúng chỉ dùng được cùng một bộ lọc liên quan chặt (mục~\ref{sec:filter}).
+
+\textbf{Các nguồn không dùng.} TopDev có quá ít tin Data/AI; VietnamWorks đặt dữ liệu sau một API nội bộ thay vì trang công khai.
+
+\subsection{Thu thập}
+\label{sec:collection}
+
+Crawler gồm ba phần: bộ tải trang ``lịch sự'' (User-Agent trình duyệt, nghỉ ngẫu nhiên giữa các yêu cầu, dừng toàn bộ đợt thu khi bị chặn), bộ lật trang danh sách để gom đường dẫn tin, và bộ đọc trang chi tiết xuất bản ghi đúng lược đồ chung. Mỗi tin có mã \code{job\_id} là băm SHA-256 của đường dẫn, nên mã không phụ thuộc thứ tự thu.
+
+Trên ITviec, crawler thu hai đợt theo bảy danh mục: Data Analyst, Data Engineer, Data Scientist, AI/Machine Learning Engineer, Business Analyst, Database Administrator và trang tổng hợp ``việc làm AI, Data''. Hai danh mục Business Analyst và Database Administrator được thu chủ động để có tin ở ranh giới phạm vi, và là nguồn của nhiều tin không phải Data/AI bị bộ lọc loại sau đó. Mỗi đợt chủ yếu bắt các tin đăng trong khoảng sáu tuần trước, nên hai đợt cách nhau đủ xa gần như không trùng nhau; gộp lại được 504 tin khác nhau. Ba trang còn lại thu một đợt. Trên ba trang này, crawler bỏ qua thẻ tin có chức danh không chứa thuật ngữ Data/AI và dừng một từ khoá khi hai trang kết quả liên tiếp không còn tin Data/AI; việc này chỉ để đỡ tải trang vô ích, còn quyết định giữ hay loại vẫn do bộ lọc ở bước làm sạch.
+
+Các đợt và các nguồn được gộp theo cùng khung thời gian và luật ``cùng đường dẫn giữ bản thu sớm nhất'', cho \textbf{2.406 tin}: ITviec 504, TopCV 217, CareerViet 1.125, JobsGO 560. Bốn nguồn ghi chung một lược đồ 22 trường (Phụ lục~\ref{app:quality}), trong đó các trường thô (chức danh, mô tả, yêu cầu, địa điểm, kinh nghiệm nguyên văn) không bao giờ bị ghi đè; mọi biến đổi tạo trường mới.
+
+\subsection{Làm sạch và chuẩn hoá}
+\label{sec:cleaning}
+
+Ba nguyên tắc nền: dữ liệu thô là bất biến; dữ liệu thô và dữ liệu phái sinh tách riêng; \textbf{gắn cờ thay vì xoá}. Bảng sạch chứa mọi tin, kể cả tin lỗi, trùng hay ngoài phạm vi, để kiểm toán được và để khi đổi luật lọc chỉ cần chạy lại, không phải thu lại. Tin dùng cho phân tích là tin không trùng và thuộc phạm vi. Các bước, theo thứ tự (chi tiết ở Phụ lục~\ref{app:quality}):
+
+\begin{enumerate}[leftmargin=2.5em, topsep=2pt, itemsep=2pt]
+\item \textbf{Giá trị thiếu.} Thiếu chức danh hay đường dẫn thì loại bản ghi vì không truy vết được. Thiếu cả mô tả lẫn yêu cầu, hay nội dung là trang lỗi, thì giữ nhưng đánh dấu ngoài phạm vi kèm lý do. Các trường khác thiếu thì giữ và ghi cờ, không điền giá trị giả.
+\item \textbf{Địa điểm.} Ánh xạ về tỉnh, thành bằng bảng mẫu: tên quận về thành phố, nhiều thành phố thành ``Nhiều địa điểm'', làm việc từ xa thành ``Remote'', chuỗi giữ chỗ thành giá trị thiếu.
+\item \textbf{Chức danh.} Chỉ làm sạch bề mặt: cắt khoảng trắng, chuẩn chữ hoa và từ viết tắt, bỏ nhiễu tuyển dụng (lương, thưởng), bỏ cấp bậc thuần tuý (Senior, Junior, Fresher) nhưng giữ Lead, Intern, Head. Phần trong ngoặc chỉ bị bỏ khi mọi mục là tên công cụ; phần chuyên môn như ``Computer Vision'' hay ``LLM/RAG'' được giữ. ``Senior Data Analyst'' và ``DATA ANALYST'' cùng thành ``Data Analyst''; ``Analytics Engineer'' và ``Data Analyst'' không bị gộp. Bước này cố ý không gộp các vai trò khác nhau thành một nhóm: gom theo nghĩa là việc của phân tích.
+\item \textbf{Trùng trong cùng nguồn.} Trùng chính xác là cùng đường dẫn. Trùng gần là khác đường dẫn nhưng cùng công ty, chức danh gần giống (Jaccard trên các từ $\ge 0{,}60$), cùng địa điểm và mô tả gần giống (cosine TF-IDF $\ge 0{,}80$). Bản thu sớm nhất được giữ làm đại diện.
+\item \textbf{Trùng giữa các nguồn.} Một công ty thường đăng cùng một tin lên nhiều trang với tên công ty và chức danh viết khác nhau. Hai tin thuộc hai nguồn khác nhau được coi là một khi cosine TF-IDF của văn bản $\ge 0{,}85$ và địa điểm tương thích; các cặp được nối thành nhóm và giữ bản thu sớm nhất.
+\item \textbf{Lọc tin Data/AI} (mục~\ref{sec:filter}).
+\end{enumerate}
+
+\subsection{Lọc tin Data/AI bằng luật}
+\label{sec:filter}
+
+Bộ lọc dùng \textbf{cùng một luật cho cả bốn nguồn}, so khớp trên chữ thường đã bỏ dấu tiếng Việt, gồm bốn bước theo thứ tự; bước nào ra kết luận thì dừng:
+\begin{enumerate}[leftmargin=2.5em, topsep=2pt, itemsep=2pt]
+\item \textit{Chức danh ngoài phạm vi.} Chức danh khớp danh sách vai trò như phát triển phần mềm thuần, kiểm thử, DevOps, bán hàng, marketing, nhân sự, kế toán, thiết kế, quản lý chung, nhập liệu thì loại. Ngoại lệ: chức danh nêu rõ AI/ML là việc chính (``AI Software Engineer'', ``Software Engineer (LLM Agents)'') không bị loại ở bước này.
+\item \textit{Việc không phải công nghệ.} Chức danh có danh từ nghề phi kỹ thuật (kinh doanh, content, chăm sóc khách hàng, đào tạo, \dots) mà không có từ chỉ vai trò kỹ thuật thì loại. Bước này bắt các tin như ``Nhân viên kinh doanh -- Giải pháp AI''.
+\item \textit{Bằng chứng ở chức danh.} Chức danh chứa một thuật ngữ Data/AI (data, dữ liệu, BI, analytics, AI, machine learning, học máy, LLM, NLP, ETL, quant, mô hình rủi ro, \dots) thì giữ.
+\item \textit{Bằng chứng ở nội dung.} Còn lại, mô tả và yêu cầu phải nêu \textbf{ít nhất ba kỹ năng Data/AI khác nhau}, trong đó ít nhất hai không phải công cụ phổ thông (SQL, Power BI, mô hình thống kê); không đạt thì loại.
+\end{enumerate}
+
+\textbf{Vì sao luật chặt.} Một luật lỏng hơn, giữ tin chỉ cần có một từ khoá bất kỳ như ``python'' hay ``sql'', đã được thử trên dữ liệu ITviec. Vì gần như mọi tin công nghệ đều nhắc SQL, Python hay ``biết AI là lợi thế'', luật đó giữ cả tin backend, kiểm thử, BA nghiệp vụ và quản trị cơ sở dữ liệu: các tin IT chung được giữ có tỉ lệ kỹ năng Data/AI còn thấp hơn chính các tin bị loại. Ngưỡng ``ba kỹ năng, hai không phổ thông'' được chọn vì ngưỡng thấp hơn (hai kỹ năng, một không phổ thông) vẫn giữ nhiều tin backend nhắc Kafka và SQL.
+
+\textbf{Giới hạn.} Luật phụ thuộc cách nhà tuyển dụng đặt tên: tin Data/AI có chức danh chung chung mà nội dung ít kỹ năng sẽ bị loại; tin có chữ AI trong chức danh nhưng AI chỉ là công cụ phụ vẫn được giữ. Hai kiểu sai này được đo ở mục~\ref{sec:excluded-review} và mục~\ref{sec:res-filter}.
+
+\subsection{Kiểm tra phần bị loại}
+\label{sec:excluded-review}
+
+Bộ lọc có hai kiểu sai. \textit{Giữ nhầm} thấy được ở mọi bước sau. \textit{Loại nhầm} thì vô hình: tin đã bị loại không xuất hiện ở bước nào nữa, nên chỉ đọc lại tin bị loại mới thấy. Vì vậy trưởng nhóm đọc toàn bộ \textbf{235 tin ITviec bị loại} (không tính bản trùng) với một câu hỏi: \textit{việc chính hằng ngày có phải là làm dữ liệu hoặc AI không?}
+
+\textbf{Kết quả: 5/235 tin bị loại nhầm (2,1\%, khoảng tin cậy Wilson 95\% 0,9--4,9\%)}: một backend làm ETL và đồng bộ dữ liệu lớn, hai tin DevOps vận hành nền tảng LLM, RAG và agent, một tin kiểm thử an toàn hệ thống AI và một tin dựng nguyên mẫu agent bằng API mô hình. Bốn trong năm tin bị loại ở bước 1 vì chức danh có ``Backend Developer'', ``DevOps Engineer'' hay ``Penetration Tester''. 230 tin còn lại đúng là ngoài phạm vi: BA nghiệp vụ, phát triển phần mềm, kiểm thử, quản trị cơ sở dữ liệu, quản lý, và rất nhiều tin chỉ \textit{dùng} AI làm công cụ.
+
+\textbf{Giữ nguyên luật.} Một ngoại lệ chung cho bước 1 đã được thử: không loại nếu mô tả có ít nhất hai dấu hiệu ``xây AI hoặc dữ liệu'' (RAG, embedding, inference, ETL, data pipeline, \dots) và không có dấu hiệu ``dùng AI làm công cụ''. Trên chính 235 tin này, ngoại lệ cứu được 4 tin nhưng kéo nhầm về 3 tin (hai kỹ sư bảo mật chung, một product owner). Năm tin loại nhầm khác kiểu nhau, không luật từ khoá nào tách được, nên luật giữ nguyên và 2,1\% được ghi nhận là sai số loại nhầm trên ITviec. Sai số ở ba nguồn còn lại được đo trên mẫu gán nhãn vai trò (mục~\ref{sec:res-filter}).
+
+\subsection{Bộ dữ liệu cuối}
+\label{sec:cleaning-results}
+
+\begin{table}[htbp]
+\centering
+\caption{Từ tin thu được đến tập phân tích, theo nguồn}
+\label{tab:funnel-sources}
+\renewcommand{\arraystretch}{1.15}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l r r r r r r}
+\toprule
+\textbf{Nguồn} & \textbf{Thu} & \textbf{Ngoài phạm vi} & \textbf{Trùng} & \textbf{\shortstack[r]{trong đó\\giữa nguồn}} & \textbf{Qua luật lọc} & \textbf{Tập phân tích} \\
+\midrule
+ITviec & 504 & 249 & 38 & 2 & 231 & 154 \\
+TopCV & 217 & 41 & 14 & 7 & 163 & 132 \\
+CareerViet & 1.125 & 959 & 113 & 19 & 119 & 83 \\
+JobsGO & 560 & 485 & 31 & 4 & 54 & 29 \\
+\midrule
+\textbf{Tổng} & \textbf{2.406} & \textbf{1.734} & \textbf{196} & \textbf{32} & \textbf{567} & \textbf{398} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Đọc bảng.} ``Trùng'' gồm trùng trong cùng nguồn và giữa các nguồn; 91 tin vừa trùng vừa ngoài phạm vi nên số qua luật lọc là $2.406 - 1.734 - 196 + 91 = 567$. Trong 567 tin này, 39 tin được giữ nhờ nội dung (bước 4) vì chức danh không có thuật ngữ Data/AI. Cột cuối là tập phân tích sau tầng lọc thứ hai (mục~\ref{sec:two-stage}). Không tin nào bị loại vì lỗi kỹ thuật (thiếu văn bản hay trang lỗi).
+
+\textbf{Các nhận xét.}
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Trang tuyển dụng chung rất loãng.} Chỉ 11\% tin CareerViet và 10\% tin JobsGO thu được bằng từ khoá Data/AI qua bộ lọc; TopCV cao hơn nhiều (75\%).
+\item \textbf{Trùng giữa nguồn ít nhưng có thật.} 32 tin bị gộp vào tin đã có ở nguồn khác; bản đại diện thường thuộc ITviec vì ITviec được thu sớm nhất.
+\item \textbf{ITviec vẫn là nguồn lớn nhất} (154/398 tin của tập phân tích), nhưng ba nguồn còn lại cộng lại đóng góp hơn một nửa.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Tổng quan tin qua luật lọc và tập phân tích}
+\label{tab:frozen}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} X X}
+\toprule
+\textbf{Chỉ số} & \textbf{Qua luật lọc (567 tin)} & \textbf{Tập phân tích (398 tin)} \\
+\midrule
+Ngày đăng & 17/08 -- 13/11/2026 & 17/08 -- 13/11/2026 \\
+Số công ty & 383; 284 công ty chỉ đăng 1 tin; 10 công ty lớn nhất chiếm 11,5\% & 273; 213 công ty chỉ đăng 1 tin; 10 công ty lớn nhất chiếm 15,8\% \\
+Độ dài trung vị mô tả + yêu cầu & 2.256 ký tự & 2.270 ký tự \\
+Tin tiếng Việt & 62\% (ITviec 35\%, TopCV 78\%, CareerViet 82\%, JobsGO 89\%) & 62\% (ITviec 38\%, TopCV 75\%, CareerViet 78\%, JobsGO 83\%) \\
+Kỹ năng mỗi tin & trung bình 11,9, trung vị 10; 23 tin không có kỹ năng nào & trung bình 13,9, trung vị 12 (10\% tin có $\le 5$, 10\% có $\ge 27$) \\
+Chức danh chuẩn hoá khác nhau & 468 & 303 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Chốt dữ liệu.} Trước khi gán nhãn và chấm bất kỳ phương pháp nào, bộ dữ liệu được chốt: mã băm SHA-256 của dữ liệu thô, bảng sạch, bảng kỹ năng, taxonomy, cấu hình và mã quyết định giữ/loại được ghi lại. Mọi số liệu trong báo cáo lấy từ lần chạy mà phép kiểm tra mã băm báo khớp với bản chốt.
+
+\subsection{Phân tích khám phá}
+\label{sec:eda}
+
+Mục này mô tả 398 tin của tập phân tích. Vai trò của mỗi tin là nhãn người nếu có, nếu không thì vai trò do mô hình gán (mục~\ref{sec:two-stage}).
+
+\textbf{Hai nhóm nguồn khác nhau rõ.} ITviec thiên về công ty công nghệ và tin tiếng Anh (38\% tin tiếng Việt); TopCV, CareerViet, JobsGO thiên về doanh nghiệp truyền thống và tin tiếng Việt (75--83\%). Sự khác biệt này kéo theo khác biệt về vai trò (Bảng~\ref{tab:eda-roles}): \textbf{tin AI tập trung ở ITviec} (38/69 tin \code{AIE}, 32/74 tin \code{MLE}), còn \textbf{tin phân tích dữ liệu tập trung ở hai trang tuyển dụng chung} (75/105 tin \code{DA} đến từ TopCV và CareerViet). Vì vậy tỉ trọng vai trò trong dữ liệu phản ánh cả cách chọn nguồn, không chỉ thị trường. Tỉ lệ tin tiếng Việt cũng giảm dần từ khối dữ liệu sang khối AI: \code{DA} 70\%, \code{DE} 68\%, \code{DS} 58\%, \code{MLE} 55\%, \code{AIE} 48\%.
+
+\begin{table}[H]
+\centering
+\caption{Số tin của tập phân tích theo vai trò và nguồn}
+\label{tab:eda-roles}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Vai trò} & \textbf{ITviec} & \textbf{TopCV} & \textbf{CareerViet} & \textbf{JobsGO} & \textbf{Tổng} \\
+\midrule
+\code{DA} & 22 & 39 & 36 & 8 & 105 \\
+\code{DE} & 49 & 40 & 23 & 5 & 117 \\
+\code{DS} & 13 & 9 & 11 & 0 & 33 \\
+\code{MLE} & 32 & 23 & 8 & 11 & 74 \\
+\code{AIE} & 38 & 21 & 5 & 5 & 69 \\
+\midrule
+\textbf{Tổng} & 154 & 132 & 83 & 29 & 398 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Thời gian.} Ngày đăng của tin đi theo lịch thu, không theo thị trường (Hình~\ref{fig:eda-weeks}): tin ITviec trải từ giữa tháng 8 đến đầu tháng 11 vì có hai đợt thu, mỗi đợt bắt các tin đăng trong khoảng sáu tuần trước; ba trang còn lại thu một đợt giữa tháng 11 nên chỉ có tin từ giữa tháng 10. Dữ liệu vì vậy là một chuỗi ``ảnh chụp'' trong khoảng ba tháng, không dùng để phân tích xu hướng.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{image/eda_weeks.png}
+\caption{Số tin của tập phân tích theo tuần đăng và nguồn (2 tin không có ngày đăng)}
+\label{fig:eda-weeks}
+\end{figure}
+
+\textbf{Số kỹ năng mỗi tin khác nhau theo vai trò} (Hình~\ref{fig:eda-skills}). Tin \code{DA} ngắn nhất, trung vị 8 kỹ năng; \code{DS} 10; \code{DE} và \code{AIE} 14; \code{MLE} 15,5. Tin \code{DA} thường chỉ nêu SQL, Excel và một công cụ BI, còn tin kỹ thuật liệt kê nhiều framework và nền tảng. Hai hệ quả: so sánh ``số kỹ năng'' giữa các vai trò không nói gì về độ khó của nghề; và phân cụm phải chuẩn hoá độ dài vector (mục~\ref{sec:clustering}), nếu không sẽ tách tin dài khỏi tin ngắn thay vì tách nghề. Tin \code{DA} và \code{DE} cũng nhiều tiếng Việt hơn, nơi bộ trích xuất bỏ sót nhiều hơn (mục~\ref{sec:res-parser}), nên danh sách kỹ năng của hai vai trò này có thể ngắn hơn thực tế nhiều hơn các vai trò AI.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{image/eda_skills_by_role.png}
+\caption{Phân bố số kỹ năng trích được mỗi tin theo vai trò; số trên hộp là trung vị}
+\label{fig:eda-skills}
+\end{figure}
+
+\textbf{Công ty.} Ngân hàng là nhóm tuyển nhiều nhất, nhưng không công ty nào chi phối: 10 công ty lớn nhất chỉ chiếm 16\% tập phân tích, và 213/273 công ty chỉ đăng một tin.
+
+\textbf{Dữ liệu thiếu.} Chức danh, công ty, mô tả, yêu cầu và ngày đăng gần như đủ ở mọi tin. Tin ITviec thiếu địa điểm ở khoảng 29\% và thiếu kinh nghiệm ở mọi tin, do crawler đọc sai trường trong JSON-LD chứ không phải do trang không có thông tin; lỗi đã được sửa trong crawler nhưng dữ liệu không được thu lại. Hai trường này không được dùng trong phân tích.
+
+\newpage
+% =====================================================================
+\section{Phương pháp}
+% =====================================================================
+\subsection{Tổng quan luồng xử lý}
+\label{sec:pipeline}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, minimum height=1.3cm, text width=2.35cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+\node[box] (a) {\textbf{Thu thập}\\4 nguồn, 2.406 tin};
+\node[box, right=0.4cm of a] (b) {\textbf{Làm sạch, lọc}\\khử trùng, luật Data/AI};
+\node[box, right=0.4cm of b] (c) {\textbf{Trích xuất}\\taxonomy, ma trận tin--kỹ năng};
+\node[box, right=0.4cm of c] (d) {\textbf{Ba nhiệm vụ}\\vai trò, mức yêu cầu, gợi ý};
+\node[box, right=0.4cm of d] (e) {\textbf{Phân tích, ứng dụng}\\thị trường, Skill Navigator};
+\node[box, below=0.6cm of c] (g) {\textbf{Đáp án kỹ năng}\\50 tin, mức yêu cầu};
+\node[box, below=0.6cm of d] (l) {\textbf{Nhãn vai trò}\\300 tin};
+\draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e);
+\draw[arr, dashed] (g) -- (c); \draw[arr, dashed] (g) -- (d); \draw[arr, dashed] (l) -- (d);
+\end{tikzpicture}
+\caption{Luồng xử lý. Nét đứt: đáp án do người làm, dùng để chấm bộ trích xuất và ba nhiệm vụ. Nhãn vai trò còn tạo ra tập phân tích cho phần phân tích thị trường (mục~\ref{sec:two-stage}).}
+\label{fig:pipeline}
+\end{figure}
+
+Mỗi khâu là một module riêng; một khung điều phối gọi các khâu theo thứ tự và \textbf{kiểm tra hợp đồng dữ liệu} trước và sau mỗi khâu: đủ 22 trường và đúng kiểu, mã tin duy nhất, cờ là boolean thật, tin bị loại phải có lý do, trường gốc không bị sửa, tập tin giữ nguyên từ thô sang sạch, bảng kỹ năng và ma trận khớp từng ô và chỉ chứa kỹ năng trong taxonomy. Một khâu không đạt thì dừng, đầu ra cũ không bị ghi đè. Seed cố định nên chạy lại ra đúng số cũ. Trước mọi phân tích, tám bước kiểm tra chất lượng (Bảng~\ref{tab:qc}) chạy trên dữ liệu; một bước không đạt thì phân tích không chạy.
+
+\begin{table}[htbp]
+\centering
+\caption{Tám bước kiểm tra chất lượng trước phân tích}
+\label{tab:qc}
+\renewcommand{\arraystretch}{1.12}
+\small
+\begin{tabularx}{\textwidth}{c X c X}
+\toprule
+& \textbf{Kiểm tra} & \textbf{Ngưỡng} & \textbf{Lỗi bắt được} \\
+\midrule
+1 & Mã tin khớp 1--1 giữa bảng sạch và bảng kỹ năng & 0 lệch & Hai khâu chạy trên hai bộ dữ liệu khác nhau \\
+2 & Danh sách kỹ năng không rỗng giá trị & 0 & Bộ trích xuất chưa chạy hết \\
+3 & Số kỹ năng trung bình mỗi tin & $\ge 3$ & Trích xuất yếu \\
+4 & Tỉ lệ tin không có kỹ năng & $\le 10\%$ & Taxonomy thiếu mảng lớn, crawler lấy sai văn bản \\
+5 & Tỉ lệ tin của kỹ năng phổ biến nhất & $\le 90\%$ & Tên gọi quá rộng, bắt nhầm từ thông dụng \\
+6 & Trùng còn sót & $\le 2\%$ & Khử trùng bỏ sót \\
+7 & Độ dài trung vị mô tả + yêu cầu & $\ge 300$ ký tự & Crawler cắt mất nội dung \\
+8 & Tin thiếu chức danh chuẩn hoá & 0 & Tin rơi khỏi các phân tích theo chức danh \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Taxonomy và trích xuất kỹ năng}
+\label{sec:taxonomy}
+\label{sec:parser}
+
+\textbf{Định nghĩa kỹ năng.} Một \textbf{kỹ năng kỹ thuật} là năng lực học được, phương pháp, công cụ, ngôn ngữ, thư viện, framework, nền tảng hay kỹ thuật phân tích được nêu rõ trong tin như một phần của công việc. Phương pháp như Machine Learning, ETL, A/B Testing, RAG, MLOps cũng là kỹ năng. Kỹ năng mềm, ngoại ngữ, bằng cấp, số năm kinh nghiệm, cấp bậc, nhãn nghề (``Data Engineer'') và thuật ngữ quá rộng (``AI'', ``Data'') không phải kỹ năng.
+
+\textbf{Taxonomy} gồm \textbf{246 kỹ năng} chia 15 nhóm, 34 kỹ năng có viết tắt và tổng 82 tên gọi khác. Taxonomy được xây \textbf{từ dữ liệu}: đếm kỹ năng trong 45 tin mẫu ITviec và chỉ giữ kỹ năng có xuất hiện. Nhóm kỹ năng chỉ dùng để quản lý từ vựng, \textbf{không phải danh mục nghề} và không được đưa vào phân cụm. Mã kỹ năng không bao giờ được dùng lại cho khái niệm khác. Taxonomy và bộ trích xuất được \textbf{khoá} trước khi chấm trên phần niêm phong của đáp án (mục~\ref{sec:gold}).
+
+\begin{algorithm}[htbp]
+\caption{Trích kỹ năng từ văn bản một tin}
+\label{alg:parser}
+\begin{algorithmic}[1]
+\Require văn bản $x$ (mô tả nối yêu cầu), taxonomy $T$
+\Ensure danh sách tên chuẩn, không trùng
+\State chuẩn hoá $x$ theo NFKC
+\For{mỗi kỹ năng $s \in T$ và mỗi dạng viết $v$ của $s$ (tên chuẩn, viết tắt, tên gọi khác)}
+  \State tìm $v$ trong $x$ với ranh giới từ; C, R, Go phân biệt chữ hoa
+  \State bỏ C nằm trong C++/C\#, R nằm trong R\&D
+  \State với ``CV'': chỉ nhận khi văn bản có ngữ cảnh thị giác máy tính
+\EndFor
+\State các đoạn khớp chồng nhau: giữ đoạn dài hơn (``SQL Server'' thắng ``SQL'')
+\State khử trùng theo mã kỹ năng; \Return tên chuẩn
+\end{algorithmic}
+\end{algorithm}
+
+Ví dụ: ``Experience in Python, SQL Server and Power BI.'' cho \{Microsoft SQL Server, Power BI, Python\}; ``Send us your CV.'' cho danh sách rỗng. Đầu ra là danh sách kỹ năng của mỗi tin và ma trận tin--kỹ năng 0/1; khi phân tích, kỹ năng xuất hiện ở dưới 3 tin bị bỏ khỏi ma trận.
+
+\textbf{Giới hạn đã biết.} Không hiểu phủ định (``Python is not required'' vẫn bắt Python); ``Go'' ở đầu câu và ``CV'' theo nghĩa hồ sơ trong tin thị giác máy vẫn bị bắt nhầm; taxonomy gần như không có tên tiếng Việt và thiếu nhiều tên gọi khác (``REST API'' không được nhận là API Design); bộ trích xuất đọc cả phần giới thiệu công ty.
+
+\subsection{Các bộ đáp án do người làm}
+\label{sec:gold}
+
+Đồ án có ba bộ đáp án, mỗi bộ chấm một thứ khác nhau.
+
+\begin{table}[htbp]
+\centering
+\caption{Ba bộ đáp án}
+\label{tab:golds}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.4cm} X >{\raggedright\arraybackslash}p{2.4cm}}
+\toprule
+\textbf{Bộ đáp án} & \textbf{Quy mô} & \textbf{Dùng để chấm} & \textbf{Độ tin cậy} \\
+\midrule
+Nhãn kỹ năng & 50 tin, 704 nhãn & Bộ trích xuất (Precision, Recall) & $\kappa = 0{,}73$ (18 tin) \\
+Mức yêu cầu & cùng 704 nhãn & Xác định mức bắt buộc, ưu tiên, chỉ nhắc & một người điền \\
+Nhãn vai trò & 300 tin & Nhận diện vai trò; sai số bộ lọc & $\kappa = 0{,}78$ (60 tin) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection*{Nhãn kỹ năng}
+
+\textbf{Chọn mẫu.} 50 tin ITviec có chức danh Data, AI, Machine Learning hoặc Business Intelligence, không trùng và không giống (Jaccard trên cụm 5 từ $< 0{,}5$) với 45 tin dùng xây taxonomy; lấy \textbf{50 tin ngắn nhất} cho dễ gán. Đây là thiên lệch đã biết: gold ngắn hơn và nhiều tiếng Anh hơn dữ liệu chung.
+
+\textbf{Gán nhãn.}
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textit{Danh sách đề xuất.} Mỗi tin có sẵn một danh sách kỹ năng đề xuất được tạo tự động (634 nhãn), mỗi nhãn kèm vị trí đoạn bằng chứng trong văn bản, cùng 99 góp ý về nhãn đáng ngờ và kỹ năng có thể bị sót. Danh sách được tạo \textbf{trước} khi chạy bộ trích xuất trên tập này nên không chép từ kết quả của nó.
+\item \textit{Thành viên duyệt.} Một thành viên duyệt từng nhãn và từng góp ý của cả 50 tin theo hướng dẫn ở Phụ lục~\ref{app:skill-guideline}: giữ, sửa, bác, và bôi đoạn văn để thêm kỹ năng bị sót. Mọi nhãn trong đáp án cuối do thành viên quyết định. \textbf{Không sửa nhãn để khớp bộ trích xuất.}
+\end{enumerate}
+
+\textbf{Đo độ đồng ý.} 18 tin cố định (chọn bằng hàm băm) được hai người gán độc lập: trang duyệt \textbf{ẩn danh sách đề xuất} cho đến khi người duyệt gán xong. Kappa tính trên mọi cặp (tin, kỹ năng) của 18 tin $\times$ 246 kỹ năng, kèm đồng thuận dương.
+
+\textbf{Chia phần chỉnh và phần niêm phong.} Mỗi tin được xếp cố định vào phần \textit{chỉnh} (27 tin) hoặc phần \textit{niêm phong} (23 tin) theo tính chẵn lẻ của mã băm; không ai chọn tay. Khi phát triển chỉ được xem lỗi trên phần chỉnh; điểm chính thức báo cáo trên phần niêm phong, sau khi đã khoá taxonomy và bộ trích xuất.
+
+\subsubsection*{Mức yêu cầu}
+
+Mỗi nhãn kỹ năng trong gold có thêm một mức:
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{bắt buộc}: nằm ở mục yêu cầu, hoặc diễn đạt như điều kiện (``must'', ``required'', ``strong experience in'', ``at least N years'', ``thành thạo'');
+\item \textbf{ưu tiên}: nằm ở mục ``nice to have'', ``preferred'', ``điểm cộng'', hoặc diễn đạt như ưu tiên (``is a plus'', ``ưu tiên'', ``là lợi thế'');
+\item \textbf{chỉ nhắc}: chỉ nằm ở phần trách nhiệm hay giới thiệu công nghệ, không đặt thành yêu cầu.
+\end{itemize}
+Cách diễn đạt rõ ràng thắng tiêu đề mục. Người điền thấy câu chứa kỹ năng và một gợi ý do luật sinh ra; vì gợi ý đến từ chính một phương pháp được chấm, người điền phải đọc câu chứ không chỉ xác nhận gợi ý. Mức cuối khác gợi ý ở 193/704 nhãn (27\%).
+
+\subsubsection*{Nhãn vai trò}
+
+\textbf{Sáu lớp.} Năm vai trò Data/AI: \code{DA} phân tích dữ liệu và BI; \code{DE} kỹ nghệ dữ liệu; \code{DS} khoa học dữ liệu; \code{MLE} kỹ sư học máy, gồm MLOps và vận hành nền tảng phục vụ mô hình; \code{AIE} kỹ sư ứng dụng AI, xây sản phẩm trên mô hình có sẵn. Lớp thứ sáu \code{OTHER} là mọi việc không phải Data/AI. Câu hỏi quyết định khi gán: \textit{đầu ra chính hằng ngày của người này là gì?} Người gán ước lượng phần Data/AI trước, rồi mới chọn vai trò (Phụ lục~\ref{app:role-guideline}).
+
+\textbf{Danh mục này từ đâu ra.} Không có vai trò nào được suy ra từ dữ liệu bằng thuật toán; danh mục dựa trên bốn căn cứ:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textit{Danh mục của nền tảng.} ITviec có bốn họ chuyên môn dữ liệu: phân tích dữ liệu và BI, kỹ nghệ dữ liệu, kiến trúc và quản trị dữ liệu, AI/ML.
+\item \textit{Các bảng phân loại nghề chuẩn quá thô.} ESCO xếp ``data engineer'', ``data scientist'' và ``artificial intelligence engineer'' cùng vào nhóm ISCO-08 2511~\cite{esco}; O*NET xếp Business Intelligence Analysts làm nghề con của Data Scientists~\cite{onet}.
+\item \textit{Chỗ người mới hay nhầm.} Năm vai trò tách đúng các cặp dễ nhầm: \code{MLE}/\code{AIE} (huấn luyện hay gọi mô hình có sẵn), \code{DA}/\code{DS} (mô tả hay dự đoán), \code{DE}/\code{DA}. Cả ITviec lẫn ESCO đều không có vai trò kỹ sư ứng dụng LLM.
+\item \textit{Thử nghiệm phân cụm ban đầu} trên tin Data/AI cho bốn nhóm gần với \code{DA}, \code{DE}, \code{MLE}, \code{AIE}.
+\end{enumerate}
+Không căn cứ nào cho thấy con số phải là năm. Danh mục vì vậy là \textbf{giả thuyết}, và đồ án trả lời thêm câu hỏi: \textit{thị trường Data/AI Việt Nam thực sự phân biệt được bao nhiêu vai trò?} Số vai trò cuối do các luật ở Bảng~\ref{tab:role-rules} quyết định, các luật này chốt trước khi có nhãn. BA nghiệp vụ là \code{OTHER}; BA mà việc chính là SQL và dashboard là \code{DA}.
+
+\begin{table}[htbp]
+\centering
+\caption{Luật quyết định số vai trò cuối cùng}
+\label{tab:role-rules}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{7.4cm} X}
+\toprule
+\textbf{Bằng chứng} & \textbf{Quyết định} \\
+\midrule
+Một cặp vai trò chiếm từ 1/3 số bất đồng giữa hai người gán trở lên & Gộp cặp đó: người đọc kỹ cũng không tách được \\
+Mô hình tốt nhất nhầm hai vai trò ở từ 40\% số tin của vai trò nhỏ hơn trở lên & Báo cáo ``khác tên, chung kỹ năng''; gộp khi tính hồ sơ kỹ năng \\
+Vai trò có dưới 15 tin trong toàn bộ tin có nhãn người & Gộp vào vai trò hay bị nhầm nhất, hoặc giữ nhưng không tính F1 riêng \\
+Từ 10\% số tin trở lên bị đánh ``phân vân'' cùng một kiểu, hoặc ghi chú ``không vừa vai trò nào'' & Tách thêm vai trò, gán lại các tin liên quan \\
+Phân cụm không dùng nhãn tìm lại được vai trò (cụm khớp nhất đạt F1 $\ge 0{,}5$) & Vai trò là cấu trúc có sẵn trong kỹ năng; nếu không, vai trò chỉ phân biệt được khi đọc kỹ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Mẫu gán nhãn.} 300 tin chọn theo tầng nguồn $\times$ hợp lệ/bị loại:
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{220 tin qua luật lọc}, chia theo tỉ lệ số tin của từng nguồn: ITviec 90, TopCV 63, CareerViet 46, JobsGO 21. Đây là đáp án chính của nhận diện vai trò; mỗi tin được gán \code{OTHER} là một lần bộ lọc giữ nhầm.
+\item \textbf{80 tin bị luật loại}, mỗi nguồn 20 tin: đo tỉ lệ loại nhầm ở từng nguồn và cho mô hình thấy lớp \code{OTHER}.
+\end{itemize}
+Trong mỗi tầng, tin được lấy theo thứ tự hàm băm; mỗi tin mang trọng số bằng cỡ tầng chia cho số tin chọn, dùng khi suy ra tỉ lệ cho toàn bộ dữ liệu.
+
+\textbf{Cách gán.} Trang gán nhãn chạy offline, \textbf{ẩn chức danh và tên công ty} để người gán không bị tên dẫn dắt, và không cho biết tin được bộ lọc giữ hay loại. Mỗi tin có vai trò chính, vai trò phụ (cho việc lai), ô ``phân vân'' và ghi chú. Một thành viên gán cả 300 tin; một thành viên khác gán độc lập 60 tin, không xem nhãn của người kia, để đo kappa. Các tin hai người chọn vai trò chính khác nhau được chốt trong một buổi họp thống nhất, mỗi tin ghi một dòng lý do; kappa báo cáo là kappa \textit{trước} họp.
+
+\textbf{Nhãn yếu.} Một luật từ khoá trên chức danh đoán vai trò cho mọi tin: thuật ngữ LLM, RAG, agent, prompt là \code{AIE}; data science, thống kê, mô hình rủi ro là \code{DS}; machine learning, MLOps, computer vision, NLP là \code{MLE}; data engineer, ETL, kho dữ liệu là \code{DE}; data analyst, BI, báo cáo là \code{DA}; chữ ``AI'' trơn là \code{AIE}; không khớp là \code{OTHER}. Thứ tự các vế là một phần của luật. Nhãn yếu là mốc ``chỉ đọc chức danh'' và là nhãn huấn luyện thứ hai, \textbf{không} bao giờ là đáp án.
+
+\subsection{Nhận diện vai trò}
+\label{sec:roles}
+
+\begin{table}[htbp]
+\centering
+\caption{Các phương pháp nhận diện vai trò được so sánh}
+\label{tab:methods}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.6cm} X}
+\toprule
+\textbf{Phương pháp} & \textbf{Trả lời câu hỏi} \\
+\midrule
+Đoán từ chức danh (luật từ khoá) & Mốc: người dùng chỉ đọc chức danh; độ sai chính là mức chức danh đánh lừa \\
+Đoán lớp đông nhất & Mốc dưới; phương pháp không hơn mốc này là vô dụng \\
+Có giám sát trên kỹ năng: hồi quy logistic, rừng ngẫu nhiên & Danh sách kỹ năng có đủ để nhận ra vai trò không \\
+Có giám sát trên văn bản: TF-IDF 1--2 gram, hồi quy logistic & Văn bản đầy đủ có tốt hơn danh sách kỹ năng không \\
+Không giám sát: K-Means (cosine), phân cụm phân cấp (Jaccard) & Tìm nhóm không cần nhãn; đối chiếu nhãn bằng ARI \\
+Mô hình hỗn hợp: NMF trên ``túi kỹ năng'' & Một tin là hỗn hợp nhiều vai trò, hợp với việc lai \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Chia tập và chấm.} 300 tin có nhãn người được chia cố định bằng hàm băm: 30\% (89 tin) vào tập test. Mọi phương pháp chấm trên cùng tập test bằng macro-F1, kèm F1 từng lớp và khoảng tin cậy bootstrap 95\% (bốc lại theo tin, 5.000 lần). ``Tốt hơn mốc chức danh'' nghĩa là khoảng tin cậy của \textit{hiệu} macro-F1 so với mốc, tính trên cùng các lần bốc, nằm hoàn toàn trên 0. \textbf{Chức danh không là đầu vào} của các mô hình kỹ năng và văn bản: câu hỏi là nội dung tin có đủ để nhận ra vai trò không.
+
+\textbf{Kiểm định chéo.} Tập test chỉ có 89 tin, trong đó \code{DS} 5 tin, nên một tin đúng hay sai đổi F1 của vai trò này khoảng 20 điểm. Vì vậy các phương pháp có giám sát được chấm thêm bằng kiểm định chéo 5 phần phân tầng theo vai trò trên cả 300 tin: mỗi tin được dự đoán đúng một lần bởi mô hình không thấy nó khi học, rồi chấm như trên. Phép chấm chính vẫn là tập test cố định vì nó được chốt trước; kiểm định chéo dùng để đọc kết quả thận trọng hơn.
+
+\textbf{Hai cách huấn luyện.} Mỗi mô hình có giám sát được huấn luyện trên nhãn người (phần train) và trên nhãn yếu (mọi tin không thuộc tập test), để đo nhãn yếu giúp được bao nhiêu. Mọi mô hình dùng trọng số lớp tỉ lệ nghịch với cỡ lớp. Phân cụm và NMF chạy không dùng nhãn với số cụm bằng số lớp; mỗi cụm được gán vai trò đa số của các tin train trong cụm, rồi chấm như một bộ phân loại.
+
+\textbf{Mô hình cuối.} Phương pháp có giám sát tốt nhất trên tập test cố định (hồi quy logistic trên kỹ năng, mục~\ref{sec:res-task1}) được huấn luyện lại trên \textbf{cả 300 nhãn người}, không dùng nhãn yếu. Mô hình này gán vai trò cho các tin chưa có nhãn người và là mô hình của ứng dụng; nó cũng giải thích được bằng chính các kỹ năng mà ứng dụng hiển thị.
+
+\subsection{Lọc hai tầng và tập phân tích}
+\label{sec:two-stage}
+
+Luật lọc ở mục~\ref{sec:filter} được thiết kế để \textit{ít bỏ sót}. Đo trên mẫu gán nhãn, nó chỉ loại nhầm khoảng 1\% tin Data/AI nhưng 32\% số tin nó giữ không phải việc Data/AI (mục~\ref{sec:res-filter}): luật từ khoá không phân biệt được ``làm AI'' với ``dùng AI'', hay ``dữ liệu cho phân tích'' với ``dữ liệu cho ứng dụng''. Vá luật bằng thêm từ khoá không hiệu quả (mục~\ref{sec:excluded-review}), nên bộ lọc có hai tầng, mỗi tầng một việc:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Tầng 1 -- luật, ưu tiên không bỏ sót.} Dùng chung cho bốn nguồn; cho 567 tin.
+\item \textbf{Tầng 2 -- mô hình nhận diện vai trò, ưu tiên đúng.} Vai trò của mỗi tin là nhãn người nếu có, nếu không thì dự đoán của mô hình cuối. Tin có vai trò \code{OTHER} không vào phân tích (vẫn còn trong bảng).
+\end{enumerate}
+\textbf{Tập phân tích} gồm các tin qua tầng 1 có vai trò khác \code{OTHER}: \textbf{398 tin}, trong đó 150 tin có nhãn người và 248 tin do mô hình gán. Phân tích thị trường và hồ sơ kỹ năng chạy trên tập này. Mô hình của tầng 2 chỉ học từ nhãn người, và sai số của nó được đo bằng dự đoán ngoài phần của kiểm định chéo, nên không tin nào được dùng để vừa học vừa chấm.
+
+\subsection{Mức yêu cầu của kỹ năng}
+\label{sec:levels}
+
+\begin{enumerate}[leftmargin=2.5em, topsep=2pt, itemsep=2pt]
+\item \textit{Tìm mọi lần nhắc.} Dùng cùng taxonomy và luật khớp với bộ trích xuất nhưng giữ \textit{mọi} lần nhắc (bộ trích xuất chỉ giữ một lần mỗi kỹ năng); chỉ xét mô tả và yêu cầu.
+\item \textit{Ngữ cảnh.} Mỗi lần nhắc có trường chứa nó, câu hoặc gạch đầu dòng chứa nó, và loại tiêu đề mục gần nhất phía trước: \textit{yêu cầu} (Requirements, Must have, Yêu cầu, \dots), \textit{ưu tiên} (Nice to have, Preferred, Ưu tiên, Điểm cộng, \dots) hoặc \textit{trách nhiệm} (Responsibilities, Mô tả công việc, \dots). Tiêu đề phải đứng đầu dòng hoặc kết thúc bằng dấu hai chấm, để ``ưu tiên'' giữa câu không bị coi là tiêu đề.
+\item \textit{Ba phương pháp.} \textbf{Tiêu đề mục}: theo tiêu đề gần nhất; không có tiêu đề thì ở phần yêu cầu là bắt buộc, ở phần mô tả là chỉ nhắc. \textbf{Tiêu đề mục cộng từ khoá}: như trên, nhưng câu có từ ưu tiên (``is a plus'', ``preferred'', ``ưu tiên'', ``lợi thế'', \dots) là ưu tiên, câu có từ bắt buộc (``must'', ``at least N years'', ``thành thạo'', \dots) là bắt buộc. \textbf{Bộ phân loại câu}: hồi quy logistic trên TF-IDF của câu, học trên phần chỉnh của gold.
+\item \textit{Chấm.} F1 từng mức và macro-F1 trên phần niêm phong, khoảng tin cậy bốc lại theo tin. Phương pháp tốt nhất được dùng cho mọi tin. Mức của một kỹ năng trong một tin là mức mạnh nhất qua các lần nhắc (bắt buộc $>$ ưu tiên $>$ chỉ nhắc).
+\end{enumerate}
+
+\subsection{Hồ sơ kỹ năng theo vai trò}
+\label{sec:profiles}
+
+Với mỗi vai trò $R$ và kỹ năng $s$, tính tỉ lệ tin của $R$ đặt $s$ là bắt buộc, $P(s \text{ bắt buộc} \mid R)$, tỉ lệ đặt là ưu tiên và tỉ lệ có nhắc. Các ngưỡng chốt trước khi xem kết quả:
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Cốt lõi}: từ 50\% số tin của vai trò đặt là bắt buộc.
+\item \textbf{Có thì tốt}: có mặt ở từ 20\% số tin, và số tin đặt là ưu tiên nhiều hơn số tin đặt là bắt buộc.
+\item \textbf{Đặc trưng}: tỉ lệ bắt buộc ở vai trò này gấp từ 2 lần tỉ lệ ở các vai trò Data/AI khác gộp lại (lift $\ge 2$), và ít nhất 3 tin của vai trò bắt buộc nó.
+\item \textbf{Độ ổn định}: bốc lại các tin trong vai trò 1.000 lần; kỹ năng chỉ được gọi theo nhãn của nó nếu giữ đúng nhãn ở ít nhất 90\% số lần. Vai trò dưới 15 tin không có kết luận; \code{OTHER} không được phân tích.
+\end{itemize}
+Hồ sơ kỹ năng không có đáp án đúng để chấm; độ tin cậy của nó đến từ ba nguồn: mức yêu cầu đã được chấm ở bước trước, vai trò đã được chấm ở mục~\ref{sec:roles}, và độ ổn định khi lấy mẫu lại.
+
+\subsection{Đối chiếu và gợi ý kỹ năng}
+\label{sec:recommend}
+
+\textbf{Hồ sơ vai trò.} Trọng số mỗi kỹ năng bằng tỉ lệ tin bắt buộc cộng nửa tỉ lệ tin ưu tiên. \textit{Độ hợp} của một người với một vai trò là cosine giữa vector kỹ năng của người đó và hồ sơ vai trò; kèm danh sách kỹ năng cốt lõi còn thiếu.
+
+\textbf{Gợi ý kỹ năng tiếp theo}, ba cách: \textbf{phổ biến nhất} (mốc: kỹ năng có ở nhiều tin nhất mà người dùng chưa có); \textbf{đồng xuất hiện} (trung bình xác suất có kỹ năng khi đã có từng kỹ năng của người dùng, chỉ lấy điều kiện từ kỹ năng có ở ít nhất 3 tin); \textbf{theo vai trò} (nửa đồng xuất hiện, nửa hồ sơ vai trò, trộn theo xác suất vai trò đoán từ kỹ năng của người dùng).
+
+\textbf{Chấm không cần người.} Với mỗi tin qua luật lọc thuộc tập test có ít nhất 4 kỹ năng, che 2 kỹ năng bắt buộc (chọn bằng hàm băm), đưa phần còn lại làm ``kỹ năng của người dùng'' và đo \textbf{Recall@5}: tỉ lệ kỹ năng bị che nằm trong 5 gợi ý đầu. Mọi thống kê chỉ học trên tin train. Khoảng tin cậy bốc lại theo tin.
+
+\subsection{Phân tích thị trường}
+\label{sec:analysis}
+
+Bốn phân tích chạy trên tập phân tích; các ngưỡng (Bảng~\ref{tab:thresholds}) được viết ra trước khi có dữ liệu đầy đủ.
+
+\textbf{Chức danh phân mảnh đến đâu.} Số chức danh thô và chuẩn hoá khác nhau; tỉ lệ nén (chuẩn hoá chia thô); độ tập trung (tỉ trọng 1, 5, 10 chức danh đứng đầu; chỉ số HHI); entropy chuẩn hoá (1 là rải đều); tỉ lệ chức danh hiếm ($\le 2$ tin) và \textbf{các công ty đứng sau chức danh hiếm}, để phân biệt ``vài công ty tự đặt tên'' với ``cả thị trường phân mảnh''.
+
+\textbf{Kỹ năng phổ biến và đi cùng nhau.} Tỉ lệ tin có mỗi kỹ năng kèm khoảng tin cậy Wilson; đồng xuất hiện với ba thước đo lift, NPMI, Jaccard, vì mỗi thước đo có một điểm yếu (lift phóng đại cặp hiếm, Jaccard thiên về cặp phổ biến). Hai tỉ lệ chỉ được gọi là khác nhau khi khoảng tin cậy không chồng nhau.
+
+\textbf{Chức danh có nhất quán không.} Độ phân tán của mỗi chức danh so với 1.000 lần bốc ngẫu nhiên cùng cỡ (mục~\ref{sec:jaccard}); và cosine giữa hồ sơ kỹ năng của các chức danh: cặp vượt 0,70 được đánh dấu là có thể cùng một việc.
+
+\textbf{Thị trường có những nhóm nghề nào.} Phân cụm trên không gian kỹ năng, \textbf{chức danh bị giấu}. Mỗi hàng được chuẩn hoá về độ dài 1 trước khi chạy K-Means, nên K-Means gom theo cosine: thử nghiệm ban đầu với khoảng cách Euclid cho thấy thuật toán chỉ tách tin dài khỏi tin ngắn (mục~\ref{sec:clustering}). Quét $k$ từ 2 đến 15, với mỗi $k$ tính silhouette, Davies--Bouldin và độ ổn định. \textbf{Luật chọn $k$}: giữ các $k$ có độ ổn định cách mức cao nhất không quá 0,02; trong đó giữ các $k$ có silhouette cách mức cao nhất không quá 0,02; chọn $k$ nhỏ nhất còn lại. Độ ổn định xếp trước vì một cụm trông tách biệt mà biến mất khi lấy mẫu lại chỉ là đặc thù của mẫu; thứ tự này được kiểm trên dữ liệu giả có bốn nhóm cài sẵn (chọn đúng $k = 4$, ARI 0,99). Ở $k$ đã chọn, \textbf{mốc dữ liệu xáo trộn}: xáo độc lập từng cột 20 lần, mỗi lần đo silhouette và độ ổn định; cấu trúc chỉ được công nhận khi dữ liệu thật cao hơn \textit{mọi} lần xáo ở cả hai chỉ số. Đối chứng bằng phân cụm phân cấp cùng $k$. Cuối cùng, mỗi vai trò được so với cụm khớp nhất bằng F1 (dòng cuối Bảng~\ref{tab:role-rules}); phép so chỉ dùng tin có nhãn người, vì vai trò của các tin còn lại do mô hình học từ chính các kỹ năng gán.
+
+\begin{table}[htbp]
+\centering
+\caption{Các ngưỡng định lượng (chốt trước khi xem dữ liệu)}
+\label{tab:thresholds}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{l c X}
+\toprule
+\textbf{Ngưỡng} & \textbf{Giá trị} & \textbf{Lý do} \\
+\midrule
+Tin mỗi chức danh khi đo độ phân tán & $\ge 5$ & 5 tin tạo 10 cặp; ít hơn thì không phân biệt được với ngẫu nhiên \\
+Số chức danh đạt ngưỡng trên & $\ge 3$ & Dưới mức này không báo cáo độ nhất quán \\
+Tin mỗi kỹ năng & $\ge 3$ & Dưới 3 tin chỉ là nhiễu \\
+Đồng xuất hiện mỗi cặp & $\ge 5$ & Lift biến động mạnh dưới ngưỡng này \\
+Kỹ năng mỗi tin khi đo tương đồng & $\ge 2$ & Một kỹ năng thì không có gì để so \\
+Số tin tối thiểu để phân cụm & $\ge 300$ & Dưới mức này cụm chỉ là ngẫu nhiên \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Giao thức đánh giá}
+\label{sec:protocol}
+
+Đồ án không có đáp án sẵn như bài toán dự đoán thông thường, nên đánh giá có hai tầng. \textbf{Tầng 1 -- công cụ đo}: bộ trích xuất, bộ nhận diện vai trò và bộ xác định mức yêu cầu được chấm trên đáp án do người làm, có đo độ đồng ý giữa hai người, chia phần chỉnh và phần niêm phong cố định bằng hàm băm, báo kèm khoảng tin cậy bootstrap bốc lại theo tin. \textbf{Tầng 2 -- kết quả phân tích}: với mỗi kết quả, hỏi dữ liệu ngẫu nhiên có cho ra kết quả này không, bằng khoảng tin cậy, mốc bốc ngẫu nhiên, mốc dữ liệu xáo trộn và độ ổn định.
+
+\begin{table}[htbp]
+\centering
+\caption{Tiêu chí chấp nhận (chốt trước khi xem kết quả)}
+\label{tab:acceptance}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.7cm} X X}
+\toprule
+\textbf{Đối tượng} & \textbf{Tiêu chí} & \textbf{Nếu không đạt} \\
+\midrule
+Đáp án do người làm & $\kappa \ge 0{,}6$ giữa hai người gán (mức ``đáng kể'') & Sửa hướng dẫn ở chỗ hai người hiểu khác, gán lại phần liên quan \\
+Nhận diện vai trò & Khoảng tin cậy 95\% của hiệu macro-F1 so với mốc chức danh nằm hoàn toàn trên 0 & Báo cáo ``không hơn mốc'' \\
+Hồ sơ kỹ năng, gợi ý & Kỹ năng cốt lõi ổn định ở $\ge 90\%$ số lần lấy mẫu lại; Recall@5 hơn mốc phổ biến nhất với khoảng tin cậy không chồng & Không đưa kết luận lên ứng dụng; ghi ``chưa đủ bằng chứng'' \\
+Bộ trích xuất & Báo cáo P/R/F1 trên phần niêm phong kèm khoảng tin cậy và tách theo ngôn ngữ; không đặt mốc đỗ cứng & Ghi rõ hậu quả, ví dụ recall thấp thì tỉ lệ kỹ năng thấp hơn thực tế \\
+Kỹ năng phổ biến & So hai tỉ lệ chỉ khi khoảng tin cậy không chồng nhau & Báo cáo là ``tương đương'' \\
+Độ nhất quán chức danh & Nhất quán khi độ phân tán $<$ phân vị 5\% của mốc ngẫu nhiên; cần $\ge 3$ chức danh có $\ge 5$ tin & Không báo cáo, ghi lý do \\
+Nhóm nghề & Chỉ trình bày nhóm khi ổn định hơn và tách rõ hơn dữ liệu xáo trộn & Kết luận ``dữ liệu không cho thấy nhóm nghề rõ ràng'' \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ba luật chung: chốt cách chấm trước, chấm sau; không sửa nhãn để khớp phương pháp; không mở phần niêm phong trước khi khoá phương pháp.
+
+\subsection{Ứng dụng Skill Navigator}
+\label{sec:app}
+
+Ứng dụng là một máy chủ web nhỏ chạy trên máy người dùng, chỉ đọc một gói kết quả: mô hình vai trò, bộ xác định mức yêu cầu, hồ sơ kỹ năng, bộ gợi ý và chức danh thường gặp của từng vai trò; ứng dụng \textbf{không} chứa dữ liệu thô hay văn bản tin. Ba chức năng:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Phân tích một tin.} Người dùng dán nội dung tin (và chức danh nếu muốn). Ứng dụng trả vai trò theo nội dung kèm xác suất từng vai trò; nếu chức danh gợi ý vai trò khác thì báo ``chức danh gợi ý X nhưng nội dung giống Y hơn''; liệt kê từng kỹ năng với mức bắt buộc, ưu tiên hay chỉ nhắc và câu chứa nó.
+\item \textbf{Xem một vai trò.} Kỹ năng cốt lõi, có thì tốt và đặc trưng (chỉ các kỹ năng ổn định), tỉ lệ tin yêu cầu từng kỹ năng, các chức danh thường gặp và số tin.
+\item \textbf{Kỹ năng của tôi.} Người dùng chọn kỹ năng từ danh mục; ứng dụng xếp các vai trò theo độ hợp, chỉ ra kỹ năng cốt lõi còn thiếu và gợi ý kỹ năng nên học tiếp.
+\end{enumerate}
+Ứng dụng tôn trọng tiêu chí chấp nhận: vai trò không có kỹ năng cốt lõi ổn định hiện ``chưa đủ dữ liệu để kết luận''. Giao diện dùng tiếng Anh.
+Hình~\ref{fig:app1}--\ref{fig:app3} là ba chức năng, chạy trên một tin minh hoạ do nhóm tự viết (không lấy từ dữ liệu). Ở Hình~\ref{fig:app1}, chức danh ``AI Engineer'' gợi ý \code{AIE} nhưng nội dung là huấn luyện và triển khai mô hình, nên ứng dụng trả \code{MLE} và báo chức danh lệch; Hình~\ref{fig:app2} cho thấy đúng hiện tượng đó trong dữ liệu: chức danh thường gặp nhất của các tin \code{MLE} là ``AI Engineer''.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{image/app_s1.png}
+\caption{Phân tích một tin: vai trò theo nội dung, xác suất từng vai trò, cảnh báo chức danh lệch và mức của từng kỹ năng kèm câu chứa nó}
+\label{fig:app1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{image/app_s2.png}
+\caption{Xem một vai trò (\code{MLE}): kỹ năng cốt lõi, có thì tốt, đặc trưng, chức danh thường gặp và tỉ lệ tin yêu cầu từng kỹ năng}
+\label{fig:app2}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{image/app_s3.png}
+\caption{Kỹ năng của tôi: với Python, SQL, Power BI, ứng dụng xếp \code{DA} hợp nhất, chỉ ra kỹ năng còn thiếu và gợi ý kỹ năng nên học tiếp}
+\label{fig:app3}
+\end{figure}
+
+\newpage
+% =====================================================================
+\section{Kết quả thực nghiệm}
+% =====================================================================
+Mọi số liệu dưới đây lấy từ một lần chạy trên bộ dữ liệu đã chốt, với nhãn vai trò sau họp thống nhất và đáp án kỹ năng đã duyệt. Khoảng tin cậy là bootstrap 95\% bốc lại theo tin, trừ khi ghi khác.
+
+\subsection{Độ tin cậy của các bộ đáp án}
+\label{sec:res-labels}
+
+\textbf{Nhãn vai trò.} Trên 60 tin hai người gán độc lập, hai người chọn cùng vai trò chính ở 51 tin (85\%); \textbf{$\kappa = 0{,}78$} (khoảng tin cậy 0,65--0,90), mức ``đáng kể''~\cite{landis1977kappa}, đạt ngưỡng 0,6. Riêng câu hỏi ``có phải việc Data/AI không'', hai người giống nhau ở 57/60 tin ($\kappa = 0{,}90$). Cả 9 tin bất đồng cùng một kiểu: \textbf{vai trò chính của người này là vai trò phụ của người kia}, ví dụ backend kiêm phục vụ mô hình được một người gán \code{MLE} phụ \code{OTHER}, người kia gán \code{OTHER} phụ \code{MLE}. Hai người nhìn ra cùng các phần việc và chỉ khác nhau ở ước lượng phần nào lớn hơn, đúng chỗ ngưỡng 1/3--1/2 của hướng dẫn phải phân xử; định nghĩa các vai trò thì được hiểu giống nhau. Người gán thứ hai mất trung bình 44 giây cho một tin (trung vị 41 giây). Buổi họp thống nhất chốt cả 9 tin theo nhãn của người gán thứ hai, mỗi tin có lý do: ba tin chuyển từ Data/AI sang \code{OTHER} có vai trò phụ (nhập liệu ERP kiêm báo cáo Excel; backend kiêm phục vụ mô hình; quản lý CNTT chung có mảng trợ lý AI), sáu tin đổi giữa các vai trò Data/AI.
+
+\begin{table}[htbp]
+\centering
+\caption{Phân bố vai trò chính trong 300 tin có nhãn người}
+\label{tab:labels}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r r r r}
+\toprule
+\textbf{Tầng} & \code{DA} & \code{DE} & \code{DS} & \code{MLE} & \code{AIE} & \code{OTHER} & \textbf{Tổng} \\
+\midrule
+Qua luật lọc & 39 & 49 & 14 & 23 & 25 & 70 & 220 \\
+Bị luật loại & 2 & 0 & 0 & 2 & 0 & 76 & 80 \\
+\midrule
+\textbf{Tổng} & 41 & 49 & 14 & 25 & 25 & 146 & 300 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Độ khó.} Người gán chính đánh ``phân vân'' 11/300 tin (3,7\%); người gán thứ hai 6/60 tin. Trong nhãn cuối, 35 tin (11,7\%) có vai trò phụ, tức là việc lai: hay gặp nhất là \code{AIE} chính, \code{OTHER} phụ (tính năng AI trong một sản phẩm phần mềm) và \code{OTHER} chính, \code{DA} phụ (việc nghiệp vụ có làm báo cáo).
+
+\textbf{Áp luật gộp và tách} (Bảng~\ref{tab:role-rules}).
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textit{Bất đồng giữa hai người.} Không cặp vai trò nào chiếm từ 1/3 số bất đồng: \code{MLE}--\code{AIE} 2 tin, \code{DE}--\code{DS} 2 tin, các cặp khác 1 tin. Không gộp.
+\item \textit{Vai trò nhỏ.} \code{DS} có 14 tin, dưới ngưỡng 15. Nhóm chọn vế ``giữ nhưng không tính F1 riêng'': F1 của \code{DS} vẫn được in để minh bạch nhưng không dùng để kết luận.
+\item \textit{Mô hình nhầm.} Không cặp nào bị nhầm ở từ 40\% số tin của vai trò nhỏ hơn: cao nhất là \code{DS} nhầm sang \code{DE} 4/14 tin (29\%) với mô hình văn bản và \code{MLE} nhầm sang \code{AIE} 5/25 tin (20\%) với mô hình kỹ năng.
+\item \textit{Phân vân, ghi chú.} Không kiểu nào chạm 10\%: ``BA cho sản phẩm AI'' 1\%, ``báo cáo vận hành bằng Excel'' 2,7\%. Không tách thêm vai trò.
+\end{itemize}
+\textbf{Sáu lớp được giữ nguyên làm danh mục cuối.}
+
+\textbf{Nhãn kỹ năng.} Người duyệt thêm 72 nhãn theo góp ý, sửa bằng chứng 12 nhãn, bác 8 góp ý và tự thêm 7 nhãn bị sót; đáp án tăng từ 634 lên \textbf{704 nhãn}. Trên 18 tin gán độc lập, $\kappa = 0{,}73$ và đồng thuận dương 0,75: khi một người gán một kỹ năng, người kia cũng gán ở khoảng ba phần tư số trường hợp.
+
+\textbf{Mức yêu cầu.} Khi đối chiếu mức đã điền với hướng dẫn, nhóm phát hiện 70 nhãn nằm ở phần mô tả công việc bị ghi ``bắt buộc'', trái quy tắc ``chỉ nằm ở phần trách nhiệm thì là chỉ nhắc''. Người điền đọc lại cả 70 dòng và sửa 69. Mức yêu cầu chỉ có một người điền nên chưa có kappa.
+
+\subsection{Bộ trích xuất kỹ năng}
+\label{sec:res-parser}
+
+\begin{table}[htbp]
+\centering
+\caption{Bộ trích xuất trên phần niêm phong của đáp án (23 tin, 327 nhãn; micro theo cặp tin--kỹ năng)}
+\label{tab:parser-holdout}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Phần} & \textbf{Số tin} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+\midrule
+Toàn bộ & 23 & 95,7\% (92,6--98,2) & 75,5\% (68,7--80,5) & 84,4\% (79,3--88,1) \\
+Tin tiếng Anh & 13 & 95,5\% & 78,9\% & 86,5\% \\
+Tin tiếng Việt & 10 & 96,0\% & 70,8\% & 81,5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+TP 247, FP 11, FN 80. Bộ trích xuất gần như không bắt nhầm nhưng \textbf{bỏ sót khoảng một phần tư số kỹ năng}, nhiều hơn ở tin tiếng Việt. Kỹ năng bị sót nhiều nhất: API Design 7, Data Security 5, Automation Engineering 5, Databases 5, Linux/Unix Shell 4. Bảng~\ref{tab:parser-errors} tóm tắt các nhóm lỗi quan sát được khi rà soát phần chỉnh: nguyên nhân chủ yếu là taxonomy thiếu tên gọi khác, không phải thuật toán khớp sai. Recall thấp làm danh sách kỹ năng ngắn hơn thực tế; các phân tích sau vì vậy so sánh tương đối (giữa vai trò, với mốc ngẫu nhiên chịu cùng mức thiếu) thay vì đọc tỉ lệ tuyệt đối.
+
+\begin{table}[htbp]
+\centering
+\caption{Các nhóm lỗi của bộ trích xuất}
+\label{tab:parser-errors}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.6cm} X}
+\toprule
+\textbf{Nhóm lỗi} & \textbf{Ví dụ} \\
+\midrule
+Thiếu tên gọi khác, số ít/nhiều & ``Database'' không khớp Databases; Oracle, MS SQL, Big Query, K8S; ``REST APIs'' \\
+Thiếu tên tiếng Việt & ``bảo mật dữ liệu'', ``học máy'', ``triển khai mô hình'' \\
+Trùng từ thông dụng & React khớp ReAct; ``fine-tuning'' cơ sở dữ liệu khớp Fine-Tuning của học máy \\
+Đọc cả vùng không phải yêu cầu & ngành học ``Statistics''; CI/CD ở phần giới thiệu công ty \\
+Ranh giới khái niệm & Optimization, Reporting; Computer Vision từ ``facial recognition'' \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Sai số của bộ lọc}
+\label{sec:res-filter}
+
+\begin{table}[htbp]
+\centering
+\caption{Tầng 1 (luật) đo trên mẫu gán nhãn: số tin thực là Data/AI theo nhãn người}
+\label{tab:filter-eval}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Nguồn} & \textbf{Giữ, có nhãn} & \textbf{Thực là Data/AI} & \textbf{Loại, có nhãn} & \textbf{Thực là Data/AI} \\
+\midrule
+ITviec & 90 & 57 (63\%) & 20 & 1 \\
+TopCV & 63 & 52 (83\%) & 20 & 3 \\
+CareerViet & 46 & 31 (67\%) & 20 & 0 \\
+JobsGO & 21 & 10 (48\%) & 20 & 0 \\
+\midrule
+\textbf{Tổng} & 220 & 150 (68,2\%) & 80 & 4 (5,0\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Tầng 1 ít loại nhầm.} Sau khi nhân trọng số tầng, khoảng \textbf{1,1\%} tin bị luật loại thực ra là việc Data/AI, tương đương khoảng 18 tin trên toàn bộ dữ liệu; bốn tin loại nhầm trong mẫu là 2 \code{DA} và 2 \code{MLE}. Con số này khớp với lần đọc toàn bộ 235 tin ITviec bị loại (2,1\%, mục~\ref{sec:excluded-review}).
+
+\textbf{Nhưng giữ nhầm nhiều.} Chỉ 68,2\% tin được luật giữ thực là việc Data/AI (khoảng tin cậy Wilson 61,8--74,0\%), thấp nhất ở JobsGO (10/21) và ITviec (57/90). Tin giữ nhầm chủ yếu thuộc hai kiểu mà từ khoá không tách được: tin có chữ ``AI'' nhưng chỉ \textit{dùng} AI hoặc bán giải pháp AI, và tin có ``data'', ``dữ liệu'', ``báo cáo'' nhưng là quản trị cơ sở dữ liệu, nhập liệu, kế toán hay BA nghiệp vụ. Nếu phân tích thẳng trên 567 tin, khoảng một phần ba ma trận tin--kỹ năng là việc khác.
+
+\textbf{Tầng 2 sửa phần giữ nhầm.} Dùng dự đoán ngoài phần của mô hình kỹ năng trên 220 tin có nhãn: 157 tin được giữ, trong đó 135 tin thực là Data/AI, nên độ đúng tăng từ 68,2\% lên \textbf{86,0\%} (79,7--90,6\%). Tầng 2 giữ lại 135/150 = 90,0\% tin Data/AI và loại được 48/70 = 68,6\% tin \code{OTHER}. Giá phải trả là 15 tin Data/AI bị loại thêm (\code{DE} 5, \code{AIE} 5, \code{DA} 2, \code{MLE} 2, \code{DS} 1); 22 tin \code{OTHER} vẫn lọt, phần lớn bị đoán là \code{AIE} (10) hay \code{DA} (6). Sai số này chỉ áp lên các tin chưa có nhãn người. Đổi khoảng 10\% loại nhầm lấy việc giảm giữ nhầm từ 32\% xuống 14\% là có lợi cho mọi phân tích sau: kỹ năng của tin không liên quan làm lệch tỉ lệ và cụm, còn một tin Data/AI bị bỏ chỉ làm mẫu nhỏ đi.
+
+\subsection{Nhận diện vai trò}
+\label{sec:res-task1}
+
+\begin{table}[htbp]
+\centering
+\caption{Macro-F1 của các phương pháp. Test cố định: 89 tin (phép chấm chính). Kiểm định chéo: 300 tin, 5 phần. ``Hiệu'': so với mốc chức danh. Ngoặc vuông: khoảng tin cậy 95\%}
+\label{tab:task1}
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.7cm} r r r r}
+\toprule
+\textbf{Phương pháp} & \textbf{Test cố định} & \textbf{Hiệu} & \textbf{Kiểm định chéo} & \textbf{Hiệu} \\
+\midrule
+Logistic, kỹ năng (nhãn người) & \textbf{0,67} [0,53--0,78] & \textbf{+0,15} [0,00--0,31] & 0,63 [0,56--0,69] & +0,05 [$-$0,04--0,13] \\
+Logistic, kỹ năng (nhãn yếu) & 0,61 [0,48--0,72] & +0,10 [$-$0,01--0,19] & -- & -- \\
+Rừng ngẫu nhiên, kỹ năng (người) & 0,64 [0,48--0,77] & +0,12 [$-$0,03--0,27] & 0,59 [0,51--0,66] & +0,01 [$-$0,08--0,11] \\
+TF-IDF, văn bản (nhãn người) & 0,58 [0,46--0,68] & +0,06 [$-$0,07--0,20] & \textbf{0,66} [0,59--0,72] & +0,08 [$-$0,02--0,18] \\
+TF-IDF, văn bản (nhãn yếu) & 0,54 [0,41--0,63] & +0,02 [$-$0,08--0,10] & -- & -- \\
+\textit{Mốc: chức danh} & 0,52 [0,41--0,60] & -- & 0,58 [0,51--0,64] & -- \\
+NMF (cụm $\rightarrow$ vai trò) & 0,47 [0,40--0,54] & $-$0,05 & -- & -- \\
+K-Means (cụm $\rightarrow$ vai trò) & 0,27 [0,21--0,33] & $-$0,24 & -- & -- \\
+\textit{Mốc: lớp đông nhất} & 0,11 & $-$0,40 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{F1 từng vai trò trong kiểm định chéo (300 tin). F1 của \code{DS} chỉ để tham khảo (14 tin)}
+\label{tab:task1-class}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Vai trò} & \textbf{Số tin} & \textbf{Chức danh} & \textbf{Logistic, kỹ năng} & \textbf{TF-IDF, văn bản} \\
+\midrule
+\code{DA} & 41 & 0,64 & 0,66 & \textbf{0,76} \\
+\code{DE} & 49 & 0,77 & 0,73 & \textbf{0,80} \\
+\code{DS} & 14 & \textbf{0,71} & 0,44 & 0,21 \\
+\code{MLE} & 25 & 0,18 & 0,64 & \textbf{0,73} \\
+\code{AIE} & 25 & 0,45 & 0,46 & \textbf{0,54} \\
+\code{OTHER} & 146 & 0,72 & 0,84 & \textbf{0,90} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Theo tiêu chí đã chốt, có hơn mốc; nhưng chưa vững.} Trên tập test cố định, hồi quy logistic trên kỹ năng học từ nhãn người đạt macro-F1 0,67, hơn mốc chức danh 0,15 với khoảng tin cậy của hiệu 0,002--0,305 nằm trên 0: theo Bảng~\ref{tab:acceptance}, đây là phương pháp duy nhất \textit{tốt hơn mốc}. Tuy vậy cận dưới gần như bằng 0, và kiểm định chéo trên cả 300 tin không xác nhận: không phương pháp nào hơn chức danh có ý nghĩa (hiệu lớn nhất +0,08 của mô hình văn bản, khoảng tin cậy $-0{,}02$--$0{,}18$). Kết luận trung thực là: \textbf{tính gộp sáu lớp, đọc nội dung chưa chắc hơn đọc chức danh}; phần hơn trên tập test cố định một phần nhờ cách chia. Để so sánh, đoán ngẫu nhiên đều sáu lớp cho macro-F1 khoảng 0,14 và đoán lớp đông nhất 0,11, nên mức 0,6--0,7 không phải đoán mò; câu hỏi chỉ là nó có hơn chức danh hay không.
+
+\textbf{Con số gộp che một khác biệt lớn giữa các vai trò} (Bảng~\ref{tab:task1-class}). Chức danh đúng với \code{DS} và khá với \code{DA}, \code{DE}, nhưng sai đúng ở hai chỗ người mới dễ nhầm nhất:
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Kỹ sư học máy mang tên ``AI Engineer''.} 21/25 tin \code{MLE} có chữ AI trong chức danh (phần lớn là ``AI Engineer''), nên luật chức danh đoán \code{AIE}; F1 \code{MLE} của chức danh chỉ 0,18, của mô hình 0,64--0,73.
+\item \textbf{Chữ ``AI'' và ``data'' trong chức danh của việc khác.} 33 tin \code{OTHER} có chữ AI trong chức danh và 22 tin \code{OTHER} có ``data'', ``dữ liệu'' hay ``báo cáo''; F1 \code{OTHER} của chức danh 0,72, của mô hình văn bản 0,90. Ngoài ra 12/49 tin \code{DE} bị luật chức danh đoán là \code{DA}.
+\end{itemize}
+Ngược lại, \code{DS} là chỗ mô hình thua: chức danh ``Data Scientist'' thường đúng nghĩa, còn nội dung tin DS dùng chung kỹ năng với \code{DE}, \code{DA} (SQL, Python) và chỉ có 14 tin để học. Với người dùng, điều này có nghĩa là hệ thống có ích nhất đúng ở câu hỏi họ khó tự trả lời: chức danh ``AI Engineer'' này là huấn luyện mô hình hay gọi API, và tin có chữ AI này có phải việc AI không. Ứng dụng vì vậy hiện cả vai trò theo nội dung lẫn cảnh báo khi chức danh gợi ý vai trò khác.
+
+\textbf{Nhãn yếu và phương pháp không giám sát.} Học từ nhãn yếu kém học từ nhãn người (0,61 so với 0,67 ở mô hình kỹ năng), không hơn mốc chức danh, và mất gần hết \code{MLE} (F1 0,33 trên test) vì nhãn yếu chép lại đúng lỗi ``AI Engineer'': bằng chứng trực tiếp rằng nhãn suy từ chức danh không thể làm đáp án. Các cách không giám sát kém xa: ARI giữa cụm và nhãn trên tập test là 0,13 (K-Means), 0,20 (NMF), $-0{,}10$ (phân cụm phân cấp). Lý do một phần là phân cụm ở đây chạy trên \textit{mọi} tin, bị lớp \code{OTHER} và tin ít kỹ năng làm nhiễu; trên tập phân tích, kết quả khác hẳn (mục~\ref{sec:res-clusters}).
+
+\subsection{Mức yêu cầu của kỹ năng}
+\label{sec:res-levels}
+
+\begin{table}[htbp]
+\centering
+\caption{Ba phương pháp xác định mức yêu cầu (phần niêm phong, 327 nhãn; bộ phân loại câu học trên 377 nhãn của phần chỉnh)}
+\label{tab:task2a}
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Phương pháp} & \textbf{Macro-F1} & \textbf{Accuracy} & \textbf{F1 bắt buộc} & \textbf{F1 ưu tiên} & \textbf{F1 chỉ nhắc} \\
+\midrule
+Tiêu đề mục & 0,59 (0,51--0,70) & 0,69 & 0,73 & 0,17 & 0,88 \\
+Tiêu đề mục + từ khoá & 0,71 (0,60--0,80) & 0,72 & 0,72 & 0,55 & 0,85 \\
+Bộ phân loại câu & \textbf{0,80} (0,70--0,89) & \textbf{0,80} & \textbf{0,78} & \textbf{0,71} & \textbf{0,90} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bộ phân loại câu có macro-F1 cao nhất nên được dùng cho mọi tin. Khoảng tin cậy của nó chồng một phần với luật tiêu đề mục cộng từ khoá, nên chỉ nói được nó tốt nhất theo ước lượng điểm; nó hơn rõ luật tiêu đề mục trơn. Chỗ khó là mức \textit{ưu tiên}: luật tiêu đề mục chỉ nhận ra 9\% kỹ năng ưu tiên, vì nhiều tin viết ``Ưu tiên ứng viên có\dots'' hay ``Nice to have:'' ngay trong đoạn văn chứ không thành một tiêu đề riêng; thêm từ khoá nâng recall lên 45\%, bộ phân loại câu lên 69\%. Trên 567 tin, bộ phân loại câu cho 6.718 cặp tin--kỹ năng: 55\% bắt buộc, 26\% ưu tiên, 19\% chỉ nhắc.
+
+\subsection{Hồ sơ kỹ năng theo vai trò}
+\label{sec:res-profiles}
+
+\begin{table}[htbp]
+\centering
+\caption{Hồ sơ kỹ năng theo vai trò (tập phân tích; mọi kỹ năng trong bảng giữ nhãn ở $\ge 90\%$ trong 1.000 lần bốc lại). Ngoặc ở cột cốt lõi và đặc trưng: \% tin của vai trò đặt kỹ năng là bắt buộc, với đặc trưng thêm lift; ở cột có thì tốt: \% tin có nhắc / \% tin đặt là ưu tiên}
+\label{tab:task2b}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{3.1cm} X >{\raggedright\arraybackslash}p{3.3cm}}
+\toprule
+\textbf{Vai trò} & \textbf{Cốt lõi} & \textbf{Đặc trưng tiêu biểu} & \textbf{Có thì tốt} \\
+\midrule
+\code{DA} (105) & SQL (71) & Power BI (47; 12), Microsoft Excel (38; 9,3), Tableau (19; 19), Data Visualization (14; 11) & -- \\
+\code{DE} (117) & SQL (73) & ETL (38; 6,2), Data Warehouse (36; 6,3), ELT (28; 11), Data Modeling (24; 4,5), Data Pipelines (23; 6,5), Apache Spark (22; 5,2) & -- \\
+\code{DS} (33) & Python (70), Machine Learning (64) & Statistics (30; 5,0), R (30; 4,8), Feature Engineering (18; 17) & -- \\
+\code{MLE} (74) & Python (80), Machine Learning (77), PyTorch (61) & TensorFlow (54; 44), Deep Learning (41; 16), Computer Vision (34; 27), scikit-learn (26; 12) & Amazon Web Services (27 / 19) \\
+\code{AIE} (69) & Python (67), Large Language Models (65) & RAG (25; 10), Generative AI (22; 7,9), FastAPI (20; 6,1), OpenAI API (19; 10) & AI Agents (57 / 30), Prompt Engineering (42 / 26), LangChain (38 / 26) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Cả năm vai trò có từ 15 tin trở lên trong tập phân tích nên đều được phân tích, và vai trò nào cũng có kỹ năng cốt lõi ổn định. Hai kỹ năng qua ngưỡng 50\% nhưng không ổn định nên không được gọi là cốt lõi: TensorFlow ở \code{MLE} (54\%) và SQL ở \code{DS} (61\%).
+
+Đọc theo nghĩa cho người mới: lõi chung của khối dữ liệu là SQL (\code{DA}, \code{DE}), của khối AI là Python (\code{DS}, \code{MLE}, \code{AIE}); thứ phân biệt các vai trò là kỹ năng đặc trưng: công cụ BI và Excel cho \code{DA}, ETL và kho dữ liệu cho \code{DE}, thống kê cho \code{DS}, framework học sâu và thị giác máy cho \code{MLE}, LLM, RAG và API mô hình cho \code{AIE}. Power BI không phải kỹ năng cốt lõi của \code{DA} (47\%): nhiều tin đặt nó ngang hàng Tableau hay Looker, hoặc chỉ ưu tiên. Với \code{AIE}, những từ được nhắc nhiều nhất (agent, prompt, LangChain) lại là \textit{điểm cộng} chứ không phải điều kiện: điều kiện thật chỉ là Python và hiểu LLM. \code{DS} gần như không có kỹ năng riêng ngoài thống kê, R và feature engineering. Lưu ý: 19/33 tin \code{DS} do mô hình gán, mà F1 \code{DS} của mô hình thấp, nên hàng \code{DS} kém tin cậy nhất.
+
+\subsection{Gợi ý kỹ năng}
+\label{sec:res-task3}
+
+Trên 149 tin thuộc tập test có từ 4 kỹ năng, che 2 kỹ năng bắt buộc rồi gợi ý 5 kỹ năng: mốc \textbf{phổ biến nhất} đoán lại được 24,2\% số kỹ năng bị che (khoảng tin cậy 19,5--28,9\%), \textbf{đồng xuất hiện} 43,3\% (37,9--48,7\%), \textbf{theo vai trò} 44,0\% (38,6--49,7\%). Hai cách đều hơn mốc với khoảng tin cậy không chồng nhau. Cách theo vai trò hơn đồng xuất hiện chưa tới 1 điểm, khoảng tin cậy chồng nhau, nên chưa nói được biết vai trò có giúp thêm hay không. Nói gọn: biết người dùng đang có gì thì gợi ý trúng gần gấp đôi một danh sách ``kỹ năng hot''.
+
+\subsection{Thị trường Data/AI qua dữ liệu}
+\label{sec:res-rq-final}
+
+Bốn phân tích chạy trên 398 tin của tập phân tích; tám bước kiểm tra chất lượng đều đạt.
+
+\subsubsection*{Chức danh phân mảnh đến đâu}
+\label{sec:res-titles}
+
+398 tin dùng 348 chức danh thô và 303 chức danh chuẩn hoá khác nhau: chuẩn hoá chỉ gộp được 13\% số tên. Chức danh phổ biến nhất, ``Data Engineer'', chỉ chiếm 8,8\% số tin (35 tin), tiếp theo là ``AI Engineer'' (24) và ``Data Analyst'' (17); mười chức danh đứng đầu cộng lại chiếm 25\%. Chỉ số HHI 0,016 và entropy chuẩn hoá 0,92 (1 là rải đều hoàn toàn) cho thấy tin gần như rải đều trên các tên. 296/303 chức danh có không quá 2 tin, chiếm 77\% số tin. Sự phân mảnh không do vài công ty: các chức danh hiếm đến từ 216 công ty, và ba công ty đăng nhiều nhất chỉ chiếm 9,5\% số tin mang chức danh hiếm. \textbf{Cách đặt tên phân mảnh thật}, và đây cũng là lý do chỉ ít chức danh đủ tin để đo độ nhất quán.
+
+\subsubsection*{Kỹ năng phổ biến và đi cùng nhau}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{image/rq2_top_skills.png}{\includegraphics[width=0.72\textwidth]{image/rq2_top_skills.png}}{\fbox{rq2\_top\_skills.png}}
+\caption{30 kỹ năng được yêu cầu nhiều nhất trong 398 tin của tập phân tích}
+\label{fig:topskills}
+\end{figure}
+
+Python có trong 72,1\% số tin (khoảng tin cậy Wilson 67,5--76,3\%), SQL 58,3\% (53,4--63,0\%), Machine Learning 41,7\%, LLM 32,9\%, Cloud Computing 29,9\%, Business Intelligence 29,2\%, Power BI 27,1\%, ETL 25,4\% (Hình~\ref{fig:topskills}). Hai khoảng tin cậy đầu không chồng nhau, nên trong tập phân tích \textit{Python phổ biến hơn SQL}. Các cặp đi cùng nhau mạnh nhất với ít nhất 10 lần cùng xuất hiện: PyTorch--TensorFlow (NPMI 0,89), NumPy--Pandas (0,81), C--C++ (0,80), Apache Iceberg--Delta Lake (0,78), ELT--ETL (0,78). Với ngưỡng 5 lần, các cặp đứng đầu (NPMI 1,0) đều đến từ năm tin gần như giống hệt của cùng một ngân hàng đăng trên hai trang với chức danh khác nhau một chút, nên bước khử trùng giữa nguồn không bắt được: lift và NPMI ở tần suất thấp nhạy với tin đăng lại theo mẫu.
+
+\subsubsection*{Chức danh có nhất quán không}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{image/rq3_dispersion_vs_baseline.png}{\includegraphics[width=0.85\textwidth]{image/rq3_dispersion_vs_baseline.png}}{\fbox{rq3\_dispersion\_vs\_baseline.png}}
+\caption{Độ phân tán kỹ năng của năm chức danh có từ 5 tin (chấm) so với khoảng 5--95\% của 1.000 lần bốc ngẫu nhiên cùng cỡ (vạch xám). Chấm nằm bên trái vạch: chức danh nhất quán hơn ngẫu nhiên}
+\label{fig:rq3}
+\end{figure}
+
+Năm chức danh đạt 5 tin (đủ ngưỡng 3 chức danh), và cả năm nhất quán hơn mốc ngẫu nhiên (Hình~\ref{fig:rq3}): Data Engineer (35 tin, độ phân tán 0,77 so với phân vị 5\% của mốc 0,88), AI Engineer (24; 0,84 so với 0,87), Data Analyst (17; 0,82 so với 0,87), Data Scientist (5; 0,81 so với 0,83), Chuyên viên phân tích dữ liệu (5; 0,71 so với 0,83). Cặp bị đánh dấu duy nhất là ``Chuyên viên phân tích dữ liệu'' và ``Data Analyst'' (cosine 0,74): cùng một việc viết bằng hai thứ tiếng. ``AI Engineer'' nhất quán \textit{so với tin Data/AI bất kỳ} nhưng vẫn gồm hai vai trò khác nhau (mục~\ref{sec:res-task1}): phép đo độ phân tán chỉ thấy được mức đầu.
+
+\subsubsection*{Thị trường có những nhóm nghề nào}
+\label{sec:res-clusters}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{image/rq4_sweep_k.png}{\includegraphics[width=\textwidth]{image/rq4_sweep_k.png}}{\fbox{rq4\_sweep\_k.png}}
+\caption{Độ ổn định, silhouette và Davies--Bouldin theo số cụm $k$; đường đứt là $k = 3$ do luật chọn $k$}
+\label{fig:sweep}
+\end{figure}
+
+\textbf{Ba nhóm rõ ràng.} Luật chọn $k$ cho $k = 3$ với độ ổn định 0,95 (0,89 ở $k = 2$ và $k = 4$; 0,70 ở $k = 5$; giảm dần đến 0,41 ở $k = 15$; Hình~\ref{fig:sweep}). Dữ liệu thật tách nhóm rõ hơn mọi lần xáo trộn: silhouette 0,154 so với trung bình 0,036 và cao nhất 0,040 của 20 lần xáo; độ ổn định 0,95 so với trung bình 0,26 và cao nhất 0,35. Ba cụm là \textbf{Kỹ nghệ dữ liệu} (133 tin; SQL, Python, ETL, pipeline, kho dữ liệu), \textbf{AI/ML} (156 tin; Python, LLM, Machine Learning, RAG, PyTorch) và \textbf{Phân tích/BI} (109 tin; SQL, Power BI, Excel, BI) (Hình~\ref{fig:pca}). Chạy cùng phương pháp trên cả 567 tin qua luật lọc cho cấu trúc yếu hơn (độ ổn định 0,81, silhouette 0,105): bỏ các tin \code{OTHER} làm các nhóm rõ hơn hẳn. Phân cụm phân cấp (Jaccard) ở cùng $k$ dồn 98\% số tin vào một cụm, nên không xác nhận được ba cụm; bằng chứng cho ba nhóm đến từ K-Means cộng mốc xáo trộn.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{image/rq4_pca.png}{\includegraphics[width=\textwidth]{image/rq4_pca.png}}{\fbox{rq4\_pca.png}}
+\caption{Ba cụm trên hai thành phần chính đầu tiên. Trái: màu theo cụm (thuật toán không thấy chức danh). Phải: cùng các tin, màu theo chức danh do nhà tuyển dụng đặt (chỉ các chức danh phổ biến)}
+\label{fig:pca}
+\end{figure}
+
+\textbf{Phân cụm tìm lại được bốn vai trò, không tìm thấy \code{DS}.} So mỗi vai trò với cụm khớp nhất trên 150 tin có nhãn người trong tập phân tích (Bảng~\ref{tab:rq4-roles}).
+
+\begin{table}[htbp]
+\centering
+\caption{F1 giữa mỗi vai trò (nhãn người) và cụm K-Means khớp nhất; cụm không dùng nhãn. Ngoặc ở tiêu đề cột: độ ổn định}
+\label{tab:rq4-roles}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Vai trò} & \textbf{Số tin có nhãn} & \textbf{$k = 3$ (0,95)} & \textbf{$k = 4$ (0,89)} & \textbf{$k = 5$ (0,70)} \\
+\midrule
+\code{DA} & 39 & \textbf{0,82} & \textbf{0,82} & \textbf{0,58} \\
+\code{DE} & 49 & \textbf{0,82} & \textbf{0,80} & \textbf{0,83} \\
+\code{DS} & 14 & 0,25 & 0,27 & 0,25 \\
+\code{MLE} & 23 & \textbf{0,57} & \textbf{0,68} & \textbf{0,75} \\
+\code{AIE} & 25 & \textbf{0,59} & \textbf{0,72} & \textbf{0,69} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ở $k = 3$, \code{MLE} và \code{AIE} chung cụm AI/ML nên F1 của mỗi vai trò chỉ quanh 0,58. Ở $k = 4$, bốn cụm gần như trùng \code{DA}, \code{DE}, \code{MLE}, \code{AIE}; 14 tin \code{DS} rải ở cả bốn cụm (\code{MLE} 6, \code{DE} 4, \code{AIE} 3, \code{DA} 1). Ở $k = 5$, cụm thêm vào tách đôi \code{DA} chứ không tạo ra cụm \code{DS}. Theo luật đã chốt (F1 cụm khớp nhất $\ge 0{,}5$): \textbf{\code{DA}, \code{DE}, \code{MLE}, \code{AIE} là cấu trúc có sẵn trong kỹ năng của dữ liệu; \code{DS} thì không}, nó chỉ phân biệt được khi đọc kỹ, và chức danh lại nhận ra \code{DS} tốt hơn mô hình. Câu trả lời cho câu hỏi ``thị trường Data/AI Việt Nam phân biệt được bao nhiêu vai trò'' vì vậy là: \textit{hai nhánh lớn (dữ liệu và AI) rất rõ; bốn vai trò rõ theo kỹ năng; khoa học dữ liệu là một tên gọi có thật nhưng không có bộ kỹ năng riêng}. Kết luận về \code{DS} dựa trên 14 tin có nhãn, nên được trình bày như một phát hiện cần kiểm chứng thêm.
+
+\subsection{Tổng hợp theo tiêu chí chấp nhận}
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả so với tiêu chí chấp nhận ở Bảng~\ref{tab:acceptance}}
+\label{tab:acceptance-status}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} X >{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+\textbf{Đối tượng} & \textbf{Kết quả} & \textbf{Trạng thái} \\
+\midrule
+Nhãn vai trò & $\kappa = 0{,}78$ (0,65--0,90) trên 60 tin & Đạt \\
+Nhãn kỹ năng & $\kappa = 0{,}73$ (đồng thuận dương 0,75) trên 18 tin & Đạt \\
+Bộ trích xuất & P 95,7\%, R 75,5\%, F1 84,4\%, có tách theo ngôn ngữ & Đã báo cáo (không có mốc đỗ cứng) \\
+Nhận diện vai trò & Logistic trên kỹ năng hơn chức danh trên test cố định (hiệu 0,15; 0,002--0,305); kiểm định chéo không xác nhận & Đạt theo tiêu chí, kèm cảnh báo \\
+Mức yêu cầu, hồ sơ kỹ năng & Bộ phân loại câu macro-F1 0,80; năm vai trò có kỹ năng cốt lõi ổn định & Đạt \\
+Gợi ý kỹ năng & Đồng xuất hiện và theo vai trò hơn mốc phổ biến nhất, khoảng tin cậy không chồng & Đạt \\
+Kỹ năng phổ biến & Python 72\% so với SQL 58\%, khoảng tin cậy không chồng & Đạt \\
+Độ nhất quán chức danh & 5 chức danh đủ 5 tin, cả 5 nhất quán hơn mốc ngẫu nhiên & Đạt \\
+Nhóm nghề & $k = 3$ ổn định và tách rõ hơn mọi lần xáo trộn; phân cụm phân cấp không xác nhận & Đạt một phần \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\newpage
+% =====================================================================
+\section{Thảo luận}
+% =====================================================================
+\subsection{Bài toán phải có ý nghĩa với người dùng}
+
+Một câu hỏi như ``mức lệch giữa tên và kỹ năng là bao nhiêu'' đúng về mặt nghiên cứu nhưng không trả lời được ``đo để làm gì''. Kết luận ``thị trường chia thành nhánh dữ liệu và nhánh AI'' thì ai làm trong ngành cũng biết; phân cụm ra vài nhóm lớn thực chất là phép kiểm tra phương pháp chạy đúng. Giá trị nằm ở chỗ người mới không tự đoán được: chức danh nào đáng tin, chức danh nào gộp nhiều việc khác nhau, một danh sách kỹ năng dài thực chất là việc gì, và kỹ năng nào thật sự là điều kiện. Vì vậy đồ án đặt người tìm việc vào trung tâm, biến câu hỏi phân loại thành bài toán có đáp án do người gán, chấm được bằng macro-F1 và so được nhiều phương pháp, thay vì chỉ phân cụm rồi diễn giải.
+
+\subsection{Chức danh không vô dụng; nó sai ở những chỗ cụ thể}
+
+Giả định ban đầu là ``chức danh không đáng tin''. Nhãn người cho một bức tranh hẹp hơn: tính gộp, đọc chức danh nhận ra vai trò gần bằng đọc cả tin (macro-F1 0,58 so với 0,63--0,66 trong kiểm định chéo, hiệu không có ý nghĩa). Chức danh sai tập trung ở hai chỗ: ``AI Engineer'' dùng cho cả người huấn luyện mô hình lẫn người gọi API mô hình có sẵn, và chữ ``AI'', ``data'' xuất hiện trong chức danh của việc không phải Data/AI. Đúng hai chỗ này mô hình đọc nội dung tốt hơn rõ (F1 \code{MLE} từ 0,18 lên 0,73; \code{OTHER} từ 0,72 lên 0,90). Vì vậy giá trị của hệ thống không phải ``thay chức danh'' mà là \textit{cảnh báo đúng lúc}: khi nội dung và chức danh chỉ về hai vai trò khác nhau, người đọc nên đọc kỹ.
+
+Kết luận ngược lại cũng quan trọng: ``Data Scientist'' là chức danh có thật, nhà tuyển dụng dùng khá nhất quán, nhưng không mang một bộ kỹ năng riêng. Phân cụm không tìm thấy nó, mô hình kỹ năng nhầm nó với \code{DE} và \code{DA}, và hồ sơ kỹ năng của nó chỉ có thống kê, R và feature engineering là đặc trưng. Với người mới, học theo một ``lộ trình Data Scientist'' tách riêng có thể không khớp với cách thị trường Việt Nam thực sự tuyển.
+
+\subsection{Thị trường liên tục hơn là phân ô}
+
+Ngay trên tập phân tích, nơi ba cụm ổn định ở 95\% số lần bốc lại, silhouette cũng chỉ 0,154: các nhóm có lõi rõ nhưng biên chồng lên nhau nhiều. 11,7\% số tin gán tay có vai trò phụ, và cả 9 bất đồng giữa hai người gán đều là tin lai. Thị trường giống một dải liên tục có nhiều vai trò lai hơn là các ô tách bạch. Đây là một phát hiện, được trình bày kèm mốc dữ liệu xáo trộn làm bằng chứng, và là lý do nhãn có vai trò phụ, ứng dụng hiện xác suất của mọi vai trò thay vì một nhãn duy nhất.
+
+\subsection{``Dùng AI'' khác ``làm AI''}
+\label{sec:use-vs-build}
+
+Khi đọc 235 tin ITviec bị loại, khoảng một phần ba có nhắc LLM, agent, GPT, Copilot hay RAG, nhưng phần lớn chỉ đòi \textit{dùng} AI làm công cụ: lập trình viên dùng Cursor để viết mã, kiểm thử viên dùng LLM sinh ca kiểm thử, BA dùng ChatGPT viết tài liệu, ứng viên được chấm ``kỹ năng prompt''. Một số tin nhấn mạnh AI rất mạnh (``AI-native'', ``AI-augmented'') nhưng sản phẩm làm ra vẫn là phần mềm thường. Với người mới, đây là nguồn nhầm lẫn mới: tin có chữ AI ở khắp nơi chưa chắc là việc AI. Quy ước ``AI là \textit{đối tượng} của công việc thì là việc AI, là \textit{công cụ} thì không'' được ghi vào hướng dẫn gán nhãn, và là lý do bộ lọc không thể dựa vào số lần chữ AI xuất hiện. Ngược lại, các tin \textit{làm} AI mà chức danh chung chung (DevOps vận hành nền tảng LLM, kiểm thử an toàn hệ thống AI) là phần luật theo chức danh bỏ sót.
+
+\subsection{Lọc theo từ khoá chỉ làm được một nửa việc}
+
+Một luật từ khoá dùng chung cho bốn nguồn ít bỏ sót (khoảng 1\%) nhưng giữ nhầm khoảng một phần ba. Thêm từ khoá để vá không hiệu quả, vì các tin sai khác kiểu nhau: một ngoại lệ cứu được 4 tin thì kéo nhầm 3 tin. Cách làm được chọn là tách hai việc: luật lo không bỏ sót, mô hình học từ nhãn người lo độ đúng, và mỗi tầng có một sai số đo được. Nhờ vậy người đọc biết phần tập phân tích do mô hình gán có khoảng 14\% tin không liên quan và khoảng 10\% tin Data/AI chưa có nhãn bị bỏ ra ngoài, thay vì phải tin rằng bộ lọc đúng.
+
+\subsection{Giữ nhãn độc lập với hệ thống được chấm}
+
+Đáp án chỉ có ý nghĩa khi nó không bị hệ thống được chấm ảnh hưởng. Vì vậy danh sách đề xuất cho đáp án kỹ năng được tạo trước khi chạy bộ trích xuất; mọi nhãn kỹ năng do thành viên duyệt; các tin đo kappa được gán khi danh sách đề xuất bị ẩn; nhãn vai trò không có bản nháp nào, người gán bắt đầu từ trang trống. Vì người gán chính cũng tham gia viết hướng dẫn, kappa với một người gán thứ hai chỉ đọc hướng dẫn là phép kiểm tra quan trọng; kết quả 0,78 cho thấy hướng dẫn truyền đạt được cho người không tham gia viết nó. Khi kết quả nhận diện vai trò trên tập test cố định ``đẹp'', kiểm định chéo được chạy thêm và cho thấy kết quả không vững; báo cáo giữ cả hai số. Mã có 357 kiểm thử tự động, và mỗi thành viên đọc, chạy lại phần mã mình phụ trách.
+
+\newpage
+% =====================================================================
+\section{Hạn chế}
+% =====================================================================
+
+\textbf{Bốn nguồn, cách thu khác nhau, một khung thời gian.} ITviec thu theo danh mục ở hai đợt; ba trang còn lại thu một đợt bằng 18 từ khoá, nên chỉ thấy tin khớp từ khoá. ITviec thiên về công ty công nghệ và tin tiếng Anh, ba nguồn còn lại thiên về doanh nghiệp truyền thống và tin tiếng Việt. Tỉ trọng giữa các nguồn phản ánh cách thu, không phản ánh thị trường. Mọi kết luận chỉ nói về ``tin đăng trên bốn trang này trong khoảng 30/09--23/11/2026''; không phân tích xu hướng.
+
+\textbf{Cỡ mẫu nhỏ và lệch.} 398 tin trong tập phân tích. Trong 300 nhãn người, \code{DS} chỉ có 14 tin, \code{MLE} và \code{AIE} mỗi vai trò 25, nên F1 của các vai trò này dao động mạnh và \code{DS} không có kết luận riêng. Tập test cố định chỉ 89 tin; kết quả ``hơn mốc chức danh'' trên tập này không được kiểm định chéo xác nhận.
+
+\textbf{Tin tuyển dụng không phải công việc thực tế.} Tin thường liệt kê kỹ năng mong muốn quá rộng hoặc chép mẫu cũ. Kết quả trả lời ``nhà tuyển dụng \textit{viết} gì'', không phải ``người làm nghề \textit{làm} gì''.
+
+\textbf{Bộ lọc.} Tầng 1 loại nhầm khoảng 1--2\% tin; sai số ở ba nguồn ngoài ITviec chỉ được ước lượng trên 20 tin bị loại mỗi nguồn. Tầng 2 loại thêm khoảng 10\% tin Data/AI chưa có nhãn và còn để lọt khoảng 14\% tin không liên quan; hai con số này đo trên 220 tin nên khoảng tin cậy rộng. Trùng gần khác chức danh (cùng công ty đăng lại một tin với tên khác) chưa được bắt hết.
+
+\textbf{Bộ trích xuất.} Dựa trên từ điển, không hiểu ngữ cảnh và phủ định; thiếu tên tiếng Việt và nhiều tên gọi khác; đọc cả phần giới thiệu công ty. Trên phần niêm phong, bộ trích xuất bỏ sót khoảng một phần tư số kỹ năng (recall 75,5\%; tin tiếng Việt 70,8\%). Recall thấp làm danh sách kỹ năng ngắn hơn thực tế, làm phồng độ phân tán của chức danh và làm yếu liên kết giữa các kỹ năng; mốc ngẫu nhiên chịu cùng mức thiếu nên các phép so vẫn công bằng.
+
+\textbf{Đáp án kỹ năng.} 50 tin gold là các tin ITviec ngắn nhất, phần lớn tiếng Anh (phần niêm phong chỉ có 10 tin tiếng Việt). Đáp án dựng từ danh sách đề xuất tự động rồi một người duyệt từng nhãn; người thứ hai chỉ gán độc lập 18 tin. Mức yêu cầu do một người điền, chưa có kappa, và một lỗi có hệ thống (70 nhãn ở phần mô tả bị ghi bắt buộc) chỉ được phát hiện khi đối chiếu với hướng dẫn, nên có thể còn lỗi khác chưa thấy. Phần niêm phong 23 tin nên khoảng tin cậy rộng.
+
+\textbf{Nhãn vai trò.} Danh mục vai trò là giả thuyết của nhóm, có ranh giới mờ (\code{DA}/\code{DE}, \code{DS}/\code{MLE}, \code{MLE}/\code{AIE}, \code{AIE}/\code{OTHER} khi AI chỉ là công cụ); các ngưỡng trong luật gộp, tách cũng là lựa chọn của nhóm. 240/300 tin chỉ có một người gán; kappa đo trên 60 tin, và buổi họp chốt cả 9 tin bất đồng theo cùng một người. Vai trò của 248/398 tin trong tập phân tích do mô hình gán (macro-F1 0,63 trong kiểm định chéo, kém nhất ở \code{DS}); hồ sơ kỹ năng và phân tích thị trường mang theo sai số này, còn phép so cụm với vai trò chỉ dùng tin có nhãn người.
+
+\textbf{Mốc còn thiếu.} Mốc ``LLM đọc hướng dẫn rồi tự gán vai trò'' không được chạy, vì điều kiện sử dụng dữ liệu không cho gửi văn bản tin tới dịch vụ bên ngoài. Mốc ``học theo một danh sách kỹ năng công khai cho từng vai trò'' (ví dụ ESCO) cũng chưa có. Độ hợp giữa một người và một vai trò chưa có phép chấm riêng.
+
+\textbf{Không đánh giá trên người dùng thật.} Lợi ích cho người dùng được ước lượng bằng các mốc mô phỏng, không bằng khảo sát hay thử nghiệm có người tham gia.
+
+\textbf{Phương pháp.} Các ngưỡng là lựa chọn phương pháp luận, không phải giá trị chuẩn, nhưng được chốt trước khi xem dữ liệu. K-Means giả định cụm dạng cầu trên dữ liệu nhị phân thưa, và phân cụm phân cấp không xác nhận được kết quả của nó. Nghiên cứu mang tính mô tả và khám phá, không khẳng định nhân quả.
+
+\textbf{Điều khoản sử dụng.} Không công bố lại văn bản tin; báo cáo chỉ dùng số liệu tổng hợp và trích đoạn ngắn; dữ liệu thô không đưa lên kho mã công khai.
+
+% =====================================================================
+\section{Kết luận và hướng phát triển}
+% =====================================================================
+Đồ án xây dựng một chuỗi hoàn chỉnh từ thu thập đến ứng dụng, chạy lại được và có kiểm tra ở mỗi khâu: 2.406 tin tự thu thập từ bốn trang tuyển dụng; 567 tin qua luật lọc chung và 398 tin trong tập phân tích sau tầng lọc thứ hai; ba bộ đáp án do người làm, hai trong số đó có kappa đạt mức đáng kể; ba nhiệm vụ có đánh giá đầy đủ; và ứng dụng Skill Navigator.
+
+Bốn kết quả chính:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Lọc theo từ khoá không đủ.} Luật chung ít bỏ sót (khoảng 1\%) nhưng 32\% tin nó giữ không phải việc Data/AI, chủ yếu vì nhiều tin chỉ \textit{dùng} AI hay chỉ nhắc ``data''. Tầng lọc học từ nhãn người đưa tỉ lệ này xuống khoảng 14\%.
+\item \textbf{Chức danh đáng tin hơn giả định ban đầu, nhưng sai đúng chỗ người mới hay nhầm.} Tính gộp, đọc nội dung chưa hơn đọc chức danh một cách chắc chắn (hơn trên tập test đã chốt, không hơn trong kiểm định chéo). Nhưng với kỹ sư học máy mang tên ``AI Engineer'' và tin có chữ AI không phải việc AI, mô hình đọc nội dung tốt hơn rõ.
+\item \textbf{Bốn vai trò là cấu trúc thật của kỹ năng; khoa học dữ liệu thì không.} Không dùng nhãn, phân cụm vẫn tìm lại \code{DA}, \code{DE}, \code{MLE}, \code{AIE} (F1 0,68--0,82 ở $k = 4$), và ba nhóm lớn Phân tích/BI, Kỹ nghệ dữ liệu, AI/ML rõ hơn mọi lần xáo trộn. \code{DS} rải khắp các cụm và gần như không có kỹ năng đặc trưng ngoài thống kê.
+\item \textbf{Kỹ năng cốt lõi ngắn, kỹ năng đặc trưng mới phân biệt vai trò.} Mức bắt buộc hay ưu tiên của một kỹ năng trong tin xác định được với macro-F1 0,80 bằng một bộ phân loại câu. Lõi chỉ gồm SQL hoặc Python cộng một hai công cụ của vai trò; nhiều kỹ năng ``nóng'' như agent hay LangChain là điểm cộng chứ không phải điều kiện. Gợi ý kỹ năng dựa trên những gì người dùng đã có trúng gần gấp đôi danh sách kỹ năng phổ biến (Recall@5 khoảng 44\% so với 24\%).
+\end{enumerate}
+
+\textbf{Hướng phát triển.} (1) Bổ sung tên gọi tiếng Việt và tên gọi khác cho taxonomy, lấy từ lỗi trên phần chỉnh, và thêm đáp án từ ba nguồn tiếng Việt, để giảm phần bỏ sót của bộ trích xuất. (2) Mở rộng nhãn vai trò, nhất là cho \code{DS}, \code{MLE}, \code{AIE}, và có người thứ hai điền mức yêu cầu để đo kappa. (3) Chạy mốc LLM trên dữ liệu được phép gửi ra ngoài hoặc bằng một mô hình chạy cục bộ. (4) Thu nhiều đợt để theo dõi xu hướng. (5) Thử nghiệm ứng dụng với sinh viên thật để đo lợi ích trực tiếp thay vì qua mốc mô phỏng.
+
+\newpage
+\appendix
+% =====================================================================
+\section{Hướng dẫn gán nhãn kỹ năng}
+\label{app:skill-guideline}
+% =====================================================================
+Mục đích: các trường hợp cùng loại được xử lý giống nhau; người khác đọc hướng dẫn ra được quyết định tương tự; mỗi nhãn dựa trên một quy tắc rõ; không áp đặt danh mục nghề định sẵn. Định nghĩa kỹ năng và phạm vi ở mục~\ref{sec:taxonomy}.
+
+\textbf{A.1 Vùng văn bản.} Lấy: phần yêu cầu, trách nhiệm, ``nice to have'', thẻ kỹ năng của vị trí, và chức danh \textit{chỉ khi} chức danh chứa rõ công nghệ (``Data Engineer (Python, Kafka)''). Không lấy: giới thiệu công ty, đãi ngộ, văn hoá công ty, việc làm tương tự, phần điều hướng, chính nhãn nghề. Công nghệ vừa ở phần giới thiệu vừa ở phần yêu cầu thì gán theo phần yêu cầu.
+
+\textbf{A.2 Bắt buộc và ưu tiên.} Vẫn gán mọi kỹ năng, dù bắt buộc hay ưu tiên, vì mục tiêu của gold là bao phủ từ vựng. Mỗi nhãn có thêm mức yêu cầu: \code{required} khi nằm ở mục yêu cầu hoặc được diễn đạt là điều kiện (``must'', ``required'', ``strong experience in'', ``at least N years with'', ``thành thạo''); \code{preferred} khi nằm ở mục ``nice to have'', ``preferred'', ``bonus'', ``điểm cộng'' hoặc được diễn đạt là ưu tiên (``is a plus'', ``ưu tiên'', ``là lợi thế''); \code{mentioned} khi chỉ nằm ở phần trách nhiệm hay giới thiệu công nghệ và không đặt thành yêu cầu. Cách diễn đạt rõ ràng thắng tiêu đề mục (``X is required'' nằm trong mục nice-to-have vẫn là \code{required}). Liệt kê ``A or B'' ở mục yêu cầu: cả hai là \code{required}, ghi chú ``một trong''. Kỹ năng được nhắc ở nhiều chỗ lấy mức cao nhất.
+
+\textbf{A.3 Viết tắt.} Viết tắt chuẩn, không mơ hồ thì ánh xạ thẳng: ML, DL, NLP, LLM(s), RAG, MCP, AWS, GCP, OCR, MLOps. ETL và ELT là hai kỹ năng khác nhau. Viết tắt mơ hồ chỉ ánh xạ khi đủ ngữ cảnh: ``CV'' chỉ là Computer Vision khi đi với OpenCV, ảnh hay video, nhận diện vật thể. Không suy ra khái niệm không được nhắc (có LLM không suy ra RAG).
+
+\textbf{A.4 Đồng nghĩa và chính tả.} Biến thể chữ hoa, dấu cách, gạch nối, tên thông dụng về cùng tên chuẩn: Postgres $\rightarrow$ PostgreSQL; PowerBI $\rightarrow$ Power BI; sklearn $\rightarrow$ scikit-learn; MSSQL $\rightarrow$ Microsoft SQL Server; K8s $\rightarrow$ Kubernetes; GenAI $\rightarrow$ Generative AI. Không gộp hai công nghệ khác nhau dù hay đi cùng: PyTorch $\ne$ TensorFlow, AWS $\ne$ Azure, Data Lake $\ne$ Data Warehouse, RAG $\ne$ Vector Database.
+
+\textbf{A.5 Cha--con.} Không suy kỹ năng cha từ con hay ngược lại: chỉ có ``SageMaker'' thì gán Amazon SageMaker, không thêm AWS; ``AWS SageMaker'' thì gán cả hai; Kubernetes không suy ra Docker; LangChain không suy ra RAG; LLM không suy ra Prompt Engineering. Dự án đo đúng điều nhà tuyển dụng viết.
+
+\textbf{A.6 Kỹ năng ngầm.} Tuyệt đối không gán: ``xây dựng dashboard'' gán Dashboarding, không suy ra Power BI; ``deploy models'' gán Model Deployment, không suy ra Docker; ``làm việc với cơ sở dữ liệu quan hệ'' gán Relational Databases, không suy ra PostgreSQL.
+
+\textbf{A.7 Liệt kê và lựa chọn.} Gán riêng từng công nghệ, kể cả khi tin nói ``một trong các'': C/C++ $\rightarrow$ C và C++; PyTorch/TensorFlow $\rightarrow$ hai kỹ năng; AWS/GCP/Azure $\rightarrow$ ba kỹ năng.
+
+\textbf{A.8 Phụ thuộc ngữ cảnh.} Bài toán ứng dụng (fraud detection, credit scoring, customer analytics, cohort analysis, dynamic pricing) chỉ giữ khi vị trí phải xây dựng hoặc phân tích chúng, không giữ khi chỉ mô tả lĩnh vực kinh doanh. Quản trị, chất lượng, kiểm định, bảo mật, dòng dữ liệu giữ khi vị trí phải triển khai chúng; thuật ngữ pháp lý chung chung thì không. ``cloud'' chỉ thành Cloud Computing khi tin đòi hỏi kiến thức đám mây, không lấy ``công ty cloud'' ở phần giới thiệu. API Design, Microservices, CI/CD, Observability, Debugging được giữ.
+
+\textbf{A.9 Quy ước API Design.} Tin nhắc tới xây dựng, tích hợp hoặc làm việc với API (``build RESTful APIs'', ``REST/SOAP APIs'', ``API integrations'', ``tích hợp API'', ``familiarity with REST APIs'') đều gán API Design, kể cả khi chỉ nói dùng hay gọi API. Bằng chứng là cụm đầu tiên nhắc tới API. Không gán khi ``API'' là một phần tên sản phẩm (OpenAI API, FastAPI): gán kỹ năng tương ứng.
+
+\textbf{A.10 Đếm.} Với mỗi tin: ánh xạ về tên chuẩn; khử trùng trong tin; mỗi kỹ năng nhận 0 hoặc 1. Thuật ngữ ngắn nằm trong thuật ngữ dài thì thuật ngữ dài thắng (``BI'' trong ``Power BI'' không tính Business Intelligence). Cẩn thận với CV (hồ sơ), R (trong R\&D), Go (từ thông thường).
+
+\textbf{A.11 Mười lăm nhóm kỹ năng} (chỉ để quản lý từ vựng, không dùng làm nhãn nghề): Programming \& Query Languages; Data Analysis \& BI; Data Engineering \& Architecture; Distributed, Streaming \& Big Data; Databases, Storage \& Data Formats; Cloud Platforms \& Services; DevOps, MLOps \& Infrastructure; Machine Learning, Statistics \& Optimization; Generative AI \& Agentic Systems; NLP, Vision \& Multimodal AI; Software Engineering \& APIs; Data Quality, Testing \& Observability; Security Engineering; Applied Analytics \& Business Platforms; Engineering Tools \& Collaboration.
+
+\textbf{A.12 Quy trình.} Đọc tin, đánh dấu đoạn kỹ thuật; áp dụng quy tắc lấy/loại; khái niệm đã có thì ánh xạ về tên chuẩn; khái niệm mới hợp lệ thì đề xuất kỹ năng mới qua quy trình quản lý taxonomy; biến thể của kỹ năng đã có thì đề xuất tên gọi khác; không gán kỹ năng ngầm; phân vân thì gắn cờ để hội ý, không đoán. Không xoá kỹ năng hiếm chỉ vì hiếm; trước hết kiểm tra nó là kỹ năng thật, tên gọi chưa gộp hay nhiễu.
+
+% =====================================================================
+\section{Hướng dẫn gán nhãn vai trò}
+\label{app:role-guideline}
+% =====================================================================
+Hướng dẫn này được dùng cho mọi nhãn vai trò trong báo cáo; người gán đọc nó trước khi gán và tra lại khi gặp tin khó.
+
+\textbf{B.1 Nguyên tắc.} (1) Gán theo việc làm hằng ngày, không theo tên; công cụ ẩn chức danh, tên công ty và không cho biết bộ lọc đã giữ hay loại tin. (2) Câu hỏi quyết định: \textit{đầu ra chính hằng ngày của người này là gì?} Ước lượng phần Data/AI trước (mục B.4), rồi mới chọn vai trò. (3) Đọc phần trách nhiệm trước, phần yêu cầu chỉ dùng để phân xử; bỏ qua phần giới thiệu công ty. (4) Cấp bậc không phải vai trò: Intern, Senior, Lead, Head gán theo lĩnh vực họ làm hay dẫn dắt. (5) Không chắc thì vẫn chọn, bật ``phân vân'' và ghi một dòng lý do.
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{5.9cm}}
+\caption{Sáu lớp}\label{tab:roles}\\
+\toprule
+\textbf{Mã} & \textbf{Vai trò} & \textbf{Đầu ra chính} & \textbf{Dấu hiệu} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mã} & \textbf{Vai trò} & \textbf{Đầu ra chính} & \textbf{Dấu hiệu} \\
+\midrule
+\endhead
+\code{DA} & Phân tích dữ liệu và BI & Báo cáo, dashboard, phân tích trả lời câu hỏi kinh doanh & SQL để truy vấn, Excel, Power BI, Tableau, Looker, KPI, insight; BA mà việc chính là SQL và dashboard \\
+\code{DE} & Kỹ nghệ dữ liệu & Đường ống và nền tảng dữ liệu cho người khác dùng & ETL/ELT, pipeline, Spark, Airflow, dbt, kho/hồ dữ liệu, mô hình hoá dữ liệu cho phân tích, chất lượng và quản trị dữ liệu \\
+\code{DS} & Khoa học dữ liệu & Mô hình thống kê, dự đoán để ra quyết định & Thống kê, A/B test, dự báo, phân khúc, mô hình rủi ro/tín dụng, kiểm định mô hình \\
+\code{MLE} & Kỹ sư học máy (gồm MLOps) & Mô hình ML/DL chạy trong sản phẩm & Huấn luyện, fine-tune, PyTorch/TensorFlow, thị giác máy, NLP, triển khai và vận hành mô hình, nền tảng phục vụ mô hình (inference, MLOps, LLMOps) \\
+\code{AIE} & Kỹ sư ứng dụng AI (LLM) & Tính năng, sản phẩm xây trên mô hình có sẵn & Gọi LLM API, RAG, embedding, vector DB, agent, prompt; đánh giá và an toàn hệ thống AI \\
+\code{OTHER} & Không phải Data/AI & Mọi thứ khác & Phần mềm, kiểm thử, DevOps, bảo mật, DBA, BA nghiệp vụ, BrSE, quản lý sản phẩm/dự án, lãnh đạo CNTT chung, kinh doanh, tư vấn tài chính \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{B.2 Quy ước cho các trường hợp khó.}
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{AI là đối tượng hay công cụ.} Làm ra tính năng AI (tích hợp mô hình hay API vào sản phẩm, xây RAG, agent, vận hành nền tảng LLM) là việc AI. Dùng AI để làm việc nhanh hơn (Copilot, Cursor, Claude Code, ChatGPT; ``AI-native'', ``AI-augmented'', ``context engineering'' cho coding agent; phỏng vấn chấm ``kỹ năng prompt'') là \code{OTHER}, dù tin nhấn mạnh AI đến đâu.
+\item \textbf{Dữ liệu phục vụ phân tích hay phục vụ ứng dụng.} Pipeline, kho dữ liệu, báo cáo, mô hình là Data. Thiết kế bảng cho ứng dụng, tối ưu truy vấn cho API, backup, HA, replication, quản trị cơ sở dữ liệu là \code{OTHER}. ``Phối hợp với đội phân tích dữ liệu'' hay ``data migration'' lên hệ thống mới không đổi kết luận.
+\item \textbf{Kiểm thử và bảo mật.} Phạm vi chỉ gồm hệ thống AI (red-teaming, jailbreak, prompt injection, guardrail) là \code{AIE}; QA hay bảo mật chung có thêm ứng dụng AI trong danh sách đối tượng là \code{OTHER}.
+\item \textbf{Lãnh đạo.} Head of Data, Trưởng phòng Khoa học dữ liệu gán theo vai trò của nhóm họ dẫn dắt; CTO, Giám đốc CNTT, Giám đốc khối Công nghệ là \code{OTHER}.
+\item \textbf{BA và BrSE.} BA nghiệp vụ và kỹ sư cầu nối là \code{OTHER}, kể cả khi dự án làm về AI. BA chuyên đặc tả sản phẩm AI (dữ liệu vào ra, độ chính xác, tiêu chí nghiệm thu của mô hình) cũng là \code{OTHER}, ghi chú ``AI BA'' để theo dõi theo luật tách vai trò (Bảng~\ref{tab:role-rules}).
+\item \textbf{Ngưỡng 1/3.} Phần Data/AI dưới khoảng 1/3 công việc (backend có một nhóm việc ``tích hợp AI/LLM API'' và đặt nó là điểm cộng) là \code{OTHER}; cách xử lý việc lai ở mục B.4.
+\end{itemize}
+
+\textbf{B.3 Các cặp dễ nhầm trong Data/AI.}
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \code{DA} hay \code{DE}: viết SQL để \textit{trả lời câu hỏi} là \code{DA}; xây pipeline để \textit{đưa dữ liệu đến nơi người khác dùng} là \code{DE}. Dashboard là sản phẩm cuối thì \code{DA}; kho dữ liệu là sản phẩm cuối thì \code{DE}.
+\item \code{DA} hay \code{DS}: chỉ mô tả, tổng hợp, trực quan hoá thì \code{DA}; hồi quy, phân loại, dự báo, A/B bài bản thì \code{DS}. ``Biết thống kê là lợi thế'' chưa đủ.
+\item \code{DS} hay \code{MLE}: mô hình để ra quyết định hay chạy trong sản phẩm? Để phân tích, trình bày thì \code{DS}; đóng gói, triển khai, tối ưu tốc độ, phục vụ người dùng thì \code{MLE}.
+\item \code{MLE} hay \code{AIE}: có huấn luyện hay tinh chỉnh mô hình không? Có thì \code{MLE}; chủ yếu gọi API mô hình có sẵn, ghép RAG, agent thì \code{AIE}. Fine-tune nhẹ (LoRA) chỉ là một ý trong tin chủ yếu về RAG/agent thì vẫn \code{AIE}. Vận hành nền tảng phục vụ mô hình (inference, giám sát mô hình) là \code{MLE}.
+\item \code{DE} hay \code{MLE}: pipeline phục vụ báo cáo, kho dữ liệu thì \code{DE}; phục vụ huấn luyện và triển khai mô hình thì \code{MLE}.
+\end{itemize}
+
+\textbf{B.4 Ước lượng phần Data/AI, nhãn phụ và phân vân.}
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item Ước lượng tỉ lệ công việc thực sự thuộc Data/AI dựa trên phần trách nhiệm; phần yêu cầu chỉ để tham khảo. \textit{Dùng} AI làm công cụ và dữ liệu phục vụ ứng dụng chạy (mục B.2) không tính vào phần này.
+\item \textbf{Dưới 1/3:} \code{OTHER}, không có vai trò phụ.
+\item \textbf{Từ 1/3 đến 1/2:} chính \code{OTHER}, phụ là vai trò Data/AI đó. Tin không vào tập phân tích, nhưng phần Data/AI vẫn được ghi lại.
+\item \textbf{Trên 1/2:} chính là vai trò Data/AI; phụ \code{OTHER} nếu có phần việc khác đáng kể. Tin thuần Data/AI mà lai giữa hai vai trò (``xây pipeline \textit{và} dashboard cho ban giám đốc'') thì chính là phần lớn hơn, phụ là phần còn lại; không chọn phụ chỉ vì tin liệt kê thêm vài kỹ năng.
+\item Lãnh đạo gán theo nhóm họ dẫn dắt, áp cùng ngưỡng.
+\end{enumerate}
+Bật ``phân vân'' khi hai vai trò gần ngang nhau, tin quá ngắn hay mơ hồ, hoặc không vừa vai trò nào; ghi một dòng lý do. Ghi chú theo dõi dùng ba nhãn cố định: ``AI BA'' (BA đặc tả tính năng AI), ``quant'' (giao dịch định lượng), ``DA vận hành'' (báo cáo vận hành, chỉ Excel hay ERP).
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{7.4cm} >{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{4.0cm}}
+\caption{Ví dụ gán nhãn (viết lại cho ngắn; phần sau dựa trên các tin gặp khi duyệt)}\label{tab:role-examples}\\
+\toprule
+\textbf{Đoạn trách nhiệm} & \textbf{Chính} & \textbf{Phụ} & \textbf{Lý do} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Đoạn trách nhiệm} & \textbf{Chính} & \textbf{Phụ} & \textbf{Lý do} \\
+\midrule
+\endhead
+Dashboard Power BI theo dõi doanh số; viết SQL; phân tích nguyên nhân sụt giảm & \code{DA} & -- & Báo cáo và phân tích \\
+Pipeline Airflow nạp vào BigQuery; tối ưu job Spark; đảm bảo chất lượng dữ liệu & \code{DE} & -- & Pipeline, kho dữ liệu \\
+Mô hình dự đoán khách hàng rời bỏ; thiết kế A/B test; trình bày cho marketing & \code{DS} & -- & Dự đoán để ra quyết định \\
+Huấn luyện mô hình nhận diện biển số; tối ưu inference trên edge; triển khai bằng Triton & \code{MLE} & -- & Huấn luyện và triển khai \\
+Chatbot nội bộ dùng GPT và RAG; thiết kế prompt; vector DB; API FastAPI & \code{AIE} & -- & Dùng mô hình có sẵn \\
+Thu thập yêu cầu báo cáo, viết SQL, dựng dashboard Tableau cho các phòng ban & \code{DA} & -- & Đầu ra chính là số liệu \\
+Backend Java Spring Batch: ETL, đồng bộ và di chuyển dữ liệu lớn cho hệ thống tài chính & \code{DE} & -- & Pipeline dữ liệu là việc chính \\
+DevOps vận hành Kubernetes cho nền tảng LLM inference và agent; theo dõi latency, cost/inference & \code{MLE} & -- & Vận hành nền tảng phục vụ mô hình \\
+Kiểm thử an toàn tính năng LLM và AI agent: red-teaming, jailbreak, prompt injection & \code{AIE} & -- & Phạm vi chỉ gồm hệ thống AI \\
+Backend Java Spring; một nhóm việc ``tích hợp AI/LLM API''; ``biết tích hợp LLM là điểm cộng'' & \code{OTHER} & -- & Phần AI dưới 1/3 \\
+Kỹ sư .NET viết tính năng ERP bằng Claude Code, Cursor; viết spec cho coding agent & \code{OTHER} & -- & AI là công cụ \\
+DBA: backup, restore, DR, AlwaysOn, phân quyền, tối ưu truy vấn & \code{OTHER} & -- & Dữ liệu phục vụ ứng dụng \\
+CTO: chiến lược công nghệ, quản lý nhiều nhóm; ``hiểu xu hướng AI, Big Data, Cloud'' & \code{OTHER} & -- & Lãnh đạo CNTT chung \\
+BA đặc tả tính năng AI: dữ liệu vào ra, độ chính xác, tiêu chí nghiệm thu; viết BRD, SRS & \code{OTHER} & -- & Đầu ra là tài liệu; ghi ``AI BA'' \\
+Nhân viên quầy tư vấn sản phẩm tài chính, chăm sóc khách hàng, chỉ tiêu kinh doanh & \code{OTHER} & -- & Kinh doanh \\
+Kế toán quản trị: lập ngân sách, đối soát; khoảng 40\% thời gian dựng báo cáo Power BI cho ban giám đốc & \code{OTHER} & \code{DA} & Phần Data/AI 1/3--1/2 \\
+Fullstack xây chatbot RAG cho khách hàng là việc chính; kèm bảo trì web quản trị & \code{AIE} & \code{OTHER} & Phần AI trên 1/2 \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{B.5 Cách làm việc.} Mỗi người mở trang gán nhãn, nhập tên, chọn lô được giao, gán và xuất kết quả sau mỗi buổi. Lô đo kappa phải gán độc lập: không trao đổi cho đến khi cả hai đã xuất kết quả; không sửa nhãn của mình sau khi đã thấy nhãn người kia, trừ ở buổi họp thống nhất và có lý do. Tiêu chí $\kappa \ge 0{,}6$; thấp hơn thì sửa mục B.2--B.3 ở chỗ hai người hiểu khác và gán lại phần liên quan.
+
+% =====================================================================
+\section{Lược đồ và quy tắc chất lượng dữ liệu}
+\label{app:quality}
+% =====================================================================
+\textbf{C.1 Lược đồ 22 trường.} Trường thô không bao giờ bị ghi đè; mọi biến đổi tạo trường phái sinh mới. Giá trị thiếu là \code{null}; ngày dạng \code{YYYY-MM-DD}; dấu thời gian ISO 8601 có múi giờ; văn bản UTF-8 giữ nguyên dấu tiếng Việt.
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{6.4cm} >{\raggedright\arraybackslash}p{4cm}}
+\caption{Lược đồ 22 trường của bảng tin tuyển dụng}\label{tab:schema}\\
+\toprule
+\textbf{Trường} & \textbf{Ý nghĩa} & \textbf{Kiểu, nguồn} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Trường} & \textbf{Ý nghĩa} & \textbf{Kiểu, nguồn} \\
+\midrule
+\endhead
+\code{job\_id} & Khoá nội bộ duy nhất, ổn định, không phụ thuộc số dòng & string, phái sinh \\
+\code{source} & Nền tảng nguồn & string, thô \\
+\code{source\_job\_id} & Mã tin trên website nguồn nếu có & string/null, thô \\
+\code{source\_url} & Đường dẫn trang chi tiết & string, thô \\
+\code{crawl\_timestamp} & Thời điểm thu & datetime, thô \\
+\code{parser\_version} & Phiên bản parser & string, thô \\
+\code{raw\_job\_title} & Chức danh nguyên văn & string, thô \\
+\code{normalized\_job\_title} & Chức danh đã làm sạch bề mặt & string/null, phái sinh \\
+\code{company} & Tên công ty & string/null, thô \\
+\code{raw\_location} & Địa điểm nguyên văn & string/null, thô \\
+\code{normalized\_location} & Địa điểm chuẩn hoá & string/null, phái sinh \\
+\code{posted\_date} & Ngày đăng & date/null, thô \\
+\code{raw\_experience} & Yêu cầu kinh nghiệm nguyên văn & string/null, thô \\
+\code{job\_description} & Mô tả công việc & string/null, thô \\
+\code{job\_requirements} & Yêu cầu ứng viên & string/null, thô \\
+\code{job\_text} & Mô tả và yêu cầu nối lại để trích kỹ năng & string/null, phái sinh \\
+\code{relevance\_flag} & Tin thuộc phạm vi nghiên cứu & boolean, phái sinh \\
+\code{exclusion\_reason} & Lý do loại, bắt buộc khi \code{relevance\_flag=false} & string/null, phái sinh \\
+\code{duplicate\_flag} & Tin là bản trùng & boolean, phái sinh \\
+\code{duplicate\_group\_id} & Mã nhóm trùng (\code{job\_id} của bản đại diện) & string/null, phái sinh \\
+\code{extracted\_skills} & Danh sách tên kỹ năng chuẩn & list[string]/null, phái sinh \\
+\code{skill\_count} & Số kỹ năng trích được & integer/null, phái sinh \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{C.2 Xử lý giá trị thiếu.}
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{5cm} >{\raggedright\arraybackslash}p{5.2cm}}
+\caption{Hành động khi thiếu trường}\label{tab:missing}\\
+\toprule
+\textbf{Trường thiếu} & \textbf{Hành động} & \textbf{Cờ} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Trường thiếu} & \textbf{Hành động} & \textbf{Cờ} \\
+\midrule
+\endhead
+\code{raw\_job\_title} & Loại bản ghi & \code{MISSING\_JOB\_TITLE} \\
+\code{source}, \code{source\_url} & Loại bản ghi (không truy vết, không khử trùng được) & \code{MISSING\_SOURCE}, \code{MISSING\_SOURCE\_URL} \\
+\code{source\_url} sai cú pháp & Loại bản ghi & \code{INVALID\_URL} \\
+Cả mô tả và yêu cầu & Giữ; \code{relevance\_flag = false}, \code{INSUFFICIENT\_TEXT} & \code{MISSING\_TEXT\_FIELDS} \\
+Cả hai có nhưng đều $<$ 30 ký tự; chức danh là trang lỗi & Giữ; \code{relevance\_flag = false}, \code{SCRAPE\_ERROR} & \code{SCRAPE\_FAILED}, \code{SCRAPE\_ERROR\_CONTENT} \\
+Chỉ mô tả hoặc chỉ yêu cầu & Giữ; dùng trường còn lại & \code{MISSING\_JOB\_DESCRIPTION}, \code{MISSING\_JOB\_REQUIREMENTS} \\
+Thời điểm thu, công ty, parser & Giữ; không điền giá trị giả & \code{MISSING\_*} \\
+Địa điểm & Giữ; \code{normalized\_location = null} & \code{MISSING\_LOCATION} \\
+Kinh nghiệm & Giữ; \code{null}, không suy diễn & \code{MISSING\_EXPERIENCE} \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{C.3 Ánh xạ địa điểm}, áp dụng sau khi cắt khoảng trắng, không phân biệt chữ hoa. Chuỗi chứa cả Hà Nội và TP. Hồ Chí Minh thì thành ``Nhiều địa điểm''.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{9.6cm} >{\raggedright\arraybackslash}p{5cm}}
+\caption{Bảng ánh xạ địa điểm (rút gọn)}\label{tab:location}\\
+\toprule
+\textbf{Mẫu trên \code{raw\_location}} & \textbf{\code{normalized\_location}} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mẫu trên \code{raw\_location}} & \textbf{\code{normalized\_location}} \\
+\midrule
+\endhead
+ha noi, hà nội, HN; quận Cầu Giấy, Thanh Xuân, Đống Đa, Ba Đình, \dots & Hà Nội \\
+ho chi minh, hồ chí minh, HCM, HCMC, TP.HCM, sài gòn; Quận 1, Quận 7, Tân Bình, Thủ Đức, \dots & Hồ Chí Minh \\
+da nang, đà nẵng; cần thơ; hải phòng; bình dương; đồng nai & Tên tỉnh/thành tương ứng \\
+remote, WFH, work from home, làm việc từ xa, online & Remote \\
+toàn quốc, nationwide, cả nước & Toàn quốc \\
+Nhiều tỉnh/thành (dấu phẩy hoặc \code{/}) & Nhiều địa điểm \\
+not available, n/a, unknown & \code{null} + \code{MISSING\_LOCATION} \\
+Không khớp mẫu nào & \code{null} + \code{LOCATION\_UNRECOGNIZED} \\
+\bottomrule
+\end{longtable}
+
+\textbf{C.4 Thuật ngữ Data/AI trong chức danh} (bước 3 của bộ lọc; cũng dùng ở crawler). So khớp theo ranh giới từ, trên chữ thường đã bỏ dấu. data (trừ khi theo sau là ``có sẵn'', ``khách hàng'', ``entry'', ``input'', ``nhập'' hay một con số), dữ liệu, big data, BI, Power BI, business intelligence, analytic(s), AI, A.I., trí tuệ nhân tạo, machine learning, học máy, ML, MLOps, LLM, LLMOps, NLP, computer vision, thị giác máy (tính), deep learning, GenAI, generative, prompt engineer, ETL, data scien(ce/tist), quant(itative), định lượng, risk/credit model, mô hình rủi ro/tín dụng/dự báo/học máy, kiểm định mô hình, model validation, rủi ro mô hình, phân tích mô hình.
+
+\textbf{C.5 Kỹ năng làm bằng chứng ở nội dung} (bước 4 của bộ lọc). 37 kỹ năng: SQL, Python, R, Spark, Hadoop, Kafka, Airflow, dbt, pandas, NumPy, scikit-learn, TensorFlow, PyTorch, Power BI, Tableau, Looker, Superset, Metabase, Qlik, BigQuery, Snowflake, Databricks, Redshift, machine learning, deep learning, NLP, LLM, RAG, LangChain, computer vision, ETL/ELT, data warehouse, data lake, data pipeline, mô hình thống kê (hồi quy), MLOps, vector database. Ba kỹ năng \textbf{phổ thông} (SQL, Power BI, mô hình thống kê) được đếm nhưng không tính vào hai kỹ năng đặc thù bắt buộc. Excel, ``báo cáo'', ``thống kê'' trơn không được tính vì xuất hiện cả ở tin kế toán, kho vận.
+
+\textbf{C.6 Mẫu chức danh bị loại} (bước 1 của bộ lọc). IT thuần: software engineer, web/mobile developer, devops engineer, system admin, network engineer, qa engineer, tester, sap specialist/mm/fico. Bán hàng, marketing: sales, marketing, business development, account manager, hr, recruiter, monetization specialist. Nhập liệu: data entry, data input, nhập liệu. Vận hành, tài chính: accountant, finance, logistics, supply chain, operations. Thiết kế: ui/ux designer, graphic designer. Quản lý chung: general manager, project manager, scholarship. Chức danh vừa có từ Data/AI vừa có từ bị loại (``AI Sales Manager''): mẫu loại thắng, thêm cờ \code{AMBIGUOUS\_CLASSIFICATION}. Ngoại lệ: ``software engineer'' đứng sau ``AI''/``ML'' hoặc theo sau là ``(AI/ML/Data/LLM \dots)'', ``back-end developer (\dots AI/ML, machine learning, LLM \dots)'' và ``AI operations manager'' không bị loại ở bước này.
+
+\textbf{C.7 Việc không phải công nghệ} (bước 2 của bộ lọc). Danh từ nghề phi kỹ thuật: content, copywriter, biên kịch, designer, thiết kế, graphic, chăm sóc khách hàng, customer service, kinh doanh, sales, presale, bán hàng, telesale(s), đào tạo, giảng viên, trainer, tuyển dụng, nhân sự, kế toán, cố vấn, marketing, truyền thông, thu mua, lễ tân, hành chính, creator. Chỉ loại khi chức danh \textbf{không} có từ chỉ vai trò kỹ thuật: data, dữ liệu, analyst, analytics, phân tích, engineer, kỹ sư, scientist, developer, lập trình, machine learning, ML, NLP, LLM, MLOps, business intelligence, BI, thống kê, research(er), nghiên cứu.
+
+\textbf{C.8 Lý do loại} (trường \code{exclusion\_reason}). \code{NOT\_DATA\_AI\_ROLE} (chức danh ngoài phạm vi, bước 1 hoặc 2), \code{NO\_DATA\_AI\_EVIDENCE} (không có bằng chứng Data/AI ở chức danh lẫn nội dung, bước 4), \code{DATA\_ENTRY\_ROLE} (nhập liệu thuần tuý), \code{INSUFFICIENT\_TEXT} (thiếu cả hai trường văn bản), \code{SCRAPE\_ERROR} (trang lỗi, nội dung hỏng). \code{BODY\_EVIDENCE\_ONLY} chỉ là cờ chất lượng: tin được giữ nhờ nội dung, chức danh không có thuật ngữ Data/AI.
+
+\textbf{C.9 Cờ chất lượng khác.} \code{SENIORITY\_REMOVED}, \code{TECH\_SUFFIX\_REMOVED}, \code{RECRUITMENT\_NOISE\_REMOVED} (đã bỏ phần tương ứng khỏi chức danh chuẩn hoá); \code{AMBIGUOUS\_TITLE} (chức danh chứa hai vai trò); \code{TITLE\_TOO\_SHORT} ($<$ 3 ký tự), \code{TITLE\_TOO\_LONG} ($>$ 100 ký tự); \code{DESCRIPTION\_TOO\_SHORT} (mô tả $<$ 50 ký tự); \code{DUPLICATE\_EXACT}, \code{DUPLICATE\_NEAR}, \code{DUPLICATE\_CROSS\_SOURCE} (trùng giữa nguồn), \code{SENIORITY\_VARIANT}; \code{MULTI\_LOCATION}; \code{SCRAPER\_FIELD\_MISMATCH} (crawler gán nhầm hình thức làm việc vào kinh nghiệm).
+
+\textbf{C.10 Ngưỡng cảnh báo.} Trên 10\% tin thiếu cả hai trường văn bản: dừng. Trên 20\% thiếu yêu cầu, trên 30\% thiếu địa điểm, trên 15\% tin bị đánh dấu trùng: ghi cảnh báo và kiểm tra crawler.
+
+% =====================================================================
+\section{Mã nguồn và tái lập}
+\label{app:code}
+% =====================================================================
+Kho mã: \url{https://github.com/DuongXD-27/occupational-skill-structure-mining} (Python 3.10). Dữ liệu thô và dữ liệu đã xử lý không có trên kho mã, theo điều kiện sử dụng dữ liệu; kho mã chứa mã, cấu hình, taxonomy, nhãn vai trò, đáp án kỹ năng, mã băm của bộ dữ liệu đã chốt và 357 kiểm thử tự động. Tệp \code{README.md} hướng dẫn từng bước và chỉ ra tệp kết quả ứng với từng con số trong báo cáo.
+
+\textbf{Cấu trúc.} \code{src/crawler} (thu thập bốn nguồn), \code{src/cleaner} (làm sạch, khử trùng, bộ lọc, thống kê chức danh), \code{src/parser} (taxonomy, trích xuất, chấm bộ trích xuất), \code{src/tasks} (ba nhiệm vụ), \code{src/analysis} (kiểm tra chất lượng, phân tích kỹ năng, chức danh và phân cụm), \code{src/pipeline} (khung điều phối và hợp đồng dữ liệu), \code{app} (ứng dụng Skill Navigator), \code{scripts} (gộp các đợt thu, kiểm tra bản chốt, hình bổ sung), \code{tests}.
+
+\textbf{Các lệnh chính} (chạy từ thư mục gốc, theo thứ tự):
+\begin{Verbatim}
+pip install -r requirements.txt
+python -m pytest -q
+
+# 1. Làm sạch, trích kỹ năng (dữ liệu thô đặt ở data/raw/)
+python -m src.pipeline --config config/pipeline.json --stage clean
+python -m src.pipeline --config config/pipeline.json --stage extract
+python scripts/freeze_data.py --check
+
+# 2. Chấm bộ trích xuất trên phần niêm phong
+python -m src.parser evaluate --gold data/evaluation/gold_jobs.reviewed.jsonl \
+    --subset holdout --output-dir reports/skill_extraction/holdout
+
+# 3. Ba nhiệm vụ, tập phân tích, gói dữ liệu cho ứng dụng
+python -m src.tasks --config config/pipeline.json
+
+# 4. Phân tích thị trường trên tập phân tích
+python -m src.pipeline --config config/pipeline_analysis_set.json --stage rq1
+python -m src.pipeline --config config/pipeline_analysis_set.json --stage analysis
+python scripts/rq4_role_recovery.py
+python scripts/eda_figures.py
+
+# 5. Ứng dụng: mở http://127.0.0.1:8765
+python -m app.server
+\end{Verbatim}
+
+Ba nhiệm vụ chạy khoảng 2,5 phút; phân tích thị trường khoảng 2 phút. Mọi bước dùng seed cố định nên chạy lại ra đúng số trong báo cáo.
+
+% =====================================================================
+\section{Đóng góp của thành viên}
+\label{app:assign}
+% =====================================================================
+\begin{table}[H]
+\centering
+\caption{Phần việc chính của từng thành viên}
+\label{tab:assign}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} X}
+\toprule
+\textbf{Thành viên} & \textbf{Phần việc} \\
+\midrule
+Nguyễn Tuấn Dương (trưởng nhóm) & Phạm vi, lược đồ và quy tắc chất lượng; khung điều phối và hợp đồng dữ liệu; bộ lọc liên quan và đọc lại tin bị loại; hướng dẫn và 300 nhãn vai trò; gán độc lập phần đo kappa của đáp án kỹ năng; ba nhiệm vụ và ứng dụng; tổng hợp báo cáo \\
+Hoàng Quốc Cường & Taxonomy và bộ trích xuất kỹ năng; duyệt đáp án kỹ năng và điền mức yêu cầu; gán độc lập phần đo kappa của nhãn vai trò; chấm bộ trích xuất \\
+Phạm Minh Đức & Làm sạch và chuẩn hoá, khử trùng, thống kê chức danh; phân tích khám phá; kiểm tra lại mã nhận diện vai trò và mức yêu cầu \\
+Hồ Nhật Triều & Phân tích kỹ năng, độ nhất quán chức danh và phân cụm; kiểm tra lại mã hồ sơ kỹ năng và gợi ý \\
+Bùi Tuấn Đạt & Crawler bốn nguồn và thu thập dữ liệu; kiểm thử ứng dụng và kịch bản trình diễn \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+
+\begin{thebibliography}{99}
+
+\bibitem{blei2003lda}
+D.~M.~Blei, A.~Y.~Ng and M.~I.~Jordan.
+\newblock ``Latent Dirichlet Allocation.''
+\newblock \emph{Journal of Machine Learning Research}, 3:993--1022, 2003.
+
+\bibitem{blondel2008louvain}
+V.~D.~Blondel, J.-L.~Guillaume, R.~Lambiotte and E.~Lefebvre.
+\newblock ``Fast unfolding of communities in large networks.''
+\newblock \emph{Journal of Statistical Mechanics: Theory and Experiment}, P10008, 2008.
+
+\bibitem{bouma2009npmi}
+G.~Bouma.
+\newblock ``Normalized (Pointwise) Mutual Information in Collocation Extraction.''
+\newblock \emph{Proceedings of GSCL}, 2009.
+
+\bibitem{cohen1960kappa}
+J.~Cohen.
+\newblock ``A Coefficient of Agreement for Nominal Scales.''
+\newblock \emph{Educational and Psychological Measurement}, 20(1):37--46, 1960.
+
+\bibitem{davies1979db}
+D.~L.~Davies and D.~W.~Bouldin.
+\newblock ``A Cluster Separation Measure.''
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 1(2):224--227, 1979.
+
+\bibitem{efron1979bootstrap}
+B.~Efron.
+\newblock ``Bootstrap Methods: Another Look at the Jackknife.''
+\newblock \emph{The Annals of Statistics}, 7(1):1--26, 1979.
+
+\bibitem{hubert1985ari}
+L.~Hubert and P.~Arabie.
+\newblock ``Comparing Partitions.''
+\newblock \emph{Journal of Classification}, 2(1):193--218, 1985.
+
+\bibitem{landis1977kappa}
+J.~R.~Landis and G.~G.~Koch.
+\newblock ``The Measurement of Observer Agreement for Categorical Data.''
+\newblock \emph{Biometrics}, 33(1):159--174, 1977.
+
+\bibitem{lange2004stability}
+T.~Lange, V.~Roth, M.~L.~Braun and J.~M.~Buhmann.
+\newblock ``Stability-Based Validation of Clustering Solutions.''
+\newblock \emph{Neural Computation}, 16(6):1299--1323, 2004.
+
+\bibitem{esco}
+European Commission.
+\newblock \emph{ESCO -- European Skills, Competences, Qualifications and Occupations}, các mục ``data engineer'', ``data scientist'', ``artificial intelligence engineer'' (ánh xạ ISCO-08 2511). Tra cứu ngày 09/11/2026.
+
+\bibitem{onet}
+U.S. Department of Labor / National Center for O*NET Development.
+\newblock \emph{O*NET OnLine}, mục 15-2051.00 Data Scientists và 15-2051.01 Business Intelligence Analysts. \url{https://www.onetonline.org}. Tra cứu ngày 09/11/2026.
+
+\bibitem{rousseeuw1987silhouette}
+P.~J.~Rousseeuw.
+\newblock ``Silhouettes: A Graphical Aid to the Interpretation and Validation of Cluster Analysis.''
+\newblock \emph{Journal of Computational and Applied Mathematics}, 20:53--65, 1987.
+
+\end{thebibliography}
+
+\end{document}
