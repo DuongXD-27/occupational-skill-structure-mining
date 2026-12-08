@@ -1,10 +1,10 @@
-"""Chốt dữ liệu: ghi mã băm sha256 của mọi tệp đầu vào và đầu ra chính vào config/data_freeze.json.
+"""Record sha256 hashes of the main inputs and outputs in config/data_freeze.json.
 
-    python scripts/freeze_data.py --note "chốt sau khi duyệt tin ITviec bị loại"
-    python scripts/freeze_data.py --check      # kiểm tra tệp hiện tại còn khớp bản chốt không
+    python scripts/freeze_data.py --check    # do the current files match the frozen data?
+    python scripts/freeze_data.py --note "..." --force   # freeze again
 
-Tệp manifest nhỏ và được commit (thư mục data/ thì không), nên ai cũng kiểm được mình đang chạy trên
-đúng bộ dữ liệu đã chốt. Kết quả báo cáo cuối chỉ được lấy từ lần chạy mà --check trả về khớp.
+data/ is not in git, but this small manifest is, so anyone can check they run on the frozen
+dataset. Reported results come only from runs where --check matches.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ FILES = [
     "data/features/job_skills.parquet",
     "data/features/job_skill_matrix.parquet",
     "taxonomy/skills_taxonomy.csv",
-    "config/pipeline_itviec.json",
+    "config/pipeline.json",
     "config/location_mapping.csv",
     "src/cleaner/relevance.py",
     "src/data_ai_terms.py",
@@ -48,7 +48,7 @@ def _counts() -> dict:
         v = c[c["relevance_flag"].astype(bool) & ~c["duplicate_flag"].astype(bool)]
         return {"raw_records": int(len(c)), "valid_records": int(len(v)),
                 "valid_by_source": {k: int(n) for k, n in v["source"].value_counts().sort_index().items()}}
-    except Exception as e:  # thiếu pandas hay tệp: vẫn ghi được mã băm
+    except Exception as e:  # hashes are still written without pandas or files
         return {"error": str(e)}
 
 
@@ -71,30 +71,30 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--note", default="")
-    ap.add_argument("--force", action="store_true", help="ghi đè bản chốt cũ")
+    ap.add_argument("--force", action="store_true", help="overwrite the existing freeze")
     a = ap.parse_args(argv)
     now = snapshot()
     if a.check:
         if not MANIFEST.exists():
-            print("Chưa có bản chốt (config/data_freeze.json).")
+            print("No freeze yet (config/data_freeze.json).")
             return 1
         frozen = json.loads(MANIFEST.read_text(encoding="utf-8"))["files"]
         bad = [rel for rel, v in frozen.items() if (now.get(rel) or {}).get("sha256") != (v or {}).get("sha256")]
         for rel in bad:
-            print(f"KHÁC: {rel}")
-        print("Khớp bản chốt." if not bad else f"{len(bad)} tệp khác bản chốt.")
+            print(f"DIFFERENT: {rel}")
+        print("Matches the frozen data." if not bad else f"{len(bad)} file(s) differ from the freeze.")
         return 0 if not bad else 2
     missing = [rel for rel, v in now.items() if v is None]
     if missing:
-        print("Thiếu tệp: " + ", ".join(missing))
+        print("Missing files: " + ", ".join(missing))
         return 1
     if MANIFEST.exists() and not a.force:
-        print("Đã có bản chốt; thêm --force nếu thật sự muốn chốt lại (và ghi lý do vào --note).")
+        print("Already frozen; use --force to freeze again (and give a reason in --note).")
         return 1
     doc = {"frozen_at": dt.datetime.now(dt.timezone.utc).isoformat(), "note": a.note, "git_head": _git_head(),
            "python": sys.version.split()[0], "counts": _counts(), "files": now}
     MANIFEST.write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"Đã ghi {MANIFEST.relative_to(ROOT)}: {doc['counts']}")
+    print(f"Wrote {MANIFEST.relative_to(ROOT)}: {doc['counts']}")
     return 0
 
 
