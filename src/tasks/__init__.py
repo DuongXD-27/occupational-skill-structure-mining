@@ -1,1 +1,1 @@
-"""Nhiệm vụ 1–3: nhận diện vai trò, kỹ năng bắt buộc/ưu tiên, đối chiếu và gợi ý (report/main.tex)."""
+"""Tasks 1-3: role identification, required/preferred skills, matching and recommendation."""
