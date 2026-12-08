@@ -1,10 +1,11 @@
-"""Phần dùng chung cho Nhiệm vụ 1–3 (report/main.tex, mục nhận diện nhóm việc và giao thức đánh giá).
+"""Shared code for tasks 1-3.
 
-- Danh mục vai trò trong phạm vi Data/AI: DA, DE, DS, MLE, AIE và OTHER (không phải việc Data/AI).
-- Chia train/test cố định bằng hàm băm của job_id: không ai chọn tay tin nào vào tập test.
-- Khoảng tin cậy bootstrap 95% bốc lại theo *tin*.
-- Đọc bảng sạch, kỹ năng, nhãn người; tính kỹ năng cho cả tin bị bộ lọc loại (mẫu gán nhãn có các tin này).
-- Nhãn yếu suy từ chức danh: mốc "chỉ đọc chức danh" của Nhiệm vụ 1 và nhãn huấn luyện khi chưa có nhãn người.
+- Roles: DA, DE, DS, MLE, AIE and OTHER (not a Data/AI job).
+- Fixed train/test split by hash of job_id; nobody picks test postings by hand.
+- 95% bootstrap CIs resampling postings.
+- Loads the clean table, skills and human labels; extracts skills for excluded postings too
+  (the labelling sample contains them).
+- Weak labels from titles: the "title only" baseline and fallback training labels.
 """
 from __future__ import annotations
 
@@ -25,15 +26,15 @@ ROOT = Path(__file__).resolve().parents[2]
 ROLES = ["DA", "DE", "DS", "MLE", "AIE", "OTHER"]
 DATA_ROLES = ["DA", "DE", "DS", "MLE", "AIE"]
 ROLE_NAMES = {
-    "DA": "Phân tích dữ liệu & BI",
-    "DE": "Kỹ nghệ dữ liệu",
-    "DS": "Khoa học dữ liệu",
-    "MLE": "Kỹ sư học máy (gồm MLOps)",
-    "AIE": "Kỹ sư ứng dụng AI (LLM)",
-    "OTHER": "Không phải việc Data/AI",
+    "DA": "Data analysis & BI",
+    "DE": "Data engineering",
+    "DS": "Data science",
+    "MLE": "Machine learning engineering (incl. MLOps)",
+    "AIE": "AI application engineering (LLM)",
+    "OTHER": "Not a Data/AI job",
 }
-# Nhãn của hướng dẫn v1 (07/11) không còn dùng. BA nghiệp vụ là OTHER; BA làm SQL/dashboard
-# đã được hướng dẫn gán DA ngay từ v1, nên đổi BA -> OTHER không làm mất tin DA nào.
+# Labels from the first guideline version. Business BAs are OTHER; BAs doing SQL/dashboards were
+# already labelled DA, so mapping BA -> OTHER loses no DA posting.
 LEGACY_ROLE_MAP = {"BA": "OTHER"}
 
 SPLIT_SALT = "role-split-v1:"
@@ -42,14 +43,14 @@ SEED = 42
 BOOTSTRAP_ITERATIONS = 5000
 
 
-# ---------------------------------------------------------------- chia tập, khoảng tin cậy
+# ---------------------------------------------------------------- split, confidence intervals
 
 def stable_hash(text: str, salt: str = "") -> int:
     return int(hashlib.sha256((salt + text).encode("utf-8")).hexdigest()[:12], 16)
 
 
 def split_of(job_id: str, salt: str = SPLIT_SALT, test_share: float = TEST_SHARE) -> str:
-    """'test' hoặc 'train', chỉ phụ thuộc job_id."""
+    """'test' or 'train', from job_id only."""
     return "test" if (stable_hash(job_id, salt) % 10_000) < test_share * 10_000 else "train"
 
 
@@ -69,7 +70,7 @@ def per_class_f1(y_true: Sequence[str], y_pred: Sequence[str], labels: Sequence[
 
 
 def macro_f1(y_true: Sequence[str], y_pred: Sequence[str], labels: Optional[Sequence[str]] = None) -> float:
-    """Macro-F1 trên các lớp có mặt trong đáp án (lớp không có tin nào không kéo điểm về 0)."""
+    """Macro-F1 over classes present in the truth (absent classes do not count as 0)."""
     t = list(y_true)
     labels = [c for c in (labels or ROLES) if c in set(t)]
     if not labels:
@@ -84,7 +85,7 @@ def bootstrap_ci(
     seed: int = SEED,
     alpha: float = 0.05,
 ) -> tuple[float, float]:
-    """Khoảng tin cậy phân vị cho stat(chỉ số các tin được bốc). Bốc lại theo tin, có hoàn lại."""
+    """Percentile CI of stat(resampled indices), resampling postings with replacement."""
     if n == 0:
         return (float("nan"), float("nan"))
     rng = np.random.default_rng(seed)
@@ -92,7 +93,7 @@ def bootstrap_ci(
     for _ in range(iterations):
         idx = rng.integers(0, n, size=n)
         v = stat(idx)
-        if v == v:  # bỏ NaN
+        if v == v:  # skip NaN
             vals.append(v)
     if not vals:
         return (float("nan"), float("nan"))
@@ -107,7 +108,7 @@ def score_predictions(
     iterations: int = BOOTSTRAP_ITERATIONS,
     seed: int = SEED,
 ) -> dict:
-    """Macro-F1 kèm khoảng tin cậy, F1 từng lớp và độ chính xác."""
+    """Macro-F1 with CI, per-class F1 and accuracy."""
     t = np.asarray(list(y_true), dtype=object)
     p = np.asarray(list(y_pred), dtype=object)
     labels = [c for c in labels if c in set(t)]
@@ -129,7 +130,7 @@ def paired_difference_ci(
     iterations: int = BOOTSTRAP_ITERATIONS,
     seed: int = SEED,
 ) -> dict:
-    """Hiệu macro-F1 (a - b) trên cùng các lần bốc; a 'tốt hơn' b khi cả khoảng nằm trên 0."""
+    """Paired macro-F1 difference (a - b) on the same resamples; a is better if the CI is above 0."""
     t = np.asarray(list(y_true), dtype=object)
     a = np.asarray(list(pred_a), dtype=object)
     b = np.asarray(list(pred_b), dtype=object)
@@ -145,11 +146,11 @@ def confusion(y_true: Sequence[str], y_pred: Sequence[str], labels: Sequence[str
     return m.reindex(index=list(labels), columns=list(labels), fill_value=0)
 
 
-# ---------------------------------------------------------------- nhãn yếu từ chức danh
+# ---------------------------------------------------------------- weak labels from titles
 
-# Thứ tự là luật: vế nào khớp trước thì thắng. Chức danh "Data Scientist (Machine Learning)" là DS;
-# "AI Engineer (LLM)" là AIE; "AI/ML Engineer" là MLE vì có ML; chữ "AI" trơn đứng cuối và là AIE
-# (khảo sát 12/11: khoảng 26/30 tin "AI Engineer" của ITviec làm ứng dụng LLM).
+# Order matters: the first match wins. "Data Scientist (Machine Learning)" is DS, "AI Engineer (LLM)"
+# is AIE, "AI/ML Engineer" is MLE (has ML); plain "AI" comes last and means AIE (about 26/30
+# ITviec "AI Engineer" postings checked were LLM application work).
 _TITLE_RULES: list[tuple[str, str]] = [
     ("AIE", r"\b(llms?|genai|gen\s*ai|generative|rag|ai\s+agents?|agentic|prompt|chatbot|conversational\s+ai)\b"),
     ("DS", r"\b(data\s+scien\w*|khoa\s+hoc\s+du\s+lieu|quant\w*|dinh\s+luong|statistic\w*|thong\s+ke|"
@@ -170,7 +171,7 @@ _TITLE_RULES_RE = [(role, re.compile(rx)) for role, rx in _TITLE_RULES]
 
 
 def title_rule_role(title: Optional[str]) -> str:
-    """Mốc 'chỉ đọc chức danh': vai trò đoán từ chức danh, OTHER nếu không có thuật ngữ nào."""
+    """Title-only baseline: role guessed from the title, OTHER if no term matches."""
     t = fold(title)
     for role, rx in _TITLE_RULES_RE:
         if rx.search(t):
@@ -178,14 +179,14 @@ def title_rule_role(title: Optional[str]) -> str:
     return "OTHER"
 
 
-# ---------------------------------------------------------------- dữ liệu
+# ---------------------------------------------------------------- data
 
 @dataclass
 class TaskData:
-    """Mọi tin không trùng (kể cả tin bị bộ lọc loại) cùng kỹ năng của chúng.
+    """All non-duplicate postings (excluded ones too) with their skills.
 
-    jobs: một dòng mỗi tin, cột job_id, source, title, text, valid (qua bộ lọc), weak_role, split.
-    M: ma trận nhị phân job × skill (canonical_name), cùng thứ tự với jobs.
+    jobs: one row per posting: job_id, source, title, text, valid (passed the filter), weak_role, split.
+    M: binary job x skill matrix (canonical names), same order as jobs.
     """
     jobs: pd.DataFrame
     M: pd.DataFrame
@@ -206,7 +207,7 @@ def load_task_data(
     include_excluded: bool = True,
     cache_path: Optional[str | Path] = None,
 ) -> TaskData:
-    """Đọc bảng sạch; kỹ năng của tin hợp lệ lấy từ job_skills, tin bị loại thì trích lại tại chỗ."""
+    """Clean table; skills of valid postings from job_skills, excluded ones extracted here."""
     clean = pd.read_parquet(clean_path)
     clean = clean[~clean["duplicate_flag"].astype(bool)].copy()
     clean["valid"] = clean["relevance_flag"].astype(bool)
@@ -241,10 +242,9 @@ def load_task_data(
 
 
 def _extract_missing(rows: pd.DataFrame, taxonomy_path, cache_path) -> dict[str, list[str]]:
-    """Trích kỹ năng cho tin không có trong job_skills (tin bị bộ lọc loại).
+    """Extract skills for postings missing from job_skills (excluded by the filter).
 
-    Kết quả được nhớ theo (sha256 văn bản, sha256 taxonomy) trong cache_path nếu có, vì trích
-    khoảng 1.600 tin mất cỡ nửa phút.
+    Cached by (text sha256, taxonomy sha256) in cache_path; ~1,600 postings take about 30 s.
     """
     from src.parser.skill_extractor import DEFAULT_TAXONOMY, SkillExtractor, document_text
     tax = Path(taxonomy_path or DEFAULT_TAXONOMY)
@@ -284,7 +284,7 @@ def skill_matrix(job_ids: Iterable[str], skill_lists: Iterable[Sequence[str]]) -
 
 
 def load_human_labels(path: str | Path = ROOT / "data/labels/role_labels.csv") -> pd.DataFrame:
-    """Nhãn cuối từ scripts/merge_role_labels.py: job_id, role. Bỏ tin còn bất đồng."""
+    """Final human role labels: job_id, role. Unresolved conflicts are dropped."""
     path = Path(path)
     if not path.exists():
         return pd.DataFrame(columns=["job_id", "role", "unsure"])
@@ -293,7 +293,7 @@ def load_human_labels(path: str | Path = ROOT / "data/labels/role_labels.csv") -
     role = df["primary"].map(lambda r: LEGACY_ROLE_MAP.get(r, r))
     bad = sorted(set(role) - set(ROLES))
     if bad:
-        raise ValueError(f"{path}: vai trò không hợp lệ {bad}")
+        raise ValueError(f"{path}: invalid role {bad}")
     unsure = df["unsure"].astype(str).str.lower().isin(["true", "1"]) if "unsure" in df else False
     return pd.DataFrame({"job_id": df["job_id"].values, "role": role.values, "unsure": np.asarray(unsure)})
 
