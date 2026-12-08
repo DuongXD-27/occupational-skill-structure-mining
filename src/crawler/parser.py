@@ -1,11 +1,7 @@
-"""
-Parser module for ITviec job postings.
-Emits records in the 22-field schema (report/main.tex §3.3). Raw fields
-(`raw_job_title`, `company`, `raw_location`, `raw_experience`,
-`job_description`, `job_requirements`) keep the text exactly as rendered on the
-source page: no trimming or whitespace normalization. Cleanup belongs to the
-cleaner's derived fields. Salary and education are not collected (decision
-2026-10-04, report/main.tex appendix B).
+"""ITviec detail-page parser.
+
+Emits the 22-field record schema. Raw fields keep the text exactly as rendered on the
+page (no trimming); cleanup happens in the cleaner. Salary and education are not collected.
 """
 
 import hashlib
@@ -77,9 +73,9 @@ BLOCK_TAGS = {
 
 
 def rendered_text(node, skip=None) -> str:
-    """Văn bản của node như trình duyệt hiển thị: giữ nguyên chữ và khoảng trắng nguồn,
-    chỉ thêm xuống dòng ở ranh giới thẻ khối và <br> (để "<li>BI</li><li>SQL</li>"
-    không thành "BISQL"). Bỏ qua script/style/comment và node `skip`."""
+    """Node text as a browser shows it: source text and spacing kept, newlines added at
+    block tags and <br> (so "<li>BI</li><li>SQL</li>" does not become "BISQL").
+    Skips script/style/comments and the `skip` node."""
     out: list[str] = []
 
     def newline():
@@ -171,14 +167,9 @@ def extract_raw_job_title(
 
 
 def _jsonld_experience(json_ld_data: Dict[str, Any]) -> Optional[str]:
-    """ITviec JSON-LD `experienceRequirements` (verified on live pages 09/11/2026).
-
-    The page body shows no experience badge; the only machine-readable value is
-    the JSON-LD field, which takes one of two shapes:
-      {"@type": "OccupationalExperienceRequirements", "monthsOfExperience": 37}
-      "No requirements"
-    The month count is emitted as "<n> months" (the source number, unchanged);
-    a string is emitted verbatim unless it is a work-mode/metadata string.
+    """ITviec JSON-LD `experienceRequirements`: either
+    {"@type": "OccupationalExperienceRequirements", "monthsOfExperience": 37} -> "37 months"
+    or a plain string such as "No requirements" (kept unless it is work-mode metadata).
     """
     exp = json_ld_data.get("experienceRequirements")
     if isinstance(exp, list):
@@ -256,12 +247,10 @@ def _address_parts(addr: Any) -> list:
 
 
 def extract_location(soup: BeautifulSoup, json_ld_data: Dict[str, Any]) -> Optional[str]:
-    """Extract raw location from JSON-LD jobLocation.
+    """Raw location from JSON-LD jobLocation, one "locality, region" per place.
 
-    ITviec writes addressLocality = "Not Available" for many postings while
-    addressRegion (the city) is always filled (verified on live pages 09/11/2026),
-    so each place contributes "locality, region" with placeholders dropped,
-    e.g. "Quận 7, Hồ Chí Minh" or "Hồ Chí Minh". Several places are joined with ", ".
+    ITviec often sets addressLocality = "Not Available", so placeholders are dropped:
+    "Quận 7, Hồ Chí Minh" or "Hồ Chí Minh". Places are joined with ", ".
     """
     job_loc = json_ld_data.get("jobLocation")
     places = job_loc if isinstance(job_loc, list) else [job_loc]
@@ -357,14 +346,14 @@ def parse_job_html(
     raw_experience = extract_raw_experience(soup, json_ld_data)
     job_description, job_requirements = extract_descriptions(soup, json_ld_data)
 
-    # 5. Schema Validation Rules (§4 & §14):
+    # 5. Schema validation:
     # Must have raw_job_title and at least one of job_description or job_requirements
     if not raw_job_title:
         return False, None, "Missing mandatory field: raw_job_title"
     if not job_description and not job_requirements:
         return False, None, "Missing both job_description and job_requirements"
 
-    # 6. Construct the 22-field record (report/main.tex §3.3)
+    # 6. Build the 22-field record
     record = {
         "job_id": job_id,
         "source": "ITviec",
