@@ -1,4 +1,4 @@
-"""Kiểm thử Nhiệm vụ 1–3 và ứng dụng trên dữ liệu tổng hợp nhỏ (không cần dữ liệu thật)."""
+"""Tasks 1-3 and the app on small synthetic data (no real data needed)."""
 import json
 
 import numpy as np
@@ -8,7 +8,7 @@ import pytest
 from src.tasks import common, core_skills, recommend, requirement_level as rl, role_classifier
 from src.tasks.common import TaskData, skill_matrix, split_of, title_rule_role
 
-# ---------------------------------------------------------------- dữ liệu tổng hợp
+# ---------------------------------------------------------------- synthetic data
 
 PROFILES = {
     "DA": (["SQL", "Power BI", "Tableau", "Microsoft Excel", "Data Visualization"],
@@ -38,7 +38,7 @@ def synthetic(n_per_role=30, seed=0, misleading_titles=0.2):
             keep = [s for s in base if rng.random() < 0.85] or base[:1]
             noise = [s for s in ("Git", "Communication", "English") if rng.random() < 0.3]
             title = TITLES[role]
-            if rng.random() < misleading_titles:                # chức danh đánh lừa
+            if rng.random() < misleading_titles:                # misleading title
                 title = TITLES[roles[(roles.index(role) + 1) % len(roles)]]
             jid = f"{role.lower()}{i:03d}"
             rows.append({"job_id": jid, "source": ["ITviec", "TopCV"][i % 2], "title": title, "normalized_title": title,
@@ -93,7 +93,7 @@ def test_legacy_ba_label_becomes_other(tmp_path):
     assert dict(zip(h["job_id"], h["role"])) == {"a": "OTHER", "b": "DA"}
 
 
-# ---------------------------------------------------------------- Nhiệm vụ 1
+# ---------------------------------------------------------------- task 1
 
 def test_task1_with_human_labels_beats_majority_and_title():
     data, human = synthetic()
@@ -115,17 +115,54 @@ def test_task1_without_labels_runs_on_weak_labels():
 
 def test_final_model_and_role_assignment(tmp_path):
     data, human = synthetic(n_per_role=15)
-    m = role_classifier.fit_final_model(data, human.iloc[::2])
+    m = role_classifier.fit_final_model(data, human.iloc[::2], "skills_logreg")
+    assert m.trained_on == "human" and m.features == "skills"
     m.save(tmp_path / "m.pkl")
     m2 = role_classifier.RoleModel.load(tmp_path / "m.pkl")
     a = role_classifier.assign_roles(data, m2, human.iloc[::2])
-    assert (a.loc[a["role_source"] == "human", "role"].values ==
-            human.set_index("job_id").loc[a.loc[a["role_source"] == "human", "job_id"], "role"].values).all()
+    hs = a[a["role_source"] == "human"]
+    assert (hs["role"].values == human.set_index("job_id").loc[hs["job_id"], "role"].values).all()
+    assert (a["analysis_set"] == (a["valid"] & (a["role"] != "OTHER"))).all()
     p = m2.predict_proba([PROFILES["DE"][1]], [PROFILES["DE"][0]]).iloc[0]
     assert p.idxmax() == "DE"
+    t = role_classifier.fit_final_model(data, None, "text_tfidf_logreg")
+    assert t.trained_on == "weak" and t.predict_proba([PROFILES["DA"][1]], [[]]).iloc[0].idxmax() == "DA"
 
 
-# ---------------------------------------------------------------- Nhiệm vụ 2A
+def test_best_supervised_picks_human_trained_method():
+    scores = pd.DataFrame([
+        {"method": "skills_rf@weak", "family": "supervised", "trained_on": "weak", "macro_f1": 0.9},
+        {"method": "text_tfidf_logreg@human", "family": "supervised", "trained_on": "human", "macro_f1": 0.7},
+        {"method": "skills_logreg@human", "family": "supervised", "trained_on": "human", "macro_f1": 0.6},
+        {"method": "title_rule", "family": "baseline", "trained_on": "none", "macro_f1": 0.95}])
+    assert role_classifier.best_supervised(scores) == "text_tfidf_logreg"
+    assert role_classifier.best_supervised(scores.iloc[[0, 3]]) == "skills_logreg"
+
+
+def test_cross_validation_predicts_every_labeled_job_once():
+    data, human = synthetic(n_per_role=12)
+    cv, oof = role_classifier.cross_validate(data, human, iterations=100)
+    assert len(oof) == len(human) and oof["job_id"].is_unique
+    assert set(cv["method"]) == {"title_rule", "skills_logreg", "skills_rf", "text_tfidf_logreg"}
+    s = cv.set_index("method")
+    assert s.loc["skills_logreg", "n"] == len(human) and s.loc["skills_logreg", "macro_f1"] > 0.8
+
+
+def test_filter_evaluation_two_stages():
+    sample = pd.DataFrame({"job_id": list("abcdefgh"),
+                           "stratum": ["kept"] * 6 + ["excluded"] * 2,
+                           "source": ["S"] * 8, "weight": [1.0] * 6 + [10.0, 10.0]})
+    human = pd.DataFrame({"job_id": list("abcdefgh"), "role": ["DA", "DE", "AIE", "OTHER", "OTHER", "DA", "OTHER", "DE"]})
+    oof = pd.DataFrame({"job_id": list("abcdef"), "m": ["DA", "DE", "OTHER", "OTHER", "DA", "DA"]})
+    f = role_classifier.filter_evaluation(sample, human, oof, "m")
+    assert f["stage1"]["kept_precision"] == pytest.approx(4 / 6)
+    assert f["stage1"]["excluded_data_rate"] == 0.5 and f["stage1"]["excluded_data_estimated_count"] == 10.0
+    s2 = f["stage2"]
+    assert s2["passed_n"] == 4 and s2["precision_after"] == pytest.approx(3 / 4)
+    assert s2["data_ai_retained"] == pytest.approx(3 / 4) and s2["other_removed"] == pytest.approx(1 / 2)
+
+
+# ---------------------------------------------------------------- task 2A
 
 def test_levels_from_sections_and_keywords():
     doc = rl.make_document("j", "Data Engineer",
@@ -172,15 +209,15 @@ def test_gold_levels_draft_roundtrip_and_evaluation(tmp_path):
     assert rl.evaluate(rl.load_gold_levels(out))["status"] == "no_gold_levels"
     filled = pd.read_csv(out, dtype=str).fillna("")
     filled["level"] = filled["draft_level"]
-    filled.loc[0, "note"] = "đã xem"
+    filled.loc[0, "note"] = "checked"
     filled.to_csv(out, index=False)
-    again = rl.draft_gold_levels(gold, out)               # chạy lại không mất phần người đã điền
-    assert (again["level"] == again["draft_level"]).all() and again.loc[0, "note"] == "đã xem"
+    again = rl.draft_gold_levels(gold, out)               # rerun keeps what reviewers filled in
+    assert (again["level"] == again["draft_level"]).all() and again.loc[0, "note"] == "checked"
     ev = rl.evaluate(rl.load_gold_levels(out), iterations=100)
     assert ev["status"] == "ok" and ev["methods"]["section_keyword"]["macro_f1"] == 1.0
 
 
-# ---------------------------------------------------------------- Nhiệm vụ 2B
+# ---------------------------------------------------------------- task 2B
 
 def _levels_roles(n=40):
     rows, roles = [], []
@@ -198,11 +235,11 @@ def test_core_nice_distinctive_and_stability():
     levels, roles = _levels_roles()
     t, sizes = core_skills.role_skill_table(levels, roles, iterations=100)
     s = core_skills.summary(t)
-    assert set(s) == set(common.DATA_ROLES)                       # OTHER không phân tích
+    assert set(s) == set(common.DATA_ROLES)                       # OTHER is not profiled
     assert s["DE"]["core"][:2] == ["Apache Spark", "SQL"] or set(s["DE"]["core"][:2]) == {"SQL", "Apache Spark"}
     assert "Data Warehouse" in s["DE"]["nice_to_have"]
     assert "Apache Airflow" in s["DE"]["distinctive"] and "Data Warehouse" not in s["DE"]["core"]
-    # SQL bắt buộc ở mọi tin DE nhưng chỉ ở 1/4 tin của các vai trò khác: lift 4, nên vẫn là đặc trưng
+    # SQL is required in every DE posting but 1/4 elsewhere: lift 4, so distinctive
     row = t[(t["role"] == "DE") & (t["skill"] == "SQL")].iloc[0]
     assert row["lift"] == pytest.approx(4.0) and row["core_stability"] == 1.0
     assert sizes.set_index("role").loc["DA", "analysed"]
@@ -216,7 +253,7 @@ def test_small_role_is_not_analysed():
     assert "DS" not in set(t["role"]) and not sizes.set_index("role").loc["DS", "analysed"]
 
 
-# ---------------------------------------------------------------- Nhiệm vụ 3
+# ---------------------------------------------------------------- task 3
 
 def test_profiles_match_and_recommendation():
     levels, roles = _levels_roles()
@@ -240,7 +277,7 @@ def test_masked_evaluation_beats_popularity():
     assert ev["methods"]["role_aware"]["recall_at_k"] > ev["methods"]["popularity"]["recall_at_k"]
 
 
-# ---------------------------------------------------------------- chạy toàn bộ và ứng dụng
+# ---------------------------------------------------------------- full run and app
 
 def test_end_to_end_run_and_app(tmp_path):
     data, human = synthetic(n_per_role=25)
@@ -263,9 +300,15 @@ def test_end_to_end_run_and_app(tmp_path):
     pd.DataFrame({"job_id": human["job_id"], "primary": human["role"], "status": "single"}).to_csv(labels, index=False)
     from src.tasks.run import run
     out = tmp_path / "out"
-    s = run(cfg, labels, tmp_path / "nogold.jsonl", tmp_path / "gl.csv", tmp_path / "nollm.csv", out,
-            iterations=100, stability_iterations=50, log=lambda *_: None)
+    sample = tmp_path / "sample.csv"
+    pd.DataFrame({"job_id": human["job_id"], "batch": "B1", "stratum": np.where(j["valid"], "kept", "excluded"),
+                  "source": j["source"], "weight": 1.0}).to_csv(sample, index=False)
+    s = run(cfg, labels, tmp_path / "nogold.jsonl", tmp_path / "gl.csv", out,
+            iterations=100, stability_iterations=50, log=lambda *_: None, sample_path=sample)
     assert s["basis"] == "human" and (out / "app_bundle.pkl").exists()
+    assert (out / "task1/cv_scores.csv").exists() and (out / "task1/filter_evaluation.json").exists()
+    aset = pd.read_csv(out / "analysis_set.csv")
+    assert len(aset) == s["task1"]["analysis_set_n"] and "OTHER" not in set(aset["role"])
     assert (out / "task1/scores.csv").exists() and (out / "task2/role_skills.csv").exists()
 
     from app.server import Navigator
@@ -276,4 +319,20 @@ def test_end_to_end_run_and_app(tmp_path):
     assert lv["SQL"] == "required" and lv["Docker"] == "preferred"
     assert nav.match(["SQL", "Power BI", "Tableau"])["ranking"][0]["role"] == "DA"
     assert nav.role("DE")["n_jobs"] > 0
+    titles = nav.role("DE")["titles"]           # common titles: non-empty {title: count}
+    assert titles and all(isinstance(k, str) and isinstance(v, int) for k, v in titles.items())
     json.dumps(nav.meta())
+
+
+def test_analysis_restricted_to_two_stage_set(tmp_path):
+    from src.analysis.report import restrict_to_analysis_set
+    M = pd.DataFrame({"SQL": [1, 0, 1], "Python": [0, 1, 1]}, index=pd.Index(["a", "b", "c"], name="job_id"))
+    titles = pd.Series(["Data Analyst", "AI Engineer", "Java Dev"], index=M.index)
+    p = tmp_path / "aset.csv"
+    pd.DataFrame({"job_id": ["a", "b"], "role": ["DA", "AIE"]}).to_csv(p, index=False)
+    M2, t2 = restrict_to_analysis_set(M, titles, str(p), tmp_path / "out")
+    assert list(M2.index) == ["a", "b"] and list(t2.index) == ["a", "b"]
+    used = json.loads((tmp_path / "out/analysis_set_used.json").read_text(encoding="utf-8"))
+    assert used["jobs_used"] == 2 and used["jobs_in_matrix_before"] == 3
+    with pytest.raises(FileNotFoundError):
+        restrict_to_analysis_set(M, titles, str(tmp_path / "missing.csv"), tmp_path / "out")
