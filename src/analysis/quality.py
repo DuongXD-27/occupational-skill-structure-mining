@@ -1,17 +1,9 @@
-"""Tám kiểm tra chất lượng chạy TRƯỚC mọi phân tích (analysis_spec §9).
+"""Eight data-quality checks run before any analysis (thresholds in config.py).
 
-Đặc tả nói "tám kiểm tra" nhưng không liệt kê; danh sách dưới đây là ĐỀ XUẤT
-chờ Leader duyệt (ngưỡng ở config.py). Ý chung: bắt những lỗi kỹ thuật làm kết
-quả nghiêng đúng về phía kết luận nhóm đang chờ đợi — trích xuất yếu làm danh
-sách skill ngắn, danh sách ngắn làm mọi tin trông khác nhau, thổi phồng độ phân
-tán (RQ3) và làm yếu mọi liên kết (RQ2).
-
-Hợp đồng pipeline (src/pipeline/contracts.py) đã chặn lỗi cấu trúc: đủ 22 trường,
-ma trận khớp extracted_skills, ô 0/1. Các kiểm tra ở đây đo CHẤT LƯỢNG nội dung,
-nên vẫn có ích khi chạy ngoài pipeline (scripts/run_analysis.py).
-
-Một kiểm tra thất bại -> RQ2–RQ4 bị `skipped`, trả việc về khâu thu thập/làm sạch/
-trích xuất; không con số nào được đưa vào báo cáo.
+They catch technical problems that would bias the results: weak extraction makes skill
+lists short, short lists make postings look different and weaken every association.
+Structural problems are already stopped by the pipeline contracts. Any failed check
+skips the analysis steps.
 """
 import hashlib
 
@@ -35,8 +27,8 @@ def _text(row):
 
 
 def run_checks(clean, skills):
-    """clean: bảng sạch 22 trường; skills: bảng (job_id, extracted_skills, skill_count)
-    do bước trích xuất xuất ra. Trả DataFrame một dòng mỗi kiểm tra."""
+    """clean: 22-field clean table; skills: (job_id, extracted_skills, skill_count).
+    Returns one row per check."""
     ok = valid_records(clean)
     n = len(ok)
     sk = skills.set_index("job_id")
@@ -46,63 +38,63 @@ def run_checks(clean, skills):
         rows.append({"check": code, "name": name, "value": value, "threshold": threshold,
                      "passed": bool(passed), "detail": detail})
 
-    # QC1 — mọi tin hợp lệ đều có dòng skill, không thừa, không thiếu
+    # QC1: every valid posting has exactly one skill row
     ids_ok, ids_skill = set(ok["job_id"]), set(sk.index)
-    thieu, thua = ids_ok - ids_skill, ids_skill - ids_ok
-    add("QC1", "job_id khớp giữa bảng sạch và bảng skill", len(thieu) + len(thua), "0 lệch",
-        not thieu and not thua and sk.index.is_unique,
-        f"thiếu {len(thieu)}, thừa {len(thua)}, trùng {int(sk.index.duplicated().sum())}")
+    missing, extra = ids_ok - ids_skill, ids_skill - ids_ok
+    add("QC1", "job_id matches between clean and skill tables", len(missing) + len(extra), "0 mismatches",
+        not missing and not extra and sk.index.is_unique,
+        f"missing {len(missing)}, extra {len(extra)}, duplicated {int(sk.index.duplicated().sum())}")
 
     lists = sk.reindex(sorted(ids_ok & ids_skill))["extracted_skills"].map(_skill_list)
 
-    # QC2 — null = bộ trích xuất chưa chạy (khác [] = tin viết kém), spec §2
-    so_null = int(lists.isna().sum())
-    add("QC2", "extracted_skills không null", so_null, "0", so_null == 0)
+    # QC2: null means the extractor did not run ([] just means a poor posting)
+    n_null = int(lists.isna().sum())
+    add("QC2", "extracted_skills not null", n_null, "0", n_null == 0)
 
     lens = lists.dropna().map(len)
-    # QC3 — trích xuất quá yếu
-    tb = round(float(lens.mean()), 2) if len(lens) else 0.0
-    add("QC3", "số skill trung bình mỗi tin", tb, f"≥ {config.QC_MIN_MEAN_SKILLS}",
-        tb >= config.QC_MIN_MEAN_SKILLS, f"trung vị {lens.median() if len(lens) else 0}")
+    # QC3: extraction too weak
+    mean = round(float(lens.mean()), 2) if len(lens) else 0.0
+    add("QC3", "mean skills per posting", mean, f">= {config.QC_MIN_MEAN_SKILLS}",
+        mean >= config.QC_MIN_MEAN_SKILLS, f"median {lens.median() if len(lens) else 0}")
 
-    # QC4 — quá nhiều tin không bắt được skill nào
-    ty_le_0 = round(float((lens == 0).mean()), 4) if len(lens) else 1.0
-    add("QC4", "tỉ lệ tin không có skill", ty_le_0, f"≤ {config.QC_MAX_ZERO_SKILL_SHARE}",
-        ty_le_0 <= config.QC_MAX_ZERO_SKILL_SHARE)
+    # QC4: too many postings without any skill
+    zero_share = round(float((lens == 0).mean()), 4) if len(lens) else 1.0
+    add("QC4", "share of postings with no skill", zero_share, f"<= {config.QC_MAX_ZERO_SKILL_SHARE}",
+        zero_share <= config.QC_MAX_ZERO_SKILL_SHARE)
 
-    # QC5 — skill có mặt gần như mọi tin: alias quá rộng hoặc bắt nhầm từ chung
-    dem = pd.Series([s for l in lists.dropna() for s in set(l)]).value_counts()
-    top_share = round(float(dem.iloc[0] / len(lens)), 4) if len(dem) and len(lens) else 0.0
-    add("QC5", "tỉ lệ tin của skill phổ biến nhất", top_share, f"≤ {config.QC_MAX_SKILL_SHARE}",
-        top_share <= config.QC_MAX_SKILL_SHARE, str(dem.index[0]) if len(dem) else "")
+    # QC5: a skill in almost every posting means an alias is too broad
+    counts = pd.Series([s for l in lists.dropna() for s in set(l)]).value_counts()
+    top_share = round(float(counts.iloc[0] / len(lens)), 4) if len(counts) and len(lens) else 0.0
+    add("QC5", "share of postings with the most common skill", top_share, f"<= {config.QC_MAX_SKILL_SHARE}",
+        top_share <= config.QC_MAX_SKILL_SHARE, str(counts.index[0]) if len(counts) else "")
 
-    # QC6 — trùng còn sót sau bước khử trùng (cùng công ty + title chuẩn + nội dung)
+    # QC6: duplicates left after dedup (same company + title + text)
     if n:
-        khoa = ok.apply(lambda r: (str(r.get("company") or "").strip().lower(),
-                                   str(r.get("normalized_job_title") or "").strip().lower(),
-                                   hashlib.sha1(" ".join(_text(r).lower().split()).encode()).hexdigest()),
-                        axis=1)
-        so_trung = int(khoa.duplicated().sum())
+        key = ok.apply(lambda r: (str(r.get("company") or "").strip().lower(),
+                                  str(r.get("normalized_job_title") or "").strip().lower(),
+                                  hashlib.sha1(" ".join(_text(r).lower().split()).encode()).hexdigest()),
+                       axis=1)
+        n_dup = int(key.duplicated().sum())
     else:
-        so_trung = 0
-    ty_le_trung = round(so_trung / n, 4) if n else 0.0
-    add("QC6", "tỉ lệ trùng còn sót trong tin hợp lệ", ty_le_trung,
-        f"≤ {config.QC_MAX_RESIDUAL_DUP_SHARE}", ty_le_trung <= config.QC_MAX_RESIDUAL_DUP_SHARE,
-        f"{so_trung} tin")
+        n_dup = 0
+    dup_share = round(n_dup / n, 4) if n else 0.0
+    add("QC6", "residual duplicate share among valid postings", dup_share,
+        f"<= {config.QC_MAX_RESIDUAL_DUP_SHARE}", dup_share <= config.QC_MAX_RESIDUAL_DUP_SHARE,
+        f"{n_dup} postings")
 
-    # QC7 — crawler lấy thiếu nội dung: văn bản quá ngắn thì không có gì để trích skill
-    do_dai = ok.apply(lambda r: len(_text(r)), axis=1) if n else pd.Series(dtype=int)
-    trung_vi = int(do_dai.median()) if n else 0
-    add("QC7", "độ dài trung vị mô tả + yêu cầu (ký tự)", trung_vi,
-        f"≥ {config.QC_MIN_MEDIAN_TEXT_CHARS}", trung_vi >= config.QC_MIN_MEDIAN_TEXT_CHARS)
+    # QC7: very short text means the crawler missed content
+    length = ok.apply(lambda r: len(_text(r)), axis=1) if n else pd.Series(dtype=int)
+    median_len = int(length.median()) if n else 0
+    add("QC7", "median description + requirements length (chars)", median_len,
+        f">= {config.QC_MIN_MEDIAN_TEXT_CHARS}", median_len >= config.QC_MIN_MEDIAN_TEXT_CHARS)
 
-    # QC8 — RQ1/RQ3/RQ4 đều cần title chuẩn hoá; tin thiếu title bị lặng lẽ rơi khỏi so sánh
-    thieu_title = int(ok["normalized_job_title"].map(lambda t: not str(t or "").strip()).sum()) if n else 0
-    add("QC8", "tin hợp lệ thiếu normalized_job_title", thieu_title, "0", thieu_title == 0)
+    # QC8: postings without a normalized title silently drop out of title comparisons
+    no_title = int(ok["normalized_job_title"].map(lambda t: not str(t or "").strip()).sum()) if n else 0
+    add("QC8", "valid postings without normalized_job_title", no_title, "0", no_title == 0)
 
     return pd.DataFrame(rows)
 
 
 def failed(checks):
     bad = checks[~checks["passed"]]
-    return [f"{r.check} {r.name} = {r.value} (cần {r.threshold})" for r in bad.itertuples()]
+    return [f"{r.check} {r.name} = {r.value} (needs {r.threshold})" for r in bad.itertuples()]
