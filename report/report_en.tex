@@ -1,0 +1,1528 @@
+% !TEX program = xelatex
+% =====================================================================
+%  IT4142E project report, group 5 (English version)
+%    latexmk -xelatex report_en.tex
+% =====================================================================
+\documentclass[12pt]{article}
+
+% ---------------- Fonts ----------------
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+     ItalicFont=*-italic, BoldItalicFont=*-bolditalic]}
+\usepackage[fontsize=13pt]{scrextend}
+\IfFontExistsTF{FreeMono}{\setmonofont{FreeMono}[Scale=0.88]}{}
+
+% ---------------- Page layout ----------------
+\usepackage[paperheight=29.7cm,paperwidth=21cm,
+  right=2cm,left=3cm,top=2cm,bottom=2.5cm]{geometry}
+\usepackage{indentfirst}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+
+% ---------------- Maths ----------------
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{bm}
+
+% ---------------- Algorithms ----------------
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+
+% ---------------- Tables, figures ----------------
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{calc, positioning, arrows.meta}
+
+% ---------------- Boxes, code ----------------
+\usepackage{tcolorbox}
+\usepackage{fvextra}
+\fvset{fontsize=\small, breaklines=true, breakanywhere=true}
+
+% ---------------- Hyperref last ----------------
+\usepackage[hidelinks]{hyperref}
+\urlstyle{tt}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+\newcommand{\pcode}[1]{\path{#1}}
+
+\newcommand{\cmark}{\checkmark}
+\newcommand{\xmark}{$\times$}
+\newcommand{\code}[1]{\texttt{#1}}
+
+
+\begin{document}
+\sloppy
+
+% =====================================================================
+%  TITLE PAGE
+% =====================================================================
+\begin{titlepage}
+\hypersetup{pageanchor=false}
+\begin{tikzpicture}[overlay, remember picture]
+\draw[line width=3pt]
+    ($ (current page.north west) + (3.0cm,-2.0cm) $)
+    rectangle
+    ($ (current page.south east) + (-2.0cm,2.5cm) $);
+\draw[line width=0.5pt]
+    ($ (current page.north west) + (3.1cm,-2.1cm) $)
+    rectangle
+    ($ (current page.south east) + (-2.1cm,2.6cm) $);
+\end{tikzpicture}
+\begin{center}
+\vspace{-6pt}
+{\fontsize{12pt}{15pt}\selectfont HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY} \\[2pt]
+\textbf{\fontsize{13pt}{16pt}\selectfont SCHOOL OF INFORMATION AND COMMUNICATION TECHNOLOGY}
+
+\vspace{0.6cm}
+\IfFileExists{image/logo.png}{%
+  \includegraphics[width=1.53cm,height=2.26cm]{image/logo.png}%
+}{%
+  \fbox{\parbox[c][2.26cm][c]{1.53cm}{\centering\tiny logo}}%
+}
+
+\vspace{1.2cm}
+{\fontsize{14pt}{17pt}\selectfont IT4142E -- DATA SCIENCE} \\[12pt]
+\textbf{\fontsize{16pt}{19pt}\selectfont PROJECT REPORT}
+\end{center}
+
+\vspace{1.2cm}
+\hspace{6pt}\textbf{\fontsize{14pt}{17pt}\selectfont Topic:}
+\begin{center}
+\begin{minipage}{0.9\textwidth}
+\centering
+\textbf{\fontsize{15pt}{23pt}\selectfont DISCOVERING THE OCCUPATIONAL AND SKILL STRUCTURE OF DATA/AI JOBS IN VIETNAM IN 2026 FROM SELF-COLLECTED ONLINE JOB POSTINGS}
+\end{minipage}
+
+\par
+\vspace{1.4cm}
+\begin{tabular}{l l}
+  \multicolumn{2}{l}{\fontsize{14pt}{17pt}\selectfont \textbf{Group 5}} \\[4pt]
+  \fontsize{13pt}{16pt}\selectfont NGUYỄN TUẤN DƯƠNG & \fontsize{13pt}{16pt}\selectfont 20235924 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont HOÀNG QUỐC CƯỜNG & \fontsize{13pt}{16pt}\selectfont 20235903 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont HỒ NHẬT TRIỀU & \fontsize{13pt}{16pt}\selectfont 20236003 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont PHẠM MINH ĐỨC & \fontsize{13pt}{16pt}\selectfont 20235918 \\[3pt]
+  \fontsize{13pt}{16pt}\selectfont BÙI TUẤN ĐẠT & \fontsize{13pt}{16pt}\selectfont 20235906 \\
+\end{tabular}
+
+\vspace{0.8cm}
+{\fontsize{14pt}{17pt}\selectfont Lecturer: Assoc. Prof. THÂN QUANG KHOÁT}
+
+\vfill
+{\fontsize{14pt}{17pt}\selectfont HANOI, 12-2026}
+\end{center}
+\vspace{1.2cm}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+{\linespread{0.94}\selectfont\tableofcontents}
+\newpage
+\pagenumbering{arabic}
+% =====================================================================
+\section{Introduction}
+% =====================================================================
+\subsection{Background and motivation}
+
+Job boards use many names for the same kind of work, and the same name for many kinds of work. Companies choose their own titles without a common standard: a ``Technical Lead'' posting can be a backend engineer, a software architect or a project manager. Since generative AI became popular, ``AI'' has also been attached to many titles that are ordinary software or data jobs, blurring the lines further.
+
+Data/AI is the clearest case. Two postings both called ``AI Engineer'' can ask for entirely different skills: one needs LLMs, RAG, AI agents and REST APIs to build applications on existing models; the other needs PyTorch and MLOps to train models. Even the expertise categories of ITviec, a major IT job board in Vietnam, merge the two: of the 30 postings ITviec listed under ``AI / Machine Learning Engineer'' at one point in our survey, about 26 mentioned LLMs, agents or generative AI.
+
+Students and newcomers to Data/AI are hit hardest. They \textbf{read} titles to understand the occupation, \textbf{search} for jobs by typing titles, and \textbf{study} according to titles. When the names cannot be trusted, they misunderstand the occupation, miss postings that suit them, apply to postings that do not, and spread their learning too thin.
+
+\subsection{Problem statement}
+\label{sec:problem}
+
+\begin{tcolorbox}[colback=gray!5, colframe=black!40, boxrule=0.5pt, arc=1pt]
+Newcomers to Data/AI in Vietnam cannot tell what a job posting really is or which skills are mandatory, because job-board titles and categories are inconsistent and skill lists are long and mixed. This project builds and evaluates methods to (1) identify the real role of a posting, (2) separate required skills from ``nice-to-have'' skills for each role, and (3) match a person's skills to the roles and point out what is missing.
+\end{tcolorbox}
+
+The three corresponding tasks, each with its own input, output and scoring:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Role identification.} Input: the content of one posting (description and requirements, without the title). Output: one of six classes, the five Data/AI roles \code{DA}, \code{DE}, \code{DS}, \code{MLE}, \code{AIE} and \code{OTHER} (not a Data/AI job). Scored by macro-F1 against human labels.
+\item \textbf{Required and secondary skills.} First, for every mention of a skill in a posting, decide whether the posting treats it as \textit{required}, \textit{preferred} or only \textit{mentioned}; scored by per-level F1 against human-filled answers. Then, aggregate by role to find each role's core, ``nice-to-have'' and distinctive skills, checked by stability under resampling.
+\item \textbf{Matching and recommendation.} Input: a person's set of skills. Output: the best-fitting role, its missing core skills and five skills to learn next; scored by Recall@5 on postings with some skills hidden.
+\end{enumerate}
+
+\textbf{The baseline the system must beat.} Every posting already has a title, and a well-written description of the roles already helps a reader understand the \textit{definitions}. The system is only worth something if it does better than ``a user without the system'' at three things titles and descriptions cannot do: apply the definitions to \textit{one specific} long and mixed posting; give figures for \textit{the Vietnamese market} (which skills are really required); and express \textit{hybrid postings}. Every method is therefore compared with baselines that mimic such a user: guessing the role from the title only, and learning from the list of most popular skills.
+
+The final product is a web app, \textbf{Skill Navigator} (Section~\ref{sec:app}), with three functions: paste a posting to see its real role and its required and preferred skills; pick a role to see its skill profile; enter your own skills to see which role fits and what to learn next.
+
+\subsection{Questions about the market}
+\label{sec:rq}
+
+Before solving the three tasks, the project describes the observed Data/AI market through four questions. The answers give the reader context and test the assumptions the three tasks rely on.
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{How fragmented are job titles?} How many different names exist, whether postings concentrate on a few names or spread out, and whether the fragmentation comes from a few companies or from the whole market.
+\item \textbf{Which skills are requested most, and which go together?}
+\item \textbf{Do postings with the same title ask for the same things?} And are two different titles really the same job?
+\item \textbf{If titles are hidden, which occupational groups do postings form on their own?} Do those groups match the roles that labellers recognise?
+\end{itemize}
+
+\subsection{Scope}
+\label{sec:scope}
+
+\textbf{What counts as a Data/AI job.} A posting is a Data/AI job when \textbf{more than half of the daily work} is one of five kinds: data analysis and BI, data engineering, data science, machine learning (including model operations), and building applications on existing AI models. The Data/AI share is estimated from responsibilities, not from keyword counts, and two kinds of work \textbf{do not count} however often they are mentioned: \textit{using} AI as a tool (Copilot, Cursor, ChatGPT for coding, testing, writing documentation) and data \textit{serving a running application} (database administration: backups, high availability, query tuning for an API). A posting whose Data/AI share is between 1/3 and 1/2 is hybrid: it is out of scope, but a secondary label records its Data/AI part. The full definition and examples are in Appendix~\ref{app:role-guideline}.
+
+\textbf{Sources and period.} Public postings on ITviec, TopCV, CareerViet and JobsGO, collected between 30/09 and 23/11/2026 (Vietnam time); when the same URL was collected several times the earliest copy is kept. The lecturer allowed the collection for analysis on condition that the data is not shared outside, so the raw data is not published and is never sent to external services.
+
+\textbf{In scope.} Collection, cleaning, normalisation and deduplication; a skill taxonomy and extractor evaluated against hand-made answers; analysis of titles, skills and clusters with random baselines; the three tasks above with human-made answers; the web app.
+
+\textbf{Out of scope.} An official occupational classification for Vietnam; a census of all Data/AI jobs beyond the four sources; long-term trend forecasting; a state-of-the-art extractor; fine-tuning LLMs; salary or education analysis; bypassing CAPTCHAs, logins or anti-bot measures.
+
+\textbf{Size.} 2,406 distinct postings collected from four sources; \textbf{567 postings} pass the rule-based filter and deduplication; \textbf{398 postings} form the \textit{analysis set} after the second, model-based filter (Section~\ref{sec:two-stage}). Quality, traceability and auditability come before quantity.
+
+\subsection{Challenges}
+
+\textbf{No ready-made answers.} Nobody provides the correct skill list or real role of each posting. Platform categories are chosen by employers; on ITviec they match a keyword in the title for 87\% of postings, so they are just another signal of the same kind as the title. The project has to build its own answers by hand labelling and show they can be trusted through agreement between two labellers.
+
+\textbf{Little data, mixed with many irrelevant postings.} ITviec has only a few hundred Data/AI postings per round; the three general job boards add data but return many non-Data/AI postings for keyword searches: of the 2,406 postings collected, only 567 pass the filter.
+
+\textbf{Imbalanced roles.} Among the 220 valid postings with a human label, \code{DE} has 49, \code{DA} 39, \code{AIE} 25, \code{MLE} 23 but \code{DS} only 14; 70 postings (32\%) are not Data/AI jobs at all. Overall accuracy is misleading, and small roles give unstable results (Section~\ref{sec:imbalance}).
+
+\textbf{Bilingual text.} About 62\% of postings are written in Vietnamese, the rest in English, and many mix both.
+
+\textbf{A continuous market rather than boxes.} Many postings are hybrid (backend with some LLM work, a data engineer who also builds dashboards), so putting each posting into exactly one role is a simplification.
+
+\subsection{Contributions}
+
+\begin{enumerate}[leftmargin=2.5em, topsep=2pt, itemsep=2pt]
+\item \textbf{A self-collected four-source dataset with clear provenance.} 2,406 postings in a 22-field schema that keeps the original text; every excluded posting is kept with its reason. A two-stage filter (one rule for all four sources, then a model trained on human labels) with measured errors: about 1\% wrongly excluded, wrongly kept reduced from 32\% to 14\%.
+\item \textbf{Three human-made answer sets with measured reliability.} 50 postings with 704 skill labels ($\kappa = 0.73$) and the requirement level of each label; 300 postings labelled with a role, 60 of them labelled independently by two people ($\kappa = 0.78$).
+\item \textbf{A full evaluation of the three tasks.} Each task has baselines, bootstrap confidence intervals and acceptance criteria fixed before looking at results; role identification is also checked with cross-validation.
+\item \textbf{Evidence of how misleading titles are.} Titles get most \code{DA}, \code{DE} and \code{DS} postings right but fail exactly where newcomers get confused: 21 of 25 machine learning engineer postings carry ``AI'' in the title, and 33 postings that are not AI jobs also have ``AI'' in the title. Unsupervised clustering recovers the four roles \code{DA}, \code{DE}, \code{MLE}, \code{AIE} but not \code{DS}.
+\item \textbf{A reproducible pipeline and the Skill Navigator app.} A few commands rerun everything; each stage checks its data contract; eight quality checks stop the analysis when the data does not pass; the results are packaged into the app.
+\end{enumerate}
+
+\newpage
+% =====================================================================
+\section{Background}
+% =====================================================================
+This section defines the measures and concepts used in the report, each with a worked example.
+
+\subsection{The posting--skill matrix}
+\label{sec:matrix}
+
+Each posting is a row and each taxonomy skill a column; a cell is 1 if the posting asks for the skill and 0 otherwise. A skill mentioned several times still gives 1, because the question is whether the posting \textit{asks for} the skill. In the analysis set a posting has about 14 of 246 cells equal to 1 on average, so about 94\% of cells are 0 (a sparse matrix).
+
+\subsection{Precision, recall and F1}
+
+Let the answer for a posting be \{SQL, Python, Power BI, ETL\} and the extractor return \{SQL, Python, Excel\}. True positives (TP) = 2, false positives (FP) = 1 (Excel), false negatives (FN) = 2 (Power BI, ETL).
+\begin{equation}
+P = \frac{TP}{TP + FP} = \tfrac{2}{3},\qquad R = \frac{TP}{TP + FN} = \tfrac{2}{4},\qquad F_1 = \frac{2PR}{P + R} \approx 0.57.
+\end{equation}
+Precision measures false hits, recall measures misses. For the extractor the report uses the \textbf{micro-average}: TP, FP and FN are summed over all postings before computing. For example, two postings with 10 and 4 skills of which 9 and 1 are found: macro-recall is $(0.90 + 0.25)/2 = 0.575$, micro-recall is $10/14 = 0.714$. For classification, where classes have very different sizes, \textbf{macro-F1} (the mean of per-class F1) is used so that rare classes are not drowned out.
+
+\subsection{Cohen's kappa and positive agreement}
+\label{sec:kappa}
+
+Kappa measures how much two labellers agree after removing agreement by chance~\cite{cohen1960kappa}:
+\begin{equation}
+\kappa = \frac{p_o - p_e}{1 - p_e},
+\end{equation}
+where $p_o$ is the observed agreement and $p_e$ the agreement expected if both labelled at random with their own label frequencies.
+
+\textit{Example.} One posting, 10 skills considered. Labeller A marks \{SQL, Python, Spark, ETL\}, labeller B \{SQL, Python, Spark, Airflow\}. Both mark 3, only A marks 1, only B marks 1, neither marks 5. $p_o = 8/10 = 0.8$; each marks 40\% of cells so $p_e = 0.4^2 + 0.6^2 = 0.52$; $\kappa = (0.8 - 0.52)/0.48 = 0.58$. With all 246 skills, 241 ``neither'' cells push $\kappa$ up to 0.75. Because kappa depends on the number of empty cells, the report also gives \textbf{positive agreement} $= 2\cdot\text{both}/(2\cdot\text{both} + \text{only A} + \text{only B}) = 6/8 = 0.75$, which does not change with the number of skills considered.
+
+On the Landis and Koch scale~\cite{landis1977kappa}: below 0.4 is poor; 0.41--0.60 moderate; 0.61--0.80 substantial; above 0.80 almost perfect.
+
+\subsection{Jaccard and the dispersion of a title}
+\label{sec:jaccard}
+
+The similarity of two postings is the \textbf{Jaccard} index of their skill sets: shared skills divided by all distinct skills of the two. Posting A \{SQL, Python, Spark, Airflow\} and posting B \{SQL, Python, Kafka\} share 2 of 5 skills, Jaccard = 0.4. Two postings that both \textit{lack} a skill are not made more similar by it, so Jaccard suits a 0/1 matrix.
+
+The \textbf{dispersion} of a title = 1 $-$ the mean Jaccard over all pairs of postings with that title. On its own the number means little, so it is compared with a \textbf{random baseline}: draw the same number of postings at random from the whole data, compute the dispersion, repeat 1,000 times~\cite{efron1979bootstrap}. A title is called \textbf{consistent} when its dispersion is below the 5th percentile of the 1,000 draws.
+
+\subsection{Lift and NPMI}
+
+With $N$ postings, skill $A$ in $n_A$ postings, $B$ in $n_B$ and both in $n_{AB}$:
+\begin{equation}
+\text{lift} = \frac{p(A,B)}{p(A)\,p(B)},\qquad
+\text{NPMI} = \frac{\ln \text{lift}}{-\ln p(A,B)} \in [-1, 1].
+\end{equation}
+\textit{Example.} $N = 100$, $n_A = 20$, $n_B = 10$, $n_{AB} = 8$. If independent, only 2 postings would have both; in fact 8 do, so lift = 4 and NPMI $= \ln 4 / (-\ln 0.08) = 0.55$~\cite{bouma2009npmi}. NPMI = 1 means always together, 0 means independent. Two skills that each appear in a single posting and happen to share it get NPMI = 1, the top of the table by pure coincidence; pairs are therefore only ranked when they co-occur often enough.
+
+\subsection{Clustering and its evaluation}
+\label{sec:clustering}
+
+\textbf{K-Means} picks $k$ centres, assigns each posting to the nearest centre, moves each centre to its group mean and repeats until stable. A group centre is an ``occupational portrait'': the share of the group's postings with each skill. \textbf{Hierarchical clustering} starts with every posting as its own group and repeatedly merges the two most similar groups (Jaccard, average linkage) until $k$ groups are left.
+
+\textbf{Euclidean distance is fooled by posting length.} A short posting with 5 skills that lie entirely inside a long one with 20 skills is $\sqrt{15} \approx 3.87$ away from it; two short 5-skill postings with no skill in common are only $\sqrt{10} \approx 3.16$ apart. Normalising each row to length 1 (equivalent to cosine) compares the \textit{share} of shared skills instead of their \textit{number}: the first pair has cosine $5/\sqrt{100} = 0.5$, the second 0.
+
+\textbf{Silhouette}~\cite{rousseeuw1987silhouette}: for each posting, $a$ is its mean distance to postings in its own group and $b$ to the nearest other group; $s = (b - a)/\max(a, b) \in [-1, 1]$. \textbf{Davies--Bouldin}~\cite{davies1979db}: spread within groups relative to distance between groups, lower is better. \textbf{ARI}~\cite{hubert1985ari} measures how similar two partitions are by looking at every pair of postings and removing chance agreement; group names do not matter: [0,0,0,1,1,1] and [1,1,1,0,0,0] have ARI = 1, while [0,0,0,1,1,1] and [0,0,1,1,1,0] have ARI = $-0.11$. \textbf{Stability}~\cite{lange2004stability}: draw two 80\% samples, cluster each, compare the partitions on their overlap with ARI, repeat 100 times.
+
+\textbf{Shuffled baseline.} Shuffle each column of the matrix: every skill keeps the number of postings that have it but is redistributed at random, so every ``goes together'' relation is destroyed. Clusters only mean something if the real data separates more clearly than the shuffled data.
+
+\textbf{Mixture models.} LDA~\cite{blei2003lda} and NMF treat each posting as a mixture of several ``topics'', here several occupational portraits, which suits hybrid roles better than hard clustering. \textbf{Community detection} (Louvain~\cite{blondel2008louvain}) on the skill co-occurrence network finds ``skill bundles''.
+
+\subsection{Class imbalance, stratified samples and weak labels}
+\label{sec:imbalance}
+
+\textbf{Class imbalance.} When groups have very different sizes, overall accuracy misleads. Suppose a test set of 100 postings: 60 \code{AIE}, 30 \code{DA}, 10 \code{MLE}. A model that always predicts \code{AIE} is 60\% accurate, but the other two roles have F1 = 0, so macro-F1 is only $(0.75 + 0 + 0)/3 = 0.25$ (the first group's F1 is $2 \cdot 0.6 \cdot 1/(0.6 + 1) = 0.75$). Role identification is therefore scored with \textbf{macro-F1} plus per-role F1, and models are trained with class weights inversely proportional to class size.
+
+\textbf{Small roles are unstable.} For a role with only 10 test postings, one more right or wrong posting moves recall by 10 percentage points. Proportions estimated on few postings have wide confidence intervals: 6 of 10 postings requiring Spark gives 60\%, but the 95\% Wilson interval is about 31--83\%. Roles with fewer than 15 postings therefore get no separate F1 and no conclusion about core skills.
+
+\textbf{Stratified sampling.} A simple random 300 of the 2,210 non-duplicate postings would give the 54 valid JobsGO postings (2.4\%) only about 7 postings on average, too few to say anything about that source. The labelling sample is therefore \textit{stratified}: postings are split by known variables (here source $\times$ valid/excluded) and a fixed number is drawn from each stratum. When estimating a figure for the whole data (for example ``what share of postings the filter wrongly excludes''), each posting is weighted by its stratum size divided by the number drawn from that stratum, so over-sampled strata are not over-counted.
+
+\textbf{Weak labels.} Labels that exist for every posting but are noisy, such as the role inferred from the title by keyword rules. Weak labels can be used for \textit{training} when human labels are scarce, but \textit{never} as the answer key: scored against weak labels, a model that memorises employers' naming errors would score high, and how misleading titles are could not be measured.
+
+\newpage
+% =====================================================================
+\section{Data}
+% =====================================================================
+\subsection{Data sources}
+\label{sec:sources}
+
+The project uses four job boards: ITviec, TopCV, CareerViet and JobsGO.
+
+\textbf{ITviec} only lists technology jobs, so its Data/AI postings have detailed skill requirements. Detail pages are rendered server-side and embed a JSON-LD \code{JobPosting} block (title, posting date, company, location, description), so plain HTTP is enough. The risks are an anti-bot layer and CSS class names that may change; the crawler therefore reads JSON-LD as its main source, uses stable data attributes instead of CSS classes, waits 1.5--3 seconds between requests and \textbf{stops immediately} when blocked (HTTP 401, 403, 503 or a challenge page). Salaries are hidden behind a login and are not collected.
+
+\textbf{TopCV, CareerViet and JobsGO} list jobs from every industry and have no Data/AI category, so the crawler searches 18 keywords (data analyst, data engineer, machine learning, AI engineer, \dots). TopCV and JobsGO block plain HTTP requests, so they are loaded with an automated browser, with the same delays and the same stop-on-block rule. Their search results contain many irrelevant postings (sales of ``AI solutions'', data entry, accounting, marketing ``using AI''), so they are only usable together with a strict relevance filter (Section~\ref{sec:filter}).
+
+\textbf{Sources not used.} TopDev has too few Data/AI postings; VietnamWorks serves its data through an internal API rather than public pages.
+
+\subsection{Collection}
+\label{sec:collection}
+
+The crawler has three parts: a ``polite'' page fetcher (browser User-Agent, random delays between requests, stops the whole run when blocked), a listing walker that collects posting URLs, and a detail-page reader that outputs records in the common schema. Each posting gets a \code{job\_id}, the SHA-256 hash of its URL, so ids do not depend on collection order.
+
+On ITviec the crawler made two rounds over seven categories: Data Analyst, Data Engineer, Data Scientist, AI/Machine Learning Engineer, Business Analyst, Database Administrator and the ``AI, Data jobs'' overview page. Business Analyst and Database Administrator were collected on purpose to get postings near the scope boundary, and they are the source of many non-Data/AI postings excluded later by the filter. Each round mostly catches postings from about the previous six weeks, so two rounds far enough apart barely overlap; together they give 504 distinct postings. The other three boards were collected once. On those boards the crawler skips cards whose title has no Data/AI term and stops a keyword after two result pages in a row without Data/AI postings; this only avoids loading useless pages, the keep/exclude decision is still made by the filter during cleaning.
+
+Rounds and sources are merged with the same time window and the rule ``same URL keeps the earliest copy'', giving \textbf{2,406 postings}: ITviec 504, TopCV 217, CareerViet 1,125, JobsGO 560. All four sources write one 22-field schema (Appendix~\ref{app:quality}) in which the raw fields (title, description, requirements, location, experience as written) are never overwritten; every transformation creates a new field.
+
+\subsection{Cleaning and normalisation}
+\label{sec:cleaning}
+
+Three principles: raw data is immutable; raw and derived data are kept apart; \textbf{flag instead of delete}. The clean table holds every posting, including broken, duplicate or out-of-scope ones, so that it can be audited and a change of filter rule only needs a rerun, not a new crawl. Postings used for analysis are the non-duplicate, in-scope ones. The steps, in order (details in Appendix~\ref{app:quality}):
+
+\begin{enumerate}[leftmargin=2.5em, topsep=2pt, itemsep=2pt]
+\item \textbf{Missing values.} A missing title or URL removes the record because it cannot be traced. Missing both description and requirements, or an error page as content, keeps the record but marks it out of scope with a reason. Other missing fields are kept and flagged, never filled with made-up values.
+\item \textbf{Location.} Mapped to province or city with a pattern table: districts to their city, several cities to ``Nhiều địa điểm'' (multiple locations), remote work to ``Remote'', placeholders to missing.
+\item \textbf{Title.} Surface cleaning only: trim spaces, normalise case and abbreviations, drop recruitment noise (salary, bonus), drop pure seniority levels (Senior, Junior, Fresher) but keep Lead, Intern, Head. A bracketed part is dropped only when every item is a tool name; specialisations such as ``Computer Vision'' or ``LLM/RAG'' are kept. ``Senior Data Analyst'' and ``DATA ANALYST'' both become ``Data Analyst''; ``Analytics Engineer'' and ``Data Analyst'' are not merged. This step deliberately does not merge different roles into one group: grouping by meaning is the job of the analysis.
+\item \textbf{Duplicates within a source.} An exact duplicate has the same URL. A near duplicate has a different URL but the same company, a very similar title (word Jaccard $\ge 0.60$), the same location and a very similar description (TF-IDF cosine $\ge 0.80$). The earliest copy is kept as representative.
+\item \textbf{Duplicates across sources.} A company often posts the same job on several boards with the company name and title written differently. Two postings from different sources are treated as one when the TF-IDF cosine of their text is $\ge 0.85$ and their locations are compatible; pairs are linked into groups and the earliest copy is kept.
+\item \textbf{Data/AI filter} (Section~\ref{sec:filter}).
+\end{enumerate}
+
+\subsection{Rule-based Data/AI filter}
+\label{sec:filter}
+
+The filter applies \textbf{the same rule to all four sources}, matching on lower-case text with Vietnamese accents removed, in four steps; the first step that decides ends the check:
+\begin{enumerate}[leftmargin=2.5em, topsep=2pt, itemsep=2pt]
+\item \textit{Out-of-scope title.} A title matching a list of roles such as pure software development, testing, DevOps, sales, marketing, HR, accounting, design, general management or data entry is excluded. Exception: titles that state AI/ML as the main work (``AI Software Engineer'', ``Software Engineer (LLM Agents)'') are not excluded here.
+\item \textit{Non-technical job.} A title with a non-technical occupation noun (sales, content, customer care, training, \dots) and no technical role word is excluded. This catches postings such as ``Sales Staff -- AI Solutions''.
+\item \textit{Evidence in the title.} A title containing a Data/AI term (data, dữ liệu, BI, analytics, AI, machine learning, học máy, LLM, NLP, ETL, quant, risk model, \dots) is kept.
+\item \textit{Evidence in the content.} Otherwise, the description and requirements must name \textbf{at least three different Data/AI skills}, at least two of them not generic tools (SQL, Power BI, statistical model); if not, the posting is excluded.
+\end{enumerate}
+
+\textbf{Why a strict rule.} A looser rule that kept any posting with a single keyword such as ``python'' or ``sql'' was tried on ITviec data. Since almost every technology posting mentions SQL, Python or ``AI knowledge is a plus'', it kept backend, testing, business BA and database administration postings: the generic IT postings it kept had an even lower share of Data/AI skills than the excluded ones. The threshold ``three skills, two non-generic'' was chosen because a lower one (two skills, one non-generic) still kept many backend postings mentioning Kafka and SQL.
+
+\textbf{Limits.} The rule depends on how employers name jobs: a Data/AI posting with a generic title and few skills in its text is excluded; a posting with AI in the title where AI is only a side tool is kept. These two errors are measured in Sections~\ref{sec:excluded-review} and~\ref{sec:res-filter}.
+
+\subsection{Checking the excluded postings}
+\label{sec:excluded-review}
+
+The filter can make two kinds of error. \textit{Wrongly kept} postings show up in every later step. \textit{Wrongly excluded} ones are invisible: once excluded, a posting appears nowhere, so only rereading the excluded postings reveals them. The team leader therefore read all \textbf{235 excluded ITviec postings} (duplicates aside) with one question: \textit{is the main daily work data or AI?}
+
+\textbf{Result: 5/235 postings were wrongly excluded (2.1\%, 95\% Wilson interval 0.9--4.9\%)}: a backend role doing ETL and large data synchronisation, two DevOps roles running LLM, RAG and agent platforms, an AI system security tester and an agent-prototyping role using model APIs. Four of the five were excluded at step 1 because their titles contained ``Backend Developer'', ``DevOps Engineer'' or ``Penetration Tester''. The other 230 were indeed out of scope: business BAs, software development, testing, database administration, management, and very many postings that only \textit{use} AI as a tool.
+
+\textbf{The rule stays.} A general exception to step 1 was tried: do not exclude if the description has at least two ``building AI or data'' signals (RAG, embedding, inference, ETL, data pipeline, \dots) and no ``using AI as a tool'' signal. On these 235 postings the exception rescued 4 but wrongly pulled back 3 (two general security engineers, one product owner). The five wrong exclusions differ in kind and no keyword rule separates them, so the rule is kept and 2.1\% is recorded as the wrong-exclusion error on ITviec. The error on the other three sources is measured on the role labelling sample (Section~\ref{sec:res-filter}).
+
+\subsection{Final dataset}
+\label{sec:cleaning-results}
+
+\begin{table}[htbp]
+\centering
+\caption{From collected postings to the analysis set, by source}
+\label{tab:funnel-sources}
+\renewcommand{\arraystretch}{1.15}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{l r r r r r r}
+\toprule
+\textbf{Source} & \textbf{Collected} & \textbf{Out of scope} & \textbf{Duplicate} & \textbf{\shortstack[r]{of which\\cross-source}} & \textbf{Passed rule} & \textbf{Analysis set} \\
+\midrule
+ITviec & 504 & 249 & 38 & 2 & 231 & 154 \\
+TopCV & 217 & 41 & 14 & 7 & 163 & 132 \\
+CareerViet & 1,125 & 959 & 113 & 19 & 119 & 83 \\
+JobsGO & 560 & 485 & 31 & 4 & 54 & 29 \\
+\midrule
+\textbf{Total} & \textbf{2,406} & \textbf{1,734} & \textbf{196} & \textbf{32} & \textbf{567} & \textbf{398} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Reading the table.} ``Duplicate'' covers duplicates within and across sources; 91 postings are both duplicate and out of scope, so the number passing the rule is $2{,}406 - 1{,}734 - 196 + 91 = 567$. Of these 567, 39 were kept on content (step 4) because their title has no Data/AI term. The last column is the analysis set after the second filter stage (Section~\ref{sec:two-stage}). No posting was excluded for technical errors (missing text or error pages).
+
+\textbf{Observations.}
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{General job boards are very diluted.} Only 11\% of CareerViet and 10\% of JobsGO postings collected with Data/AI keywords pass the filter; TopCV is much higher (75\%).
+\item \textbf{Cross-source duplicates are few but real.} 32 postings were merged into a posting already present on another board; the representative is usually on ITviec because ITviec was collected first.
+\item \textbf{ITviec is still the largest source} (154/398 postings of the analysis set), but the other three together contribute more than half.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Overview of postings passing the rule and of the analysis set}
+\label{tab:frozen}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} X X}
+\toprule
+\textbf{Measure} & \textbf{Passed rule (567)} & \textbf{Analysis set (398)} \\
+\midrule
+Posting dates & 17/08 -- 13/11/2026 & 17/08 -- 13/11/2026 \\
+Companies & 383; 284 post only once; the top 10 account for 11.5\% & 273; 213 post only once; the top 10 account for 15.8\% \\
+Median length of description + requirements & 2,256 characters & 2,270 characters \\
+Vietnamese postings & 62\% (ITviec 35\%, TopCV 78\%, CareerViet 82\%, JobsGO 89\%) & 62\% (ITviec 38\%, TopCV 75\%, CareerViet 78\%, JobsGO 83\%) \\
+Skills per posting & mean 11.9, median 10; 23 postings with no skill & mean 13.9, median 12 (10\% have $\le 5$, 10\% have $\ge 27$) \\
+Distinct normalised titles & 468 & 303 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Data freeze.} Before any labelling or scoring, the dataset was frozen: SHA-256 hashes of the raw data, clean table, skill table, taxonomy, configuration and the keep/exclude code were recorded. Every figure in the report comes from a run whose hash check matches the freeze.
+
+\subsection{Exploratory analysis}
+\label{sec:eda}
+
+This section describes the 398 postings of the analysis set. A posting's role is its human label if it has one, otherwise the role assigned by the model (Section~\ref{sec:two-stage}).
+
+\textbf{Two clearly different groups of sources.} ITviec leans towards technology companies and English postings (38\% in Vietnamese); TopCV, CareerViet and JobsGO lean towards traditional businesses and Vietnamese postings (75--83\%). This carries over to roles (Table~\ref{tab:eda-roles}): \textbf{AI postings concentrate on ITviec} (38/69 \code{AIE} and 32/74 \code{MLE} postings), while \textbf{data analysis postings concentrate on the two general boards} (75/105 \code{DA} postings come from TopCV and CareerViet). The role mix in the data therefore reflects the choice of sources as well as the market. The share of Vietnamese postings also falls from the data roles to the AI roles: \code{DA} 70\%, \code{DE} 68\%, \code{DS} 58\%, \code{MLE} 55\%, \code{AIE} 48\%.
+
+\begin{table}[H]
+\centering
+\caption{Analysis-set postings by role and source}
+\label{tab:eda-roles}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Role} & \textbf{ITviec} & \textbf{TopCV} & \textbf{CareerViet} & \textbf{JobsGO} & \textbf{Total} \\
+\midrule
+\code{DA} & 22 & 39 & 36 & 8 & 105 \\
+\code{DE} & 49 & 40 & 23 & 5 & 117 \\
+\code{DS} & 13 & 9 & 11 & 0 & 33 \\
+\code{MLE} & 32 & 23 & 8 & 11 & 74 \\
+\code{AIE} & 38 & 21 & 5 & 5 & 69 \\
+\midrule
+\textbf{Total} & 154 & 132 & 83 & 29 & 398 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Time.} Posting dates follow the collection schedule, not the market (Figure~\ref{fig:eda-weeks}): ITviec postings run from mid-August to early November because there were two rounds, each catching postings from about the previous six weeks; the other three boards were collected once in mid-November, so they only have postings from mid-October on. The data is therefore a series of ``snapshots'' over about three months and is not used for trend analysis.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{image/en/eda_weeks.png}
+\caption{Analysis-set postings by posting week and source (2 postings have no date)}
+\label{fig:eda-weeks}
+\end{figure}
+
+\textbf{Skills per posting differ by role} (Figure~\ref{fig:eda-skills}). \code{DA} postings are the shortest, median 8 skills; \code{DS} 10; \code{DE} and \code{AIE} 14; \code{MLE} 15.5. \code{DA} postings often list only SQL, Excel and one BI tool, while technical postings list many frameworks and platforms. Two consequences: comparing ``number of skills'' across roles says nothing about how hard the job is; and clustering must normalise vector length (Section~\ref{sec:clustering}), otherwise it separates long postings from short ones instead of separating occupations. \code{DA} and \code{DE} postings are also more often in Vietnamese, where the extractor misses more (Section~\ref{sec:res-parser}), so these two roles' skill lists may be shortened more than the AI roles'.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{image/en/eda_skills_by_role.png}
+\caption{Skills extracted per posting by role; the number above each box is the median}
+\label{fig:eda-skills}
+\end{figure}
+
+\textbf{Companies.} Banks hire the most, but no company dominates: the top 10 companies account for only 16\% of the analysis set, and 213 of 273 companies post only once.
+
+\textbf{Missing data.} Title, company, description, requirements and posting date are present in almost every posting. ITviec postings lack location in about 29\% of cases and experience in all of them, because the crawler read the wrong JSON-LD field, not because the pages lack the information; the bug was fixed in the crawler but the data was not collected again. These two fields are not used in the analysis.
+
+\newpage
+% =====================================================================
+\section{Methods}
+% =====================================================================
+\subsection{Pipeline overview}
+\label{sec:pipeline}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, minimum height=1.3cm, text width=2.35cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+\node[box] (a) {\textbf{Collection}\\4 sources, 2,406 postings};
+\node[box, right=0.4cm of a] (b) {\textbf{Cleaning, filter}\\dedup, Data/AI rule};
+\node[box, right=0.4cm of b] (c) {\textbf{Extraction}\\taxonomy, posting--skill matrix};
+\node[box, right=0.4cm of c] (d) {\textbf{Three tasks}\\role, requirement level, recommendation};
+\node[box, right=0.4cm of d] (e) {\textbf{Analysis, app}\\market, Skill Navigator};
+\node[box, below=0.6cm of c] (g) {\textbf{Skill answers}\\50 postings, levels};
+\node[box, below=0.6cm of d] (l) {\textbf{Role labels}\\300 postings};
+\draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e);
+\draw[arr, dashed] (g) -- (c); \draw[arr, dashed] (g) -- (d); \draw[arr, dashed] (l) -- (d);
+\end{tikzpicture}
+\caption{Pipeline. Dashed: human-made answers used to score the extractor and the three tasks. The role labels also produce the analysis set for the market analysis (Section~\ref{sec:two-stage}).}
+\label{fig:pipeline}
+\end{figure}
+
+Each stage is a separate module; a runner calls them in order and \textbf{checks the data contract} before and after each one: all 22 fields with the right types, unique posting ids, flags that are real booleans, a reason for every excluded posting, raw fields unchanged, the same set of postings from raw to clean, a skill table and matrix that agree cell by cell and only contain taxonomy skills. A failing stage stops the run and old outputs are not overwritten. Seeds are fixed, so reruns give the same numbers. Before any analysis, eight quality checks (Table~\ref{tab:qc}) run on the data; if one fails, the analysis does not run.
+
+\begin{table}[htbp]
+\centering
+\caption{Eight quality checks before analysis}
+\label{tab:qc}
+\renewcommand{\arraystretch}{1.12}
+\small
+\begin{tabularx}{\textwidth}{c X c X}
+\toprule
+& \textbf{Check} & \textbf{Threshold} & \textbf{Error caught} \\
+\midrule
+1 & Posting ids match 1--1 between the clean and skill tables & 0 mismatches & Two stages ran on different data \\
+2 & No null skill lists & 0 & The extractor did not finish \\
+3 & Mean skills per posting & $\ge 3$ & Weak extraction \\
+4 & Share of postings with no skill & $\le 10\%$ & Large taxonomy gaps, crawler took the wrong text \\
+5 & Share of postings with the most common skill & $\le 90\%$ & An alias too broad, matching a common word \\
+6 & Residual duplicates & $\le 2\%$ & Deduplication missed some \\
+7 & Median length of description + requirements & $\ge 300$ chars & Crawler cut off content \\
+8 & Postings without a normalised title & 0 & Postings dropping out of title analyses \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Taxonomy and skill extraction}
+\label{sec:taxonomy}
+\label{sec:parser}
+
+\textbf{What a skill is.} A \textbf{technical skill} is a learnable capability, method, tool, language, library, framework, platform or analysis technique stated in the posting as part of the work. Methods such as Machine Learning, ETL, A/B Testing, RAG and MLOps are skills. Soft skills, languages, degrees, years of experience, seniority, occupation labels (``Data Engineer'') and overly broad terms (``AI'', ``Data'') are not.
+
+\textbf{The taxonomy} has \textbf{246 skills} in 15 groups; 34 skills have an abbreviation and there are 82 aliases in total. It was built \textbf{from data}: skills were counted in 45 sample ITviec postings and only skills that appeared were kept. Skill groups only organise the vocabulary; they are \textbf{not an occupational classification} and are not used in clustering. A skill id is never reused for another concept. The taxonomy and extractor were \textbf{locked} before scoring on the held-out part of the answers (Section~\ref{sec:gold}).
+
+\begin{algorithm}[htbp]
+\caption{Extracting skills from one posting}
+\label{alg:parser}
+\begin{algorithmic}[1]
+\Require text $x$ (description followed by requirements), taxonomy $T$
+\Ensure list of distinct canonical names
+\State normalise $x$ with NFKC
+\For{each skill $s \in T$ and each written form $v$ of $s$ (canonical name, abbreviation, aliases)}
+  \State find $v$ in $x$ on word boundaries; C, R and Go are case-sensitive
+  \State drop C inside C++/C\#, R inside R\&D
+  \State for ``CV'': accept only when the text has a computer vision context
+\EndFor
+\State overlapping matches: keep the longer one (``SQL Server'' beats ``SQL'')
+\State deduplicate by skill id; \Return canonical names
+\end{algorithmic}
+\end{algorithm}
+
+Examples: ``Experience in Python, SQL Server and Power BI.'' gives \{Microsoft SQL Server, Power BI, Python\}; ``Send us your CV.'' gives an empty list. The output is each posting's skill list and the 0/1 posting--skill matrix; for analysis, skills found in fewer than 3 postings are dropped from the matrix.
+
+\textbf{Known limits.} Negation is not understood (``Python is not required'' still yields Python); ``Go'' at the start of a sentence and ``CV'' meaning a résumé in a computer vision posting are still matched; the taxonomy has almost no Vietnamese names and lacks many aliases (``REST API'' is not recognised as API Design); the extractor also reads the company introduction.
+
+\subsection{Human-made answer sets}
+\label{sec:gold}
+
+The project has three answer sets, each scoring something different.
+
+\begin{table}[htbp]
+\centering
+\caption{The three answer sets}
+\label{tab:golds}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.4cm} X >{\raggedright\arraybackslash}p{2.4cm}}
+\toprule
+\textbf{Answer set} & \textbf{Size} & \textbf{Used to score} & \textbf{Reliability} \\
+\midrule
+Skill labels & 50 postings, 704 labels & The extractor (precision, recall) & $\kappa = 0.73$ (18 postings) \\
+Requirement levels & the same 704 labels & Required, preferred or mentioned & one labeller \\
+Role labels & 300 postings & Role identification; filter error & $\kappa = 0.78$ (60 postings) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection*{Skill labels}
+
+\textbf{Sample.} 50 ITviec postings with Data, AI, Machine Learning or Business Intelligence in the title, neither duplicates of nor similar to (5-word shingle Jaccard $< 0.5$) the 45 postings used to build the taxonomy; the \textbf{50 shortest} were taken to ease labelling. This is a known bias: the gold set is shorter and more often in English than the data as a whole.
+
+\textbf{Labelling.}
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textit{Proposal list.} Each posting came with an automatically generated list of proposed skills (634 labels), each with the position of its evidence span in the text, plus 99 notes on doubtful labels and possibly missed skills. The list was made \textbf{before} the extractor was run on this set, so it does not copy the extractor's output.
+\item \textit{Member review.} One member reviewed every label and every note of all 50 postings following the guideline in Appendix~\ref{app:skill-guideline}: keep, fix, reject, and highlight text to add missed skills. Every label in the final answer set was decided by a member. \textbf{Labels were never changed to match the extractor.}
+\end{enumerate}
+
+\textbf{Agreement.} A fixed set of 18 postings (chosen by hash) was labelled independently by two people: the review page \textbf{hid the proposal list} until the reviewer had finished. Kappa is computed over every (posting, skill) pair of 18 postings $\times$ 246 skills, together with positive agreement.
+
+\textbf{Tuning and held-out parts.} Each posting is fixed in the \textit{tuning} part (27 postings) or the \textit{held-out} part (23 postings) by the parity of its hash; nobody chose by hand. During development only errors on the tuning part could be inspected; the reported scores are on the held-out part, after the taxonomy and extractor were locked.
+
+\subsubsection*{Requirement levels}
+
+Each gold skill label also has a level:
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{required}: in the requirements section, or phrased as a condition (``must'', ``required'', ``strong experience in'', ``at least N years'', ``thành thạo'');
+\item \textbf{preferred}: in a ``nice to have'', ``preferred'' or ``điểm cộng'' section, or phrased as a preference (``is a plus'', ``ưu tiên'', ``là lợi thế'');
+\item \textbf{mentioned}: only in the responsibilities or a technology introduction, not stated as a requirement.
+\end{itemize}
+An explicit phrase beats the section heading. The labeller saw the sentence containing the skill and a rule-generated hint; because the hint comes from one of the methods being scored, the labeller had to read the sentence rather than confirm the hint. The final level differs from the hint for 193 of 704 labels (27\%).
+
+\subsubsection*{Role labels}
+
+\textbf{Six classes.} Five Data/AI roles: \code{DA} data analysis and BI; \code{DE} data engineering; \code{DS} data science; \code{MLE} machine learning engineering, including MLOps and running model-serving platforms; \code{AIE} AI application engineering, building products on existing models. The sixth class \code{OTHER} is everything that is not Data/AI. The deciding question when labelling: \textit{what is this person's main daily output?} The labeller first estimates the Data/AI share, then chooses the role (Appendix~\ref{app:role-guideline}).
+
+\textbf{Where the classes come from.} No role was derived from the data by an algorithm; the list rests on four grounds:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textit{Platform categories.} ITviec has four data expertise families: data analysis and BI, data engineering, data architecture and governance, AI/ML.
+\item \textit{Standard occupational classifications are too coarse.} ESCO puts ``data engineer'', ``data scientist'' and ``artificial intelligence engineer'' all in ISCO-08 group 2511~\cite{esco}; O*NET lists Business Intelligence Analysts as a sub-occupation of Data Scientists~\cite{onet}.
+\item \textit{Where newcomers get confused.} The five roles separate exactly the easily confused pairs: \code{MLE}/\code{AIE} (training versus calling existing models), \code{DA}/\code{DS} (describing versus predicting), \code{DE}/\code{DA}. Neither ITviec nor ESCO has an LLM application engineer role.
+\item \textit{An initial clustering trial} on Data/AI postings gave four groups close to \code{DA}, \code{DE}, \code{MLE}, \code{AIE}.
+\end{enumerate}
+Nothing says the number must be five. The list is therefore a \textbf{hypothesis}, and the project also answers the question: \textit{how many roles does the Vietnamese Data/AI market actually distinguish?} The final number of roles is decided by the rules in Table~\ref{tab:role-rules}, fixed before any labels existed. Business BAs are \code{OTHER}; a BA whose main work is SQL and dashboards is \code{DA}.
+
+\begin{table}[htbp]
+\centering
+\caption{Rules deciding the final number of roles}
+\label{tab:role-rules}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{7.4cm} X}
+\toprule
+\textbf{Evidence} & \textbf{Decision} \\
+\midrule
+One pair of roles accounts for at least 1/3 of the disagreements between the two labellers & Merge the pair: careful readers cannot separate it either \\
+The best model confuses two roles in at least 40\% of the smaller role's postings & Report ``different names, shared skills''; merge for skill profiles \\
+A role has fewer than 15 postings among all human-labelled postings & Merge into the role it is most confused with, or keep without a separate F1 \\
+At least 10\% of postings are marked ``unsure'' in the same way, or noted ``fits no role'' & Add a role and relabel the postings concerned \\
+Unsupervised clustering recovers the role (best-matching cluster F1 $\ge 0.5$) & The role is structure present in the skills; otherwise it is only separable by careful reading \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Labelling sample.} 300 postings stratified by source $\times$ valid/excluded:
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{220 postings passing the rule}, allocated in proportion to each source: ITviec 90, TopCV 63, CareerViet 46, JobsGO 21. This is the main answer set for role identification; every posting labelled \code{OTHER} is a posting the filter wrongly kept.
+\item \textbf{80 postings excluded by the rule}, 20 per source: to measure the wrong-exclusion rate per source and to show the model the \code{OTHER} class.
+\end{itemize}
+Within each stratum postings are taken in hash order; each carries a weight equal to the stratum size divided by the number drawn, used when estimating rates for the whole data.
+
+\textbf{How labels were made.} The labelling page runs offline, \textbf{hides the title and company name} so the labeller is not led by the name, and does not show whether the filter kept or excluded the posting. Each posting has a primary role, a secondary role (for hybrid jobs), an ``unsure'' box and a note. One member labelled all 300 postings; another labelled 60 independently, without seeing the first member's labels, to measure kappa. Postings where the two chose different primary roles were settled in an adjudication meeting, each with a one-line reason; the reported kappa is the one \textit{before} the meeting.
+
+\textbf{Weak labels.} A keyword rule on the title guesses a role for every posting: LLM, RAG, agent, prompt terms give \code{AIE}; data science, statistics, risk model give \code{DS}; machine learning, MLOps, computer vision, NLP give \code{MLE}; data engineer, ETL, data warehouse give \code{DE}; data analyst, BI, reporting give \code{DA}; plain ``AI'' gives \code{AIE}; no match gives \code{OTHER}. The order of the clauses is part of the rule. Weak labels are the ``title only'' baseline and a second set of training labels, \textbf{never} the answer key.
+
+\subsection{Role identification}
+\label{sec:roles}
+
+\begin{table}[htbp]
+\centering
+\caption{Role identification methods compared}
+\label{tab:methods}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.6cm} X}
+\toprule
+\textbf{Method} & \textbf{Question it answers} \\
+\midrule
+Guess from the title (keyword rule) & Baseline: a user who only reads titles; its errors are how misleading titles are \\
+Majority class & Lower bound; a method that does not beat it is useless \\
+Supervised on skills: logistic regression, random forest & Is the skill list enough to recognise the role? \\
+Supervised on text: TF-IDF 1--2 grams, logistic regression & Is the full text better than the skill list? \\
+Unsupervised: K-Means (cosine), hierarchical clustering (Jaccard) & Groups found without labels; compared with labels by ARI \\
+Mixture model: NMF on a ``bag of skills'' & A posting as a mix of roles, suited to hybrid jobs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Split and scoring.} The 300 human-labelled postings are split once by hash: 30\% (89 postings) form the test set. Every method is scored on the same test set with macro-F1, per-class F1 and a 95\% bootstrap confidence interval (resampling postings, 5,000 times). ``Better than the title baseline'' means the confidence interval of the macro-F1 \textit{difference} to the baseline, computed on the same resamples, lies entirely above 0. \textbf{The title is not an input} of the skill and text models: the question is whether the content of the posting is enough to recognise the role.
+
+\textbf{Cross-validation.} The test set has only 89 postings, 5 of them \code{DS}, so one posting right or wrong moves that role's F1 by about 20 points. The supervised methods are therefore also scored by 5-fold cross-validation stratified by role over all 300 postings: each posting is predicted once by a model that did not see it in training, then scored as above. The main score remains the fixed test set because it was fixed in advance; cross-validation is used to read the results more cautiously.
+
+\textbf{Two ways of training.} Each supervised model is trained on human labels (the training part) and on weak labels (every posting outside the test set), to measure how much weak labels help. All models use class weights inversely proportional to class size. Clustering and NMF run without labels with as many clusters as classes; each cluster is given the majority role of the training postings in it and then scored as a classifier.
+
+\textbf{Final model.} The best supervised method on the fixed test set (logistic regression on skills, Section~\ref{sec:res-task1}) is retrained on \textbf{all 300 human labels}, without weak labels. This model assigns roles to postings without a human label and is the app's model; it can also be explained by the very skills the app displays.
+
+\subsection{Two-stage filter and the analysis set}
+\label{sec:two-stage}
+
+The filter rule of Section~\ref{sec:filter} is designed to \textit{miss little}. Measured on the labelling sample, it wrongly excludes only about 1\% of Data/AI postings, but 32\% of the postings it keeps are not Data/AI jobs (Section~\ref{sec:res-filter}): a keyword rule cannot tell ``building AI'' from ``using AI'', or ``data for analysis'' from ``data for an application''. Patching the rule with more keywords does not work (Section~\ref{sec:excluded-review}), so the filter has two stages, each with one job:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Stage 1 -- rule, favouring recall.} The same for all four sources; gives 567 postings.
+\item \textbf{Stage 2 -- role identification model, favouring precision.} A posting's role is its human label if it has one, otherwise the final model's prediction. Postings with role \code{OTHER} do not enter the analysis (they stay in the table).
+\end{enumerate}
+The \textbf{analysis set} is the stage-1 postings whose role is not \code{OTHER}: \textbf{398 postings}, 150 with a human label and 248 labelled by the model. The market analysis and the skill profiles run on this set. The stage-2 model learns only from human labels, and its error is measured on out-of-fold cross-validation predictions, so no posting is used both to train and to score.
+
+\subsection{Requirement level of skills}
+\label{sec:levels}
+
+\begin{enumerate}[leftmargin=2.5em, topsep=2pt, itemsep=2pt]
+\item \textit{Find every mention.} Same taxonomy and matching rules as the extractor, but keeping \textit{every} mention (the extractor keeps one per skill); only description and requirements are searched.
+\item \textit{Context.} Each mention has its field, the sentence or bullet containing it, and the kind of the nearest preceding section heading: \textit{requirements} (Requirements, Must have, Yêu cầu, \dots), \textit{preferred} (Nice to have, Preferred, Ưu tiên, Điểm cộng, \dots) or \textit{responsibilities} (Responsibilities, Mô tả công việc, \dots). A heading must start a line or end with a colon, so ``ưu tiên'' inside a sentence is not taken as a heading.
+\item \textit{Three methods.} \textbf{Section heading}: follow the nearest heading; without one, the requirements field means required and the description means mentioned. \textbf{Section heading plus phrases}: as above, but a sentence with a preference phrase (``is a plus'', ``preferred'', ``ưu tiên'', ``lợi thế'', \dots) is preferred and one with a requirement phrase (``must'', ``at least N years'', ``thành thạo'', \dots) is required. \textbf{Sentence classifier}: logistic regression on the sentence's TF-IDF, trained on the tuning part of the gold set.
+\item \textit{Scoring.} Per-level F1 and macro-F1 on the held-out part, confidence intervals resampling postings. The best method is applied to every posting. A skill's level in a posting is the strongest over its mentions (required $>$ preferred $>$ mentioned).
+\end{enumerate}
+
+\subsection{Skill profiles by role}
+\label{sec:profiles}
+
+For each role $R$ and skill $s$, compute the share of $R$'s postings that make $s$ required, $P(s \text{ required} \mid R)$, the share that make it preferred and the share that mention it. Thresholds fixed before looking at the results:
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Core}: required by at least 50\% of the role's postings.
+\item \textbf{Nice to have}: present in at least 20\% of postings, and more often preferred than required.
+\item \textbf{Distinctive}: the required share in this role is at least twice the share in the other Data/AI roles combined (lift $\ge 2$), and at least 3 of the role's postings require it.
+\item \textbf{Stability}: the role's postings are resampled 1,000 times; a skill keeps its label only if it gets that label in at least 90\% of the resamples. Roles with fewer than 15 postings get no conclusion; \code{OTHER} is not profiled.
+\end{itemize}
+Skill profiles have no answer key to score against; their reliability comes from three places: the requirement levels were scored in the previous step, the roles were scored in Section~\ref{sec:roles}, and they are stable under resampling.
+
+\subsection{Matching and skill recommendation}
+\label{sec:recommend}
+
+\textbf{Role profile.} The weight of each skill is its required share plus half its preferred share. A person's \textit{fit} to a role is the cosine between their skill vector and the role profile, together with the list of missing core skills.
+
+\textbf{Next-skill suggestions}, three ways: \textbf{most popular} (baseline: the skills in the most postings that the user does not have); \textbf{co-occurrence} (the mean probability of a skill given each of the user's skills, conditioning only on skills in at least 3 postings); \textbf{role-aware} (half co-occurrence, half role profiles, mixed by the role probabilities predicted from the user's skills).
+
+\textbf{Scoring without users.} For each test posting that passed the rule and has at least 4 skills, hide 2 required skills (chosen by hash), give the rest as ``the user's skills'' and measure \textbf{Recall@5}: the share of hidden skills among the top 5 suggestions. All statistics are learned on training postings only. Confidence intervals resample postings.
+
+\subsection{Market analysis}
+\label{sec:analysis}
+
+Four analyses run on the analysis set; the thresholds (Table~\ref{tab:thresholds}) were written down before the full data existed.
+
+\textbf{How fragmented titles are.} Number of distinct raw and normalised titles; compression ratio (normalised over raw); concentration (share of the top 1, 5 and 10 titles; HHI); normalised entropy (1 = evenly spread); share of rare titles ($\le 2$ postings) and \textbf{the companies behind rare titles}, to tell ``a few companies naming things their own way'' from ``a fragmented market''.
+
+\textbf{Common skills and skills that go together.} The share of postings with each skill with a Wilson interval; co-occurrence with three measures, lift, NPMI and Jaccard, because each has a weakness (lift inflates rare pairs, Jaccard favours common ones). Two shares are only called different when their intervals do not overlap.
+
+\textbf{Whether titles are consistent.} The dispersion of each title against 1,000 random draws of the same size (Section~\ref{sec:jaccard}); and the cosine between titles' skill profiles: pairs above 0.70 are flagged as possibly the same job.
+
+\textbf{Which occupational groups the market has.} Clustering in skill space, \textbf{titles hidden}. Each row is normalised to length 1 before K-Means, so K-Means groups by cosine: an initial trial with Euclidean distance only separated long postings from short ones (Section~\ref{sec:clustering}). $k$ is swept from 2 to 15, computing silhouette, Davies--Bouldin and stability for each. \textbf{Rule for choosing $k$}: keep the $k$ whose stability is within 0.02 of the best; among them keep those whose silhouette is within 0.02 of the best; choose the smallest remaining $k$. Stability comes first because a cluster that looks separate but vanishes under resampling is a quirk of the sample; the order was checked on synthetic data with four planted groups (it picks $k = 4$, ARI 0.99). At the chosen $k$, the \textbf{shuffled baseline}: shuffle each column independently 20 times, measuring silhouette and stability each time; structure is accepted only when the real data beats \textit{every} shuffle on both measures. Hierarchical clustering at the same $k$ is the cross-check. Finally, each role is compared with its best-matching cluster by F1 (last row of Table~\ref{tab:role-rules}); only human-labelled postings are used, because the other postings' roles were learned by the model from the same skills.
+
+\begin{table}[htbp]
+\centering
+\caption{Quantitative thresholds (fixed before looking at the data)}
+\label{tab:thresholds}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{l c X}
+\toprule
+\textbf{Threshold} & \textbf{Value} & \textbf{Reason} \\
+\midrule
+Postings per title for dispersion & $\ge 5$ & 5 postings give 10 pairs; fewer cannot be told from random \\
+Titles reaching that threshold & $\ge 3$ & Below this, consistency is not reported \\
+Postings per skill & $\ge 3$ & Fewer is noise \\
+Co-occurrences per pair & $\ge 5$ & Lift swings wildly below this \\
+Skills per posting for similarity & $\ge 2$ & One skill leaves nothing to compare \\
+Minimum postings for clustering & $\ge 300$ & Below this, clusters are random \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evaluation protocol}
+\label{sec:protocol}
+
+The project has no ready-made answers as in an ordinary prediction problem, so evaluation has two levels. \textbf{Level 1 -- the measuring tools}: the extractor, the role identifier and the requirement-level classifier are scored against human-made answers with measured inter-labeller agreement, fixed hash-based tuning and held-out parts, and bootstrap confidence intervals resampling postings. \textbf{Level 2 -- the analysis results}: for each result, ask whether random data would produce it, using confidence intervals, random-draw baselines, the shuffled baseline and stability.
+
+\begin{table}[htbp]
+\centering
+\caption{Acceptance criteria (fixed before looking at the results)}
+\label{tab:acceptance}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.7cm} X X}
+\toprule
+\textbf{Object} & \textbf{Criterion} & \textbf{If not met} \\
+\midrule
+Human-made answers & $\kappa \ge 0.6$ between two labellers (``substantial'') & Fix the guideline where the two read it differently, relabel the affected part \\
+Role identification & The 95\% interval of the macro-F1 difference to the title baseline lies entirely above 0 & Report ``not better than the baseline'' \\
+Skill profiles, recommendation & Core skills stable in $\ge 90\%$ of resamples; Recall@5 above the most-popular baseline with non-overlapping intervals & Keep the conclusion out of the app; record ``not enough evidence'' \\
+Extractor & Report P/R/F1 on the held-out part with intervals, split by language; no hard pass mark & State the consequence, e.g. low recall makes skill shares lower than reality \\
+Common skills & Compare two shares only when their intervals do not overlap & Report them as ``equivalent'' \\
+Title consistency & Consistent when dispersion $<$ the 5th percentile of the random baseline; needs $\ge 3$ titles with $\ge 5$ postings & Not reported, with the reason \\
+Occupational groups & Groups are only presented when more stable and better separated than shuffled data & Conclude ``the data shows no clear occupational groups'' \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Three general rules: fix the scoring before scoring; never change labels to fit a method; never open the held-out part before the method is locked.
+
+\subsection{The Skill Navigator app}
+\label{sec:app}
+
+The app is a small web server running on the user's machine that reads a single results bundle: the role model, the requirement-level classifier, the skill profiles, the recommender and each role's common titles; it does \textbf{not} contain raw data or posting text. Three functions:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Analyse a posting.} The user pastes the posting text (and the title if they wish). The app returns the role by content with the probability of each role; if the title suggests a different role it warns ``the title suggests X, but the content looks more like Y''; it lists each skill as required, preferred or mentioned with the sentence containing it.
+\item \textbf{Explore a role.} Core, nice-to-have and distinctive skills (stable skills only), the share of postings asking for each skill, common titles and posting counts.
+\item \textbf{My skills.} The user picks skills from the taxonomy; the app ranks roles by fit, lists missing core skills and suggests skills to learn next.
+\end{enumerate}
+The app respects the acceptance criteria: a role without stable core skills shows ``not enough data''.
+Figures~\ref{fig:app1}--\ref{fig:app3} show the three functions on an example posting written by the team (not taken from the data). In Figure~\ref{fig:app1}, the title ``AI Engineer'' suggests \code{AIE} but the content is training and deploying models, so the app returns \code{MLE} and flags the title; Figure~\ref{fig:app2} shows the same phenomenon in the data: the most common title of \code{MLE} postings is ``AI Engineer''.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{image/app_s1.png}
+\caption{Analyse a posting: role by content, probability per role, title warning and the level of each skill with its sentence}
+\label{fig:app1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{image/app_s2.png}
+\caption{Explore a role (\code{MLE}): core, nice-to-have and distinctive skills, common titles and the share of postings asking for each skill}
+\label{fig:app2}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{image/app_s3.png}
+\caption{My skills: with Python, SQL and Power BI the app ranks \code{DA} first, lists the missing skills and suggests what to learn next}
+\label{fig:app3}
+\end{figure}
+
+\newpage
+% =====================================================================
+\section{Results}
+% =====================================================================
+All figures below come from one run on the frozen dataset, with the role labels after adjudication and the reviewed skill answers. Confidence intervals are 95\% bootstrap intervals resampling postings unless stated otherwise.
+
+\subsection{Reliability of the answer sets}
+\label{sec:res-labels}
+
+\textbf{Role labels.} On the 60 postings labelled independently by two people, they chose the same primary role for 51 (85\%); \textbf{$\kappa = 0.78$} (interval 0.65--0.90), ``substantial''~\cite{landis1977kappa}, above the 0.6 threshold. On the question ``is this a Data/AI job'' alone they agree on 57/60 postings ($\kappa = 0.90$). All 9 disagreements are of one kind: \textbf{one labeller's primary role is the other's secondary role}, for example a backend job that also serves models was labelled \code{MLE} with secondary \code{OTHER} by one and \code{OTHER} with secondary \code{MLE} by the other. Both saw the same parts of the job and only differed on which part is larger, exactly where the guideline's 1/3--1/2 threshold has to decide; the role definitions themselves were read the same way. The second labeller took 44 seconds per posting on average (median 41). The adjudication meeting settled all 9 postings on the second labeller's label, each with a reason: three moved from Data/AI to \code{OTHER} with a secondary role (ERP data entry with Excel reports; backend with model serving; general IT management with an AI assistant component), and six changed between Data/AI roles.
+
+\begin{table}[htbp]
+\centering
+\caption{Primary roles in the 300 human-labelled postings}
+\label{tab:labels}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r r r r}
+\toprule
+\textbf{Stratum} & \code{DA} & \code{DE} & \code{DS} & \code{MLE} & \code{AIE} & \code{OTHER} & \textbf{Total} \\
+\midrule
+Passed the rule & 39 & 49 & 14 & 23 & 25 & 70 & 220 \\
+Excluded by the rule & 2 & 0 & 0 & 2 & 0 & 76 & 80 \\
+\midrule
+\textbf{Total} & 41 & 49 & 14 & 25 & 25 & 146 & 300 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Difficulty.} The main labeller marked 11/300 postings (3.7\%) ``unsure''; the second labeller 6/60. In the final labels 35 postings (11.7\%) have a secondary role, i.e.\ are hybrid: most often \code{AIE} primary with \code{OTHER} secondary (an AI feature inside a software product) and \code{OTHER} primary with \code{DA} secondary (business work with some reporting).
+
+\textbf{Applying the merge and split rules} (Table~\ref{tab:role-rules}).
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textit{Disagreements.} No pair of roles accounts for 1/3 of the disagreements: \code{MLE}--\code{AIE} 2, \code{DE}--\code{DS} 2, other pairs 1 each. No merge.
+\item \textit{Small roles.} \code{DS} has 14 postings, below the threshold of 15. The team chose ``keep without a separate F1'': \code{DS}'s F1 is still printed for transparency but not used for conclusions.
+\item \textit{Model confusion.} No pair is confused in 40\% of the smaller role's postings: the highest are \code{DS} predicted as \code{DE} in 4/14 (29\%) by the text model and \code{MLE} predicted as \code{AIE} in 5/25 (20\%) by the skill model.
+\item \textit{Unsure and notes.} No pattern reaches 10\%: ``BA for an AI product'' 1\%, ``operational reporting in Excel'' 2.7\%. No role added.
+\end{itemize}
+\textbf{The six classes are kept as the final list.}
+
+\textbf{Skill labels.} The reviewer added 72 labels from the notes, fixed the evidence of 12, rejected 8 notes and added 7 missed labels on their own; the answer set grew from 634 to \textbf{704 labels}. On the 18 independently labelled postings, $\kappa = 0.73$ and positive agreement 0.75: when one labeller marks a skill, the other marks it too about three times out of four.
+
+\textbf{Requirement levels.} Checking the filled-in levels against the guideline, the team found 70 labels in the job description section marked ``required'', against the rule ``only in the responsibilities means mentioned''. The labeller reread all 70 rows and fixed 69. Requirement levels have only one labeller, so there is no kappa yet.
+
+\subsection{Skill extractor}
+\label{sec:res-parser}
+
+\begin{table}[htbp]
+\centering
+\caption{The extractor on the held-out part of the answers (23 postings, 327 labels; micro over posting--skill pairs)}
+\label{tab:parser-holdout}
+\renewcommand{\arraystretch}{1.15}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Part} & \textbf{Postings} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+\midrule
+All & 23 & 95.7\% (92.6--98.2) & 75.5\% (68.7--80.5) & 84.4\% (79.3--88.1) \\
+English postings & 13 & 95.5\% & 78.9\% & 86.5\% \\
+Vietnamese postings & 10 & 96.0\% & 70.8\% & 81.5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+TP 247, FP 11, FN 80. The extractor almost never matches wrongly but \textbf{misses about a quarter of the skills}, more in Vietnamese postings. Most missed: API Design 7, Data Security 5, Automation Engineering 5, Databases 5, Linux/Unix Shell 4. Table~\ref{tab:parser-errors} summarises the error types seen while reviewing the tuning part: the main cause is missing aliases in the taxonomy, not wrong matching. Low recall makes skill lists shorter than reality; later analyses therefore compare relatively (between roles, against random baselines with the same shortfall) rather than reading absolute shares.
+
+\begin{table}[htbp]
+\centering
+\caption{Error types of the extractor}
+\label{tab:parser-errors}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.6cm} X}
+\toprule
+\textbf{Error type} & \textbf{Examples} \\
+\midrule
+Missing aliases, singular/plural & ``Database'' does not match Databases; Oracle, MS SQL, Big Query, K8S; ``REST APIs'' \\
+Missing Vietnamese names & ``bảo mật dữ liệu'' (data security), ``học máy'' (machine learning), ``triển khai mô hình'' (model deployment) \\
+Clash with common words & React matches ReAct; database ``fine-tuning'' matches machine learning Fine-Tuning \\
+Reading non-requirement text & a ``Statistics'' degree; CI/CD in the company introduction \\
+Concept boundaries & Optimization, Reporting; Computer Vision from ``facial recognition'' \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Filter error}
+\label{sec:res-filter}
+
+\begin{table}[htbp]
+\centering
+\caption{Stage 1 (rule) measured on the labelling sample: postings that are really Data/AI according to the human labels}
+\label{tab:filter-eval}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Source} & \textbf{Kept, labelled} & \textbf{Really Data/AI} & \textbf{Excluded, labelled} & \textbf{Really Data/AI} \\
+\midrule
+ITviec & 90 & 57 (63\%) & 20 & 1 \\
+TopCV & 63 & 52 (83\%) & 20 & 3 \\
+CareerViet & 46 & 31 (67\%) & 20 & 0 \\
+JobsGO & 21 & 10 (48\%) & 20 & 0 \\
+\midrule
+\textbf{Total} & 220 & 150 (68.2\%) & 80 & 4 (5.0\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Stage 1 rarely excludes wrongly.} After stratum weighting, about \textbf{1.1\%} of the postings the rule excludes are really Data/AI jobs, about 18 postings in the whole data; the four wrongly excluded postings in the sample are 2 \code{DA} and 2 \code{MLE}. This agrees with the full reading of the 235 excluded ITviec postings (2.1\%, Section~\ref{sec:excluded-review}).
+
+\textbf{But it keeps many wrongly.} Only 68.2\% of the postings kept by the rule are really Data/AI jobs (Wilson interval 61.8--74.0\%), lowest on JobsGO (10/21) and ITviec (57/90). Wrongly kept postings are mostly of two kinds that keywords cannot separate: postings with ``AI'' that only \textit{use} AI or sell AI solutions, and postings with ``data'', ``dữ liệu'' or ``báo cáo'' (report) that are database administration, data entry, accounting or business BA work. Analysed directly on the 567 postings, about a third of the posting--skill matrix would be other jobs.
+
+\textbf{Stage 2 fixes the wrongly kept part.} Using the skill model's out-of-fold predictions on the 220 labelled postings: 157 are kept, 135 of them really Data/AI, so precision rises from 68.2\% to \textbf{86.0\%} (79.7--90.6\%). Stage 2 retains 135/150 = 90.0\% of Data/AI postings and removes 48/70 = 68.6\% of \code{OTHER} postings. The price is 15 more Data/AI postings excluded (\code{DE} 5, \code{AIE} 5, \code{DA} 2, \code{MLE} 2, \code{DS} 1); 22 \code{OTHER} postings still get through, mostly predicted as \code{AIE} (10) or \code{DA} (6). This error only applies to postings without a human label. Trading about 10\% wrong exclusions for cutting wrongly kept postings from 32\% to 14\% helps every later analysis: skills of irrelevant postings bias shares and clusters, while a lost Data/AI posting only makes the sample smaller.
+
+\subsection{Role identification}
+\label{sec:res-task1}
+
+\begin{table}[htbp]
+\centering
+\caption{Macro-F1 of the methods. Fixed test: 89 postings (main score). Cross-validation: 300 postings, 5 folds. ``Diff.'': against the title baseline. Square brackets: 95\% confidence interval}
+\label{tab:task1}
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.7cm} r r r r}
+\toprule
+\textbf{Method} & \textbf{Fixed test} & \textbf{Diff.} & \textbf{Cross-validation} & \textbf{Diff.} \\
+\midrule
+Logistic, skills (human labels) & \textbf{0.67} [0.53--0.78] & \textbf{+0.15} [0.00--0.31] & 0.63 [0.56--0.69] & +0.05 [$-$0.04--0.13] \\
+Logistic, skills (weak labels) & 0.61 [0.48--0.72] & +0.10 [$-$0.01--0.19] & -- & -- \\
+Random forest, skills (human) & 0.64 [0.48--0.77] & +0.12 [$-$0.03--0.27] & 0.59 [0.51--0.66] & +0.01 [$-$0.08--0.11] \\
+TF-IDF, text (human labels) & 0.58 [0.46--0.68] & +0.06 [$-$0.07--0.20] & \textbf{0.66} [0.59--0.72] & +0.08 [$-$0.02--0.18] \\
+TF-IDF, text (weak labels) & 0.54 [0.41--0.63] & +0.02 [$-$0.08--0.10] & -- & -- \\
+\textit{Baseline: title} & 0.52 [0.41--0.60] & -- & 0.58 [0.51--0.64] & -- \\
+NMF (cluster $\rightarrow$ role) & 0.47 [0.40--0.54] & $-$0.05 & -- & -- \\
+K-Means (cluster $\rightarrow$ role) & 0.27 [0.21--0.33] & $-$0.24 & -- & -- \\
+\textit{Baseline: majority class} & 0.11 & $-$0.40 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Per-role F1 in cross-validation (300 postings). \code{DS} F1 is for reference only (14 postings)}
+\label{tab:task1-class}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Role} & \textbf{Postings} & \textbf{Title} & \textbf{Logistic, skills} & \textbf{TF-IDF, text} \\
+\midrule
+\code{DA} & 41 & 0.64 & 0.66 & \textbf{0.76} \\
+\code{DE} & 49 & 0.77 & 0.73 & \textbf{0.80} \\
+\code{DS} & 14 & \textbf{0.71} & 0.44 & 0.21 \\
+\code{MLE} & 25 & 0.18 & 0.64 & \textbf{0.73} \\
+\code{AIE} & 25 & 0.45 & 0.46 & \textbf{0.54} \\
+\code{OTHER} & 146 & 0.72 & 0.84 & \textbf{0.90} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{By the fixed criterion it beats the baseline, but not robustly.} On the fixed test set, logistic regression on skills trained on human labels reaches macro-F1 0.67, 0.15 above the title baseline with a difference interval of 0.002--0.305 above 0: by Table~\ref{tab:acceptance} it is the only method \textit{better than the baseline}. But the lower bound is practically 0, and cross-validation on all 300 postings does not confirm it: no method beats the title significantly (the largest difference is +0.08 for the text model, interval $-0.02$--$0.18$). The honest conclusion is: \textbf{over all six classes, reading the content is not clearly better than reading the title}; part of the gain on the fixed test set comes from the split. For comparison, guessing the six classes uniformly gives a macro-F1 of about 0.14 and the majority class 0.11, so 0.6--0.7 is far from guessing; the only question is whether it beats the title.
+
+\textbf{The aggregate hides a large difference between roles} (Table~\ref{tab:task1-class}). The title is right for \code{DS} and fair for \code{DA} and \code{DE}, but wrong in exactly the two places where newcomers get confused most:
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Machine learning engineers called ``AI Engineer''.} 21/25 \code{MLE} postings have AI in the title (mostly ``AI Engineer''), so the title rule guesses \code{AIE}; the title's \code{MLE} F1 is only 0.18, the models' 0.64--0.73.
+\item \textbf{``AI'' and ``data'' in the titles of other jobs.} 33 \code{OTHER} postings have AI in the title and 22 have ``data'', ``dữ liệu'' or ``báo cáo''; the title's \code{OTHER} F1 is 0.72, the text model's 0.90. In addition 12/49 \code{DE} postings are guessed as \code{DA} by the title rule.
+\end{itemize}
+Conversely, \code{DS} is where the models lose: the title ``Data Scientist'' usually means what it says, while DS postings share skills with \code{DE} and \code{DA} (SQL, Python) and there are only 14 to learn from. For users, this means the system helps most with exactly the questions they find hard: is this ``AI Engineer'' training models or calling an API, and is this posting with AI in the title an AI job at all. The app therefore shows both the role by content and a warning when the title suggests another role.
+
+\textbf{Weak labels and unsupervised methods.} Training on weak labels is worse than on human labels (0.61 versus 0.67 for the skill model), does not beat the title baseline, and loses most of \code{MLE} (F1 0.33 on the test set) because weak labels copy exactly the ``AI Engineer'' error: direct evidence that title-derived labels cannot serve as the answer key. The unsupervised methods do much worse: the ARI between clusters and labels on the test set is 0.13 (K-Means), 0.20 (NMF) and $-0.10$ (hierarchical). Part of the reason is that clustering here runs on \textit{all} postings, disturbed by the \code{OTHER} class and postings with few skills; on the analysis set the picture is quite different (Section~\ref{sec:res-clusters}).
+
+\subsection{Requirement level of skills}
+\label{sec:res-levels}
+
+\begin{table}[htbp]
+\centering
+\caption{Three methods for the requirement level (held-out part, 327 labels; the sentence classifier is trained on the 377 labels of the tuning part)}
+\label{tab:task2a}
+\renewcommand{\arraystretch}{1.15}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Method} & \textbf{Macro-F1} & \textbf{Accuracy} & \textbf{F1 required} & \textbf{F1 preferred} & \textbf{F1 mentioned} \\
+\midrule
+Section heading & 0.59 (0.51--0.70) & 0.69 & 0.73 & 0.17 & 0.88 \\
+Section heading + phrases & 0.71 (0.60--0.80) & 0.72 & 0.72 & 0.55 & 0.85 \\
+Sentence classifier & \textbf{0.80} (0.70--0.89) & \textbf{0.80} & \textbf{0.78} & \textbf{0.71} & \textbf{0.90} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The sentence classifier has the highest macro-F1 and is applied to every posting. Its interval partly overlaps that of the heading-plus-phrases rule, so it is only best by point estimate; it clearly beats the plain heading rule. The hard level is \textit{preferred}: the heading rule finds only 9\% of preferred skills, because many postings write ``Ưu tiên ứng viên có\dots'' (candidates with \dots{} preferred) or ``Nice to have:'' inside a paragraph rather than as a separate heading; phrases raise recall to 45\%, the sentence classifier to 69\%. On the 567 postings the sentence classifier gives 6,718 posting--skill pairs: 55\% required, 26\% preferred, 19\% mentioned.
+
+\subsection{Skill profiles by role}
+\label{sec:res-profiles}
+
+\begin{table}[htbp]
+\centering
+\caption{Skill profiles by role (analysis set; every skill in the table keeps its label in $\ge 90\%$ of 1,000 resamples). Brackets in the core and distinctive columns: \% of the role's postings requiring the skill, plus lift for distinctive; in the nice-to-have column: \% mentioning / \% marking it preferred}
+\label{tab:task2b}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{3.1cm} X >{\raggedright\arraybackslash}p{3.3cm}}
+\toprule
+\textbf{Role} & \textbf{Core} & \textbf{Typical distinctive} & \textbf{Nice to have} \\
+\midrule
+\code{DA} (105) & SQL (71) & Power BI (47; 12), Microsoft Excel (38; 9.3), Tableau (19; 19), Data Visualization (14; 11) & -- \\
+\code{DE} (117) & SQL (73) & ETL (38; 6.2), Data Warehouse (36; 6.3), ELT (28; 11), Data Modeling (24; 4.5), Data Pipelines (23; 6.5), Apache Spark (22; 5.2) & -- \\
+\code{DS} (33) & Python (70), Machine Learning (64) & Statistics (30; 5.0), R (30; 4.8), Feature Engineering (18; 17) & -- \\
+\code{MLE} (74) & Python (80), Machine Learning (77), PyTorch (61) & TensorFlow (54; 44), Deep Learning (41; 16), Computer Vision (34; 27), scikit-learn (26; 12) & Amazon Web Services (27 / 19) \\
+\code{AIE} (69) & Python (67), Large Language Models (65) & RAG (25; 10), Generative AI (22; 7.9), FastAPI (20; 6.1), OpenAI API (19; 10) & AI Agents (57 / 30), Prompt Engineering (42 / 26), LangChain (38 / 26) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All five roles have at least 15 postings in the analysis set and are profiled, and every role has stable core skills. Two skills pass the 50\% threshold but are not stable and are therefore not called core: TensorFlow for \code{MLE} (54\%) and SQL for \code{DS} (61\%).
+
+Read for a newcomer: the shared core of the data branch is SQL (\code{DA}, \code{DE}) and of the AI branch Python (\code{DS}, \code{MLE}, \code{AIE}); what separates the roles are the distinctive skills: BI tools and Excel for \code{DA}, ETL and data warehouses for \code{DE}, statistics for \code{DS}, deep learning frameworks and computer vision for \code{MLE}, LLMs, RAG and model APIs for \code{AIE}. Power BI is not a core skill of \code{DA} (47\%): many postings put it on a par with Tableau or Looker, or only prefer it. For \code{AIE}, the most talked-about terms (agents, prompts, LangChain) are \textit{pluses} rather than conditions: the real conditions are just Python and understanding LLMs. \code{DS} has almost no skills of its own beyond statistics, R and feature engineering. Note: 19 of the 33 \code{DS} postings were labelled by the model, whose \code{DS} F1 is low, so the \code{DS} row is the least reliable.
+
+\subsection{Skill recommendation}
+\label{sec:res-task3}
+
+On the 149 test postings with at least 4 skills, with 2 required skills hidden and 5 skills suggested: the \textbf{most popular} baseline recovers 24.2\% of the hidden skills (interval 19.5--28.9\%), \textbf{co-occurrence} 43.3\% (37.9--48.7\%), \textbf{role-aware} 44.0\% (38.6--49.7\%). Both methods beat the baseline with non-overlapping intervals. Role-aware beats co-occurrence by less than 1 point with overlapping intervals, so it cannot yet be said whether knowing the role helps. In short: knowing what a user already has nearly doubles the hit rate of a ``hot skills'' list.
+
+\subsection{The Data/AI market in the data}
+\label{sec:res-rq-final}
+
+The four analyses run on the 398 postings of the analysis set; all eight quality checks pass.
+
+\subsubsection*{How fragmented titles are}
+\label{sec:res-titles}
+
+The 398 postings use 348 distinct raw titles and 303 distinct normalised titles: normalisation merges only 13\% of the names. The most common title, ``Data Engineer'', covers only 8.8\% of postings (35), followed by ``AI Engineer'' (24) and ``Data Analyst'' (17); the top ten titles together cover 25\%. An HHI of 0.016 and a normalised entropy of 0.92 (1 = perfectly even) show postings spread almost evenly over the names. 296 of 303 titles have at most 2 postings, 77\% of all postings. The fragmentation does not come from a few companies: rare titles come from 216 companies, and the three companies posting the most account for only 9.5\% of postings with a rare title. \textbf{Naming is genuinely fragmented}, which is also why only a few titles have enough postings to measure consistency.
+
+\subsubsection*{Common skills and skills that go together}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{image/en/rq2_top_skills.png}{\includegraphics[width=0.72\textwidth]{image/en/rq2_top_skills.png}}{\fbox{rq2\_top\_skills.png}}
+\caption{The 30 most requested skills in the 398 postings of the analysis set}
+\label{fig:topskills}
+\end{figure}
+
+Python appears in 72.1\% of postings (Wilson interval 67.5--76.3\%), SQL in 58.3\% (53.4--63.0\%), Machine Learning 41.7\%, LLMs 32.9\%, Cloud Computing 29.9\%, Business Intelligence 29.2\%, Power BI 27.1\%, ETL 25.4\% (Figure~\ref{fig:topskills}). The first two intervals do not overlap, so in the analysis set \textit{Python is more common than SQL}. The strongest pairs with at least 10 co-occurrences: PyTorch--TensorFlow (NPMI 0.89), NumPy--Pandas (0.81), C--C++ (0.80), Apache Iceberg--Delta Lake (0.78), ELT--ETL (0.78). With a threshold of 5, the top pairs (NPMI 1.0) all come from five nearly identical postings of one bank posted on two boards with slightly different titles, which cross-source deduplication did not catch: lift and NPMI at low frequency are sensitive to template reposts.
+
+\subsubsection*{Whether titles are consistent}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{image/en/rq3_dispersion_vs_baseline.png}{\includegraphics[width=0.85\textwidth]{image/en/rq3_dispersion_vs_baseline.png}}{\fbox{rq3\_dispersion\_vs\_baseline.png}}
+\caption{Skill dispersion of the five titles with at least 5 postings (dots) against the 5--95\% band of 1,000 random draws of the same size (grey bars). A dot left of its bar: the title is more consistent than random}
+\label{fig:rq3}
+\end{figure}
+
+Five titles reach 5 postings (enough for the 3-title threshold), and all five are more consistent than the random baseline (Figure~\ref{fig:rq3}): Data Engineer (35 postings, dispersion 0.77 versus a baseline 5th percentile of 0.88), AI Engineer (24; 0.84 versus 0.87), Data Analyst (17; 0.82 versus 0.87), Data Scientist (5; 0.81 versus 0.83), ``Chuyên viên phân tích dữ liệu'' (data analysis specialist; 5; 0.71 versus 0.83). The only flagged pair is ``Chuyên viên phân tích dữ liệu'' and ``Data Analyst'' (cosine 0.74): the same job written in two languages. ``AI Engineer'' is consistent \textit{relative to any Data/AI posting} yet still covers two different roles (Section~\ref{sec:res-task1}): the dispersion measure only sees the first level.
+
+\subsubsection*{Which occupational groups the market has}
+\label{sec:res-clusters}
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{image/en/rq4_sweep_k.png}{\includegraphics[width=\textwidth]{image/en/rq4_sweep_k.png}}{\fbox{rq4\_sweep\_k.png}}
+\caption{Stability, silhouette and Davies--Bouldin by number of clusters $k$; the dashed line is $k = 3$ chosen by the rule}
+\label{fig:sweep}
+\end{figure}
+
+\textbf{Three clear groups.} The rule chooses $k = 3$ with stability 0.95 (0.89 at $k = 2$ and $k = 4$; 0.70 at $k = 5$; falling to 0.41 at $k = 15$; Figure~\ref{fig:sweep}). The real data separates more clearly than every shuffle: silhouette 0.154 versus a mean of 0.036 and a maximum of 0.040 over 20 shuffles; stability 0.95 versus a mean of 0.26 and a maximum of 0.35. The three clusters are \textbf{Data engineering} (133 postings; SQL, Python, ETL, pipelines, data warehouse), \textbf{AI/ML} (156; Python, LLMs, Machine Learning, RAG, PyTorch) and \textbf{Analytics/BI} (109; SQL, Power BI, Excel, BI) (Figure~\ref{fig:pca}). The same method on all 567 postings passing the rule gives weaker structure (stability 0.81, silhouette 0.105): removing the \code{OTHER} postings makes the groups much clearer. Hierarchical clustering (Jaccard) at the same $k$ puts 98\% of postings in one cluster, so it does not confirm the three clusters; the evidence for three groups comes from K-Means plus the shuffled baseline.
+
+\begin{figure}[htbp]
+\centering
+\IfFileExists{image/en/rq4_pca.png}{\includegraphics[width=\textwidth]{image/en/rq4_pca.png}}{\fbox{rq4\_pca.png}}
+\caption{The three clusters on the first two principal components. Left: coloured by cluster (the algorithm does not see titles). Right: the same postings coloured by the employer's title (common titles only)}
+\label{fig:pca}
+\end{figure}
+
+\textbf{Clustering recovers four roles but not \code{DS}.} Each role is compared with its best-matching cluster on the 150 human-labelled postings of the analysis set (Table~\ref{tab:rq4-roles}).
+
+\begin{table}[htbp]
+\centering
+\caption{F1 between each role (human labels) and its best-matching K-Means cluster; clusters use no labels. Brackets in the column headers: stability}
+\label{tab:rq4-roles}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Role} & \textbf{Labelled postings} & \textbf{$k = 3$ (0.95)} & \textbf{$k = 4$ (0.89)} & \textbf{$k = 5$ (0.70)} \\
+\midrule
+\code{DA} & 39 & \textbf{0.82} & \textbf{0.82} & \textbf{0.58} \\
+\code{DE} & 49 & \textbf{0.82} & \textbf{0.80} & \textbf{0.83} \\
+\code{DS} & 14 & 0.25 & 0.27 & 0.25 \\
+\code{MLE} & 23 & \textbf{0.57} & \textbf{0.68} & \textbf{0.75} \\
+\code{AIE} & 25 & \textbf{0.59} & \textbf{0.72} & \textbf{0.69} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $k = 3$, \code{MLE} and \code{AIE} share the AI/ML cluster, so each role's F1 is only about 0.58. At $k = 4$, the four clusters almost coincide with \code{DA}, \code{DE}, \code{MLE}, \code{AIE}; the 14 \code{DS} postings are spread over all four (\code{MLE} 6, \code{DE} 4, \code{AIE} 3, \code{DA} 1). At $k = 5$, the extra cluster splits \code{DA} rather than forming a \code{DS} cluster. By the fixed rule (best-matching cluster F1 $\ge 0.5$): \textbf{\code{DA}, \code{DE}, \code{MLE} and \code{AIE} are structure present in the skills of the data; \code{DS} is not}, it can only be told apart by careful reading, and the title recognises \code{DS} better than the model does. The answer to ``how many roles does the Vietnamese Data/AI market distinguish'' is therefore: \textit{two large branches (data and AI) are very clear; four roles are clear by skills; data science is a real name without a skill set of its own}. The \code{DS} conclusion rests on 14 labelled postings, so it is presented as a finding that needs further checking.
+
+\subsection{Summary against the acceptance criteria}
+
+\begin{table}[htbp]
+\centering
+\caption{Results against the acceptance criteria of Table~\ref{tab:acceptance}}
+\label{tab:acceptance-status}
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.8cm} X >{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+\textbf{Object} & \textbf{Result} & \textbf{Status} \\
+\midrule
+Role labels & $\kappa = 0.78$ (0.65--0.90) on 60 postings & Met \\
+Skill labels & $\kappa = 0.73$ (positive agreement 0.75) on 18 postings & Met \\
+Extractor & P 95.7\%, R 75.5\%, F1 84.4\%, split by language & Reported (no hard pass mark) \\
+Role identification & Logistic on skills beats the title on the fixed test (difference 0.15; 0.002--0.305); cross-validation does not confirm & Met by the criterion, with a caveat \\
+Requirement level, skill profiles & Sentence classifier macro-F1 0.80; all five roles have stable core skills & Met \\
+Skill recommendation & Co-occurrence and role-aware beat the most-popular baseline, non-overlapping intervals & Met \\
+Common skills & Python 72\% versus SQL 58\%, non-overlapping intervals & Met \\
+Title consistency & 5 titles with 5 postings, all 5 more consistent than random & Met \\
+Occupational groups & $k = 3$ stable and better separated than every shuffle; hierarchical clustering does not confirm & Partly met \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\newpage
+% =====================================================================
+\section{Discussion}
+% =====================================================================
+\subsection{The problem has to matter to users}
+
+A question such as ``how large is the gap between names and skills'' is valid research but does not answer ``what is the measurement for''. A conclusion like ``the market splits into a data branch and an AI branch'' is something anyone in the industry knows; clustering into a few large groups is really a check that the method works. The value lies in what newcomers cannot guess on their own: which titles can be trusted, which ones lump different jobs together, what job a long skill list really describes, and which skills are real conditions. The project therefore puts the job seeker at the centre and turns the classification question into a task with human-made answers, scored by macro-F1 and comparing several methods, instead of only clustering and interpreting.
+
+\subsection{Titles are not useless; they fail in specific places}
+
+The starting assumption was ``titles cannot be trusted''. Human labels give a narrower picture: overall, reading the title identifies the role almost as well as reading the whole posting (macro-F1 0.58 versus 0.63--0.66 in cross-validation, not a significant difference). Title errors concentrate in two places: ``AI Engineer'' is used both for people who train models and for people who call existing model APIs, and ``AI'' or ``data'' appear in the titles of jobs that are not Data/AI. Exactly there the content model is clearly better (\code{MLE} F1 from 0.18 to 0.73; \code{OTHER} from 0.72 to 0.90). The value of the system is therefore not ``replacing the title'' but \textit{a timely warning}: when content and title point to different roles, the reader should read carefully.
+
+The opposite conclusion matters too: ``Data Scientist'' is a real title that employers use fairly consistently, but it does not carry a skill set of its own. Clustering does not find it, the skill model confuses it with \code{DE} and \code{DA}, and its skill profile has only statistics, R and feature engineering as distinctive skills. For newcomers, following a separate ``Data Scientist roadmap'' may not match how the Vietnamese market actually hires.
+
+\subsection{A continuous market rather than boxes}
+
+Even on the analysis set, where three clusters are stable in 95\% of resamples, the silhouette is only 0.154: the groups have clear cores but heavily overlapping edges. 11.7\% of hand-labelled postings have a secondary role, and all 9 disagreements between the labellers are hybrid postings. The market looks like a continuum with many hybrid roles rather than separate boxes. This is a finding, presented with the shuffled baseline as evidence, and it is why labels have a secondary role and the app shows the probability of every role instead of a single label.
+
+\subsection{``Using AI'' is not ``building AI''}
+\label{sec:use-vs-build}
+
+Of the 235 excluded ITviec postings that were read, about a third mention LLMs, agents, GPT, Copilot or RAG, but most only ask to \textit{use} AI as a tool: developers using Cursor to write code, testers using LLMs to generate test cases, BAs using ChatGPT to write documents, candidates assessed on ``prompting skills''. Some postings stress AI very strongly (``AI-native'', ``AI-augmented'') while the product is still ordinary software. For newcomers this is a new source of confusion: a posting full of the word AI is not necessarily an AI job. The convention ``AI as the \textit{object} of the work is an AI job, AI as a \textit{tool} is not'' is written into the labelling guideline and is why the filter cannot rely on how often AI appears. Conversely, postings that \textit{build} AI under generic titles (DevOps running an LLM platform, safety testing of AI systems) are what the title-based rule misses.
+
+\subsection{Keyword filtering does only half the job}
+
+One keyword rule shared by four sources misses little (about 1\%) but wrongly keeps about a third. Patching it with more keywords does not work because the wrong postings differ in kind: an exception that rescues 4 postings wrongly pulls back 3. The chosen approach separates the two jobs: the rule takes care of not missing postings, a model trained on human labels takes care of precision, and each stage has a measured error. Readers therefore know that the model-labelled part of the analysis set contains about 14\% irrelevant postings and that about 10\% of unlabelled Data/AI postings were dropped, rather than having to trust that the filter is right.
+
+\subsection{Keeping labels independent of the system being scored}
+
+Answers are only meaningful if the system being scored did not influence them. The proposal list for the skill answers was therefore created before running the extractor; every skill label was reviewed by a member; the kappa postings were labelled with the proposal list hidden; role labels had no draft at all, labellers started from a blank page. Because the main labeller also helped write the guideline, kappa with a second labeller who only read the guideline is an important check; 0.78 shows the guideline communicates to someone who did not write it. When role identification looked ``good'' on the fixed test set, cross-validation was run as well and showed the result is not robust; the report keeps both numbers. The code has 357 automated tests, and each member read and reran the code they were responsible for.
+
+\newpage
+% =====================================================================
+\section{Limitations}
+% =====================================================================
+
+\textbf{Four sources, different collection methods, one time window.} ITviec was collected by category in two rounds; the other three boards once, with 18 keywords, so only postings matching the keywords are seen. ITviec leans towards technology companies and English postings, the other three towards traditional businesses and Vietnamese postings. The balance between sources reflects how the data was collected, not the market. Every conclusion is about ``postings on these four boards between 30/09 and 23/11/2026''; there is no trend analysis.
+
+\textbf{Small and imbalanced sample.} 398 postings in the analysis set. Of the 300 human labels, \code{DS} has only 14 postings and \code{MLE} and \code{AIE} 25 each, so these roles' F1 swings a lot and \code{DS} has no conclusion of its own. The fixed test set has only 89 postings; the ``better than the title'' result on it is not confirmed by cross-validation.
+
+\textbf{Postings are not the actual job.} Postings often list too broad a wish list or copy old templates. The results answer ``what employers \textit{write}'', not ``what practitioners \textit{do}''.
+
+\textbf{The filter.} Stage 1 wrongly excludes about 1--2\% of postings; the error on the three sources other than ITviec is estimated from only 20 excluded postings each. Stage 2 drops another 10\% or so of unlabelled Data/AI postings and still lets through about 14\% irrelevant ones; both figures are measured on 220 postings, so the intervals are wide. Near duplicates with different titles (the same company reposting a job under another name) are not all caught.
+
+\textbf{The extractor.} Dictionary-based, it does not understand context or negation; it lacks Vietnamese names and many aliases; it also reads the company introduction. On the held-out part it misses about a quarter of skills (recall 75.5\%; Vietnamese postings 70.8\%). Low recall shortens skill lists, inflates title dispersion and weakens associations between skills; the random baselines suffer the same shortfall, so the comparisons stay fair.
+
+\textbf{The skill answers.} The 50 gold postings are the shortest ITviec postings, mostly in English (the held-out part has only 10 Vietnamese postings). The answers were built from an automatic proposal list and then one person reviewed every label; a second person labelled only 18 postings independently. Requirement levels were filled in by one person, with no kappa, and a systematic error (70 labels in the description marked required) was only found by checking against the guideline, so other errors may remain. The held-out part has 23 postings, so intervals are wide.
+
+\textbf{The role labels.} The role list is the team's hypothesis, with fuzzy boundaries (\code{DA}/\code{DE}, \code{DS}/\code{MLE}, \code{MLE}/\code{AIE}, \code{AIE}/\code{OTHER} when AI is only a tool); the thresholds in the merge and split rules are also the team's choices. 240 of 300 postings have one labeller only; kappa is measured on 60 postings, and the meeting settled all 9 disagreements in favour of the same person. The roles of 248 of the 398 analysis-set postings were assigned by the model (macro-F1 0.63 in cross-validation, worst on \code{DS}); skill profiles and the market analysis carry this error, while the comparison of clusters with roles only uses human-labelled postings.
+
+\textbf{Missing baselines.} The ``LLM reads the guideline and labels the role'' baseline was not run, because the data-use terms do not allow sending posting text to external services. A ``learn from a public skill list per role'' baseline (e.g.\ ESCO) is also missing. The fit between a person and a role has no separate scoring.
+
+\textbf{No evaluation with real users.} The benefit to users is estimated with simulated baselines, not with surveys or user studies.
+
+\textbf{Method.} Thresholds are methodological choices, not standard values, but they were fixed before looking at the data. K-Means assumes spherical clusters on sparse binary data, and hierarchical clustering did not confirm its result. The study is descriptive and exploratory and makes no causal claims.
+
+\textbf{Terms of use.} Posting text is not republished; the report only uses aggregate figures and short excerpts; raw data is not put in the public repository.
+
+% =====================================================================
+\section{Conclusion and future work}
+% =====================================================================
+The project built a complete, reproducible chain from collection to application with checks at each stage: 2,406 postings collected from four job boards; 567 passing the shared rule and 398 in the analysis set after the second filter stage; three human-made answer sets, two of them with substantial kappa; three fully evaluated tasks; and the Skill Navigator app.
+
+Four main results:
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{Keyword filtering is not enough.} The shared rule misses little (about 1\%), but 32\% of the postings it keeps are not Data/AI jobs, mostly because many postings only \textit{use} AI or merely mention ``data''. The filter stage trained on human labels brings this down to about 14\%.
+\item \textbf{Titles are more reliable than first assumed, but fail exactly where newcomers get confused.} Overall, reading the content is not clearly better than reading the title (better on the pre-fixed test set, not in cross-validation). But for machine learning engineers titled ``AI Engineer'' and for postings with AI in the title that are not AI jobs, the content model is clearly better.
+\item \textbf{Four roles are real structure in the skills; data science is not.} Without labels, clustering still recovers \code{DA}, \code{DE}, \code{MLE} and \code{AIE} (F1 0.68--0.82 at $k = 4$), and the three large groups Analytics/BI, Data engineering and AI/ML are clearer than every shuffle. \code{DS} is spread over all clusters and has almost no distinctive skills beyond statistics.
+\item \textbf{Core skills are few; distinctive skills are what separate roles.} Whether a skill is required or preferred in a posting is identified with macro-F1 0.80 by a sentence classifier. The core is only SQL or Python plus one or two tools of the role; many ``hot'' skills such as agents or LangChain are pluses, not conditions. Suggestions based on what the user already has hit almost twice as often as a list of popular skills (Recall@5 about 44\% versus 24\%).
+\end{enumerate}
+
+\textbf{Future work.} (1) Add Vietnamese names and aliases to the taxonomy, taken from errors on the tuning part, and add answers from the three Vietnamese-language sources, to reduce what the extractor misses. (2) Extend the role labels, especially for \code{DS}, \code{MLE} and \code{AIE}, and have a second person fill in requirement levels to measure kappa. (3) Run the LLM baseline on data that may be sent out, or with a locally run model. (4) Collect several rounds to follow trends. (5) Test the app with real students to measure the benefit directly rather than through simulated baselines.
+
+\newpage
+\appendix
+% =====================================================================
+\section{Skill labelling guideline}
+\label{app:skill-guideline}
+% =====================================================================
+Purpose: cases of the same kind are handled the same way; someone else reading the guideline reaches a similar decision; every label rests on a clear rule; no predefined occupational list is imposed. The definition of a skill and the scope are in Section~\ref{sec:taxonomy}.
+
+\textbf{A.1 Text regions.} Take: requirements, responsibilities, ``nice to have'', the position's skill tags, and the title \textit{only when} it clearly contains a technology (``Data Engineer (Python, Kafka)''). Do not take: company introduction, benefits, culture, similar jobs, navigation, or the occupation label itself. A technology in both the introduction and the requirements is labelled from the requirements.
+
+\textbf{A.2 Required and preferred.} Every skill is labelled, required or preferred, because the gold set aims to cover the vocabulary. Each label also gets a requirement level: \code{required} when in the requirements section or phrased as a condition (``must'', ``required'', ``strong experience in'', ``at least N years with'', ``thành thạo''); \code{preferred} when in a ``nice to have'', ``preferred'', ``bonus'', ``điểm cộng'' section or phrased as a preference (``is a plus'', ``ưu tiên'', ``là lợi thế''); \code{mentioned} when only in the responsibilities or a technology introduction and not stated as a requirement. An explicit phrase beats the section heading (``X is required'' inside a nice-to-have section is still \code{required}). ``A or B'' in the requirements: both are \code{required}, noted ``one of''. A skill mentioned in several places takes the highest level.
+
+\textbf{A.3 Abbreviations.} Standard, unambiguous abbreviations are mapped directly: ML, DL, NLP, LLM(s), RAG, MCP, AWS, GCP, OCR, MLOps. ETL and ELT are two different skills. Ambiguous abbreviations are mapped only with enough context: ``CV'' is Computer Vision only next to OpenCV, images or video, object detection. Concepts that are not mentioned are not inferred (LLM does not imply RAG).
+
+\textbf{A.4 Synonyms and spelling.} Variants of case, spacing, hyphenation and common names map to the same canonical name: Postgres $\rightarrow$ PostgreSQL; PowerBI $\rightarrow$ Power BI; sklearn $\rightarrow$ scikit-learn; MSSQL $\rightarrow$ Microsoft SQL Server; K8s $\rightarrow$ Kubernetes; GenAI $\rightarrow$ Generative AI. Two different technologies are not merged even if they often go together: PyTorch $\ne$ TensorFlow, AWS $\ne$ Azure, Data Lake $\ne$ Data Warehouse, RAG $\ne$ Vector Database.
+
+\textbf{A.5 Parent--child.} A parent skill is not inferred from a child or vice versa: ``SageMaker'' alone gives Amazon SageMaker without adding AWS; ``AWS SageMaker'' gives both; Kubernetes does not imply Docker; LangChain does not imply RAG; LLM does not imply Prompt Engineering. The project measures exactly what employers write.
+
+\textbf{A.6 Implicit skills.} Never labelled: ``build dashboards'' gives Dashboarding, not Power BI; ``deploy models'' gives Model Deployment, not Docker; ``work with relational databases'' gives Relational Databases, not PostgreSQL.
+
+\textbf{A.7 Lists and alternatives.} Each technology is labelled separately, even when the posting says ``one of'': C/C++ $\rightarrow$ C and C++; PyTorch/TensorFlow $\rightarrow$ two skills; AWS/GCP/Azure $\rightarrow$ three skills.
+
+\textbf{A.8 Context-dependent terms.} Application problems (fraud detection, credit scoring, customer analytics, cohort analysis, dynamic pricing) are kept only when the position has to build or analyse them, not when they just describe the business. Governance, quality, validation, security and data lineage are kept when the position has to implement them; generic legal terms are not. ``cloud'' becomes Cloud Computing only when cloud knowledge is required, not ``a cloud company'' in the introduction. API Design, Microservices, CI/CD, Observability and Debugging are kept.
+
+\textbf{A.9 API Design convention.} A posting mentioning building, integrating or working with APIs (``build RESTful APIs'', ``REST/SOAP APIs'', ``API integrations'', ``tích hợp API'', ``familiarity with REST APIs'') gets API Design, even when it only says using or calling APIs. The evidence is the first phrase mentioning an API. Not labelled when ``API'' is part of a product name (OpenAI API, FastAPI): label that skill instead.
+
+\textbf{A.10 Counting.} For each posting: map to canonical names; deduplicate within the posting; each skill gets 0 or 1. A short term inside a longer one loses to the longer one (``BI'' in ``Power BI'' does not count as Business Intelligence). Be careful with CV (résumé), R (in R\&D), Go (an ordinary word).
+
+\textbf{A.11 Fifteen skill groups} (only for organising the vocabulary, never used as occupation labels): Programming \& Query Languages; Data Analysis \& BI; Data Engineering \& Architecture; Distributed, Streaming \& Big Data; Databases, Storage \& Data Formats; Cloud Platforms \& Services; DevOps, MLOps \& Infrastructure; Machine Learning, Statistics \& Optimization; Generative AI \& Agentic Systems; NLP, Vision \& Multimodal AI; Software Engineering \& APIs; Data Quality, Testing \& Observability; Security Engineering; Applied Analytics \& Business Platforms; Engineering Tools \& Collaboration.
+
+\textbf{A.12 Procedure.} Read the posting and mark the technical passages; apply the take/leave rules; map known concepts to their canonical names; propose a new skill for a valid new concept through the taxonomy change process; propose an alias for a variant of an existing skill; never label implicit skills; when unsure, flag for discussion rather than guess. A rare skill is not removed for being rare; first check whether it is a real skill, an unmerged alias or noise.
+
+% =====================================================================
+\section{Role labelling guideline}
+\label{app:role-guideline}
+% =====================================================================
+This guideline was used for every role label in the report; labellers read it before labelling and consulted it again for hard postings.
+
+\textbf{B.1 Principles.} (1) Label by the daily work, not by the name; the tool hides the title and company and does not show whether the filter kept or excluded the posting. (2) The deciding question: \textit{what is this person's main daily output?} Estimate the Data/AI share first (B.4), then choose the role. (3) Read the responsibilities first and use the requirements only to decide close calls; ignore the company introduction. (4) Seniority is not a role: Intern, Senior, Lead and Head are labelled by the field they work in or lead. (5) When unsure, still choose, tick ``unsure'' and write a one-line reason.
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{5.9cm}}
+\caption{The six classes}\label{tab:roles}\\
+\toprule
+\textbf{Code} & \textbf{Role} & \textbf{Main output} & \textbf{Signals} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Code} & \textbf{Role} & \textbf{Main output} & \textbf{Signals} \\
+\midrule
+\endhead
+\code{DA} & Data analysis and BI & Reports, dashboards, analyses answering business questions & SQL for querying, Excel, Power BI, Tableau, Looker, KPIs, insights; a BA whose main work is SQL and dashboards \\
+\code{DE} & Data engineering & Data pipelines and platforms for others to use & ETL/ELT, pipelines, Spark, Airflow, dbt, data warehouse/lake, data modelling for analytics, data quality and governance \\
+\code{DS} & Data science & Statistical and predictive models for decisions & Statistics, A/B tests, forecasting, segmentation, risk/credit models, model validation \\
+\code{MLE} & Machine learning engineering (incl.\ MLOps) & ML/DL models running in products & Training, fine-tuning, PyTorch/TensorFlow, computer vision, NLP, model deployment and operation, model-serving platforms (inference, MLOps, LLMOps) \\
+\code{AIE} & AI application engineering (LLM) & Features and products built on existing models & Calling LLM APIs, RAG, embeddings, vector DBs, agents, prompts; evaluation and safety of AI systems \\
+\code{OTHER} & Not Data/AI & Everything else & Software, testing, DevOps, security, DBA, business BA, BrSE, product/project management, general IT leadership, sales, financial advice \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{B.2 Conventions for hard cases.}
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \textbf{AI as object or tool.} Building AI features (integrating models or APIs into a product, building RAG or agents, running an LLM platform) is AI work. Using AI to work faster (Copilot, Cursor, Claude Code, ChatGPT; ``AI-native'', ``AI-augmented'', ``context engineering'' for coding agents; interviews assessing ``prompting skills'') is \code{OTHER}, however strongly the posting stresses AI.
+\item \textbf{Data for analysis or for an application.} Pipelines, data warehouses, reports and models are Data. Table design for an application, query tuning for an API, backup, HA, replication and database administration are \code{OTHER}. ``Working with the data analytics team'' or ``data migration'' to a new system does not change this.
+\item \textbf{Testing and security.} A scope covering only AI systems (red-teaming, jailbreak, prompt injection, guardrails) is \code{AIE}; general QA or security that lists AI applications among its targets is \code{OTHER}.
+\item \textbf{Leadership.} Head of Data or Head of Data Science is labelled by the role of the team they lead; CTO, IT Director or Head of Technology is \code{OTHER}.
+\item \textbf{BA and BrSE.} Business BAs and bridge engineers are \code{OTHER}, even when the project is about AI. A BA specifying AI products (input/output data, accuracy, model acceptance criteria) is also \code{OTHER}, noted ``AI BA'' to be tracked by the role-splitting rule (Table~\ref{tab:role-rules}).
+\item \textbf{The 1/3 threshold.} A Data/AI share below about 1/3 of the work (a backend job with one ``integrate AI/LLM APIs'' task, listed as a plus) is \code{OTHER}; hybrid jobs are handled in B.4.
+\end{itemize}
+
+\textbf{B.3 Easily confused pairs within Data/AI.}
+\begin{itemize}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item \code{DA} or \code{DE}: writing SQL to \textit{answer questions} is \code{DA}; building pipelines to \textit{deliver data where others use it} is \code{DE}. A dashboard as the end product means \code{DA}; a data warehouse as the end product means \code{DE}.
+\item \code{DA} or \code{DS}: only describing, aggregating and visualising is \code{DA}; regression, classification, forecasting or proper A/B testing is \code{DS}. ``Statistics knowledge is a plus'' is not enough.
+\item \code{DS} or \code{MLE}: is the model for decisions or running in a product? For analysis and presentation, \code{DS}; packaging, deploying, optimising speed and serving users, \code{MLE}.
+\item \code{MLE} or \code{AIE}: does the job train or fine-tune models? If so, \code{MLE}; mostly calling existing model APIs and assembling RAG or agents, \code{AIE}. Light fine-tuning (LoRA) as one point in a posting mostly about RAG/agents is still \code{AIE}. Running a model-serving platform (inference, model monitoring) is \code{MLE}.
+\item \code{DE} or \code{MLE}: pipelines serving reports and data warehouses are \code{DE}; pipelines serving model training and deployment are \code{MLE}.
+\end{itemize}
+
+\textbf{B.4 Estimating the Data/AI share, secondary labels and ``unsure''.}
+\begin{enumerate}[noitemsep, topsep=2pt, leftmargin=2.5em]
+\item Estimate the share of the work that is really Data/AI from the responsibilities; the requirements are for reference only. \textit{Using} AI as a tool and data serving a running application (B.2) do not count.
+\item \textbf{Below 1/3:} \code{OTHER}, no secondary role.
+\item \textbf{From 1/3 to 1/2:} primary \code{OTHER}, secondary the Data/AI role. The posting does not enter the analysis set, but its Data/AI part is recorded.
+\item \textbf{Above 1/2:} primary is the Data/AI role; secondary \code{OTHER} if there is a substantial other part. A purely Data/AI posting mixing two roles (``build pipelines \textit{and} dashboards for management'') gets the larger part as primary and the other as secondary; a secondary role is not chosen just because a few more skills are listed.
+\item Leaders are labelled by the team they lead, with the same thresholds.
+\end{enumerate}
+Tick ``unsure'' when two roles are nearly equal, the posting is too short or vague, or it fits no role; write a one-line reason. Tracking notes use three fixed tags: ``AI BA'' (a BA specifying AI features), ``quant'' (quantitative trading), ``operational DA'' (operational reporting, Excel or ERP only).
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{7.4cm} >{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{4.0cm}}
+\caption{Labelling examples (shortened; the later ones are based on postings met during review)}\label{tab:role-examples}\\
+\toprule
+\textbf{Responsibilities} & \textbf{Primary} & \textbf{Second.} & \textbf{Reason} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Responsibilities} & \textbf{Primary} & \textbf{Second.} & \textbf{Reason} \\
+\midrule
+\endhead
+Power BI dashboards tracking sales; writing SQL; analysing the causes of a decline & \code{DA} & -- & Reports and analysis \\
+Airflow pipelines loading into BigQuery; tuning Spark jobs; ensuring data quality & \code{DE} & -- & Pipelines, data warehouse \\
+Customer churn model; designing A/B tests; presenting to marketing & \code{DS} & -- & Prediction for decisions \\
+Training a licence-plate recognition model; optimising inference on edge; deploying with Triton & \code{MLE} & -- & Training and deployment \\
+Internal chatbot with GPT and RAG; prompt design; vector DB; FastAPI API & \code{AIE} & -- & Uses an existing model \\
+Gathering reporting requirements, writing SQL, building Tableau dashboards for departments & \code{DA} & -- & The main output is figures \\
+Java Spring Batch backend: ETL, synchronising and migrating large data for a financial system & \code{DE} & -- & Data pipelines are the main work \\
+DevOps running Kubernetes for an LLM inference and agent platform; tracking latency, cost per inference & \code{MLE} & -- & Running a model-serving platform \\
+Safety testing of LLM features and AI agents: red-teaming, jailbreak, prompt injection & \code{AIE} & -- & Scope covers only AI systems \\
+Java Spring backend; one ``integrate AI/LLM APIs'' task; ``LLM integration experience is a plus'' & \code{OTHER} & -- & AI share below 1/3 \\
+.NET engineer writing ERP features with Claude Code and Cursor; writing specs for coding agents & \code{OTHER} & -- & AI is a tool \\
+DBA: backup, restore, DR, AlwaysOn, permissions, query tuning & \code{OTHER} & -- & Data serving an application \\
+CTO: technology strategy, managing several teams; ``understands AI, Big Data, Cloud trends'' & \code{OTHER} & -- & General IT leadership \\
+BA specifying AI features: input/output data, accuracy, acceptance criteria; writing BRD, SRS & \code{OTHER} & -- & Output is documents; tagged ``AI BA'' \\
+Counter staff advising on financial products, customer care, sales targets & \code{OTHER} & -- & Sales \\
+Management accountant: budgeting, reconciliation; about 40\% of the time building Power BI reports for management & \code{OTHER} & \code{DA} & Data/AI share 1/3--1/2 \\
+Full-stack developer whose main work is a customer RAG chatbot, plus maintaining an admin website & \code{AIE} & \code{OTHER} & AI share above 1/2 \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{B.5 Working procedure.} Each labeller opens the labelling page, enters their name, picks the assigned batch, labels and exports the results after each session. The kappa batch must be labelled independently: no discussion until both have exported; no changing one's own labels after seeing the other's, except in the adjudication meeting and with a reason. Criterion $\kappa \ge 0.6$; below it, fix B.2--B.3 where the two read differently and relabel the affected part.
+
+% =====================================================================
+\section{Data schema and quality rules}
+\label{app:quality}
+% =====================================================================
+\textbf{C.1 The 22-field schema.} Raw fields are never overwritten; every transformation creates a new derived field. Missing values are \code{null}; dates are \code{YYYY-MM-DD}; timestamps are ISO 8601 with a time zone; text is UTF-8 with Vietnamese accents kept.
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{6.4cm} >{\raggedright\arraybackslash}p{4cm}}
+\caption{The 22-field schema of the postings table}\label{tab:schema}\\
+\toprule
+\textbf{Field} & \textbf{Meaning} & \textbf{Type, origin} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Field} & \textbf{Meaning} & \textbf{Type, origin} \\
+\midrule
+\endhead
+\code{job\_id} & Unique, stable internal key, independent of row order & string, derived \\
+\code{source} & Source platform & string, raw \\
+\code{source\_job\_id} & Posting id on the source site, if any & string/null, raw \\
+\code{source\_url} & URL of the detail page & string, raw \\
+\code{crawl\_timestamp} & Time of collection & datetime, raw \\
+\code{parser\_version} & Parser version & string, raw \\
+\code{raw\_job\_title} & Title as written & string, raw \\
+\code{normalized\_job\_title} & Surface-cleaned title & string/null, derived \\
+\code{company} & Company name & string/null, raw \\
+\code{raw\_location} & Location as written & string/null, raw \\
+\code{normalized\_location} & Normalised location & string/null, derived \\
+\code{posted\_date} & Posting date & date/null, raw \\
+\code{raw\_experience} & Experience requirement as written & string/null, raw \\
+\code{job\_description} & Job description & string/null, raw \\
+\code{job\_requirements} & Candidate requirements & string/null, raw \\
+\code{job\_text} & Description and requirements joined for skill extraction & string/null, derived \\
+\code{relevance\_flag} & Posting is in the study scope & boolean, derived \\
+\code{exclusion\_reason} & Reason for exclusion, required when \code{relevance\_flag=false} & string/null, derived \\
+\code{duplicate\_flag} & Posting is a duplicate & boolean, derived \\
+\code{duplicate\_group\_id} & Duplicate group id (\code{job\_id} of the representative) & string/null, derived \\
+\code{extracted\_skills} & List of canonical skill names & list[string]/null, derived \\
+\code{skill\_count} & Number of skills extracted & integer/null, derived \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{C.2 Missing values.}
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{5cm} >{\raggedright\arraybackslash}p{5.2cm}}
+\caption{Action for missing fields}\label{tab:missing}\\
+\toprule
+\textbf{Missing field} & \textbf{Action} & \textbf{Flag} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Missing field} & \textbf{Action} & \textbf{Flag} \\
+\midrule
+\endhead
+\code{raw\_job\_title} & Drop the record & \code{MISSING\_JOB\_TITLE} \\
+\code{source}, \code{source\_url} & Drop the record (cannot be traced or deduplicated) & \code{MISSING\_SOURCE}, \code{MISSING\_SOURCE\_URL} \\
+Malformed \code{source\_url} & Drop the record & \code{INVALID\_URL} \\
+Both description and requirements & Keep; \code{relevance\_flag = false}, \code{INSUFFICIENT\_TEXT} & \code{MISSING\_TEXT\_FIELDS} \\
+Both present but $<$ 30 characters; title is an error page & Keep; \code{relevance\_flag = false}, \code{SCRAPE\_ERROR} & \code{SCRAPE\_FAILED}, \code{SCRAPE\_ERROR\_CONTENT} \\
+Only description or only requirements & Keep; use the other field & \code{MISSING\_JOB\_DESCRIPTION}, \code{MISSING\_JOB\_REQUIREMENTS} \\
+Crawl time, company, parser & Keep; no made-up values & \code{MISSING\_*} \\
+Location & Keep; \code{normalized\_location = null} & \code{MISSING\_LOCATION} \\
+Experience & Keep; \code{null}, nothing inferred & \code{MISSING\_EXPERIENCE} \\
+\bottomrule
+\end{longtable}
+}
+
+\textbf{C.3 Location mapping}, applied after trimming, case-insensitive. A string with both Hanoi and Ho Chi Minh City becomes ``Nhiều địa điểm'' (multiple locations).
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{9.6cm} >{\raggedright\arraybackslash}p{5cm}}
+\caption{Location mapping (abridged)}\label{tab:location}\\
+\toprule
+\textbf{Pattern in \code{raw\_location}} & \textbf{\code{normalized\_location}} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Pattern in \code{raw\_location}} & \textbf{\code{normalized\_location}} \\
+\midrule
+\endhead
+ha noi, hà nội, HN; Cầu Giấy, Thanh Xuân, Đống Đa, Ba Đình districts, \dots & Hà Nội \\
+ho chi minh, hồ chí minh, HCM, HCMC, TP.HCM, sài gòn; District 1, District 7, Tân Bình, Thủ Đức, \dots & Hồ Chí Minh \\
+da nang, đà nẵng; cần thơ; hải phòng; bình dương; đồng nai & The corresponding province/city \\
+remote, WFH, work from home, làm việc từ xa, online & Remote \\
+toàn quốc, nationwide, cả nước & Toàn quốc (nationwide) \\
+Several provinces/cities (comma or \code{/}) & Nhiều địa điểm \\
+not available, n/a, unknown & \code{null} + \code{MISSING\_LOCATION} \\
+No pattern matches & \code{null} + \code{LOCATION\_UNRECOGNIZED} \\
+\bottomrule
+\end{longtable}
+
+\textbf{C.4 Data/AI terms in titles} (filter step 3; also used by the crawler). Matched on word boundaries on lower-case, accent-stripped text. data (unless followed by ``có sẵn'', ``khách hàng'', ``entry'', ``input'', ``nhập'' or a number), dữ liệu, big data, BI, Power BI, business intelligence, analytic(s), AI, A.I., trí tuệ nhân tạo, machine learning, học máy, ML, MLOps, LLM, LLMOps, NLP, computer vision, thị giác máy (tính), deep learning, GenAI, generative, prompt engineer, ETL, data scien(ce/tist), quant(itative), định lượng, risk/credit model, mô hình rủi ro/tín dụng/dự báo/học máy, kiểm định mô hình, model validation, rủi ro mô hình, phân tích mô hình.
+
+\textbf{C.5 Skills counted as evidence in the content} (filter step 4). 37 skills: SQL, Python, R, Spark, Hadoop, Kafka, Airflow, dbt, pandas, NumPy, scikit-learn, TensorFlow, PyTorch, Power BI, Tableau, Looker, Superset, Metabase, Qlik, BigQuery, Snowflake, Databricks, Redshift, machine learning, deep learning, NLP, LLM, RAG, LangChain, computer vision, ETL/ELT, data warehouse, data lake, data pipeline, statistical model (regression), MLOps, vector database. Three \textbf{generic} skills (SQL, Power BI, statistical model) count but not towards the two required specific skills. Plain Excel, ``báo cáo'' (report) and ``thống kê'' (statistics) do not count because they also appear in accounting and logistics postings.
+
+\textbf{C.6 Excluded title patterns} (filter step 1). Pure IT: software engineer, web/mobile developer, devops engineer, system admin, network engineer, qa engineer, tester, sap specialist/mm/fico. Sales, marketing: sales, marketing, business development, account manager, hr, recruiter, monetization specialist. Data entry: data entry, data input, nhập liệu. Operations, finance: accountant, finance, logistics, supply chain, operations. Design: ui/ux designer, graphic designer. General management: general manager, project manager, scholarship. A title with both a Data/AI word and an excluded word (``AI Sales Manager''): the exclusion wins, with flag \code{AMBIGUOUS\_CLASSIFICATION}. Exceptions: ``software engineer'' after ``AI''/``ML'' or followed by ``(AI/ML/Data/LLM \dots)'', ``back-end developer (\dots AI/ML, machine learning, LLM \dots)'' and ``AI operations manager'' are not excluded at this step.
+
+\textbf{C.7 Non-technical jobs} (filter step 2). Non-technical occupation nouns: content, copywriter, biên kịch, designer, thiết kế, graphic, chăm sóc khách hàng, customer service, kinh doanh, sales, presale, bán hàng, telesale(s), đào tạo, giảng viên, trainer, tuyển dụng, nhân sự, kế toán, cố vấn, marketing, truyền thông, thu mua, lễ tân, hành chính, creator. Excluded only when the title has \textbf{no} technical role word: data, dữ liệu, analyst, analytics, phân tích, engineer, kỹ sư, scientist, developer, lập trình, machine learning, ML, NLP, LLM, MLOps, business intelligence, BI, thống kê, research(er), nghiên cứu.
+
+\textbf{C.8 Exclusion reasons} (field \code{exclusion\_reason}). \code{NOT\_DATA\_AI\_ROLE} (out-of-scope title, step 1 or 2), \code{NO\_DATA\_AI\_EVIDENCE} (no Data/AI evidence in title or content, step 4), \code{DATA\_ENTRY\_ROLE} (pure data entry), \code{INSUFFICIENT\_TEXT} (both text fields missing), \code{SCRAPE\_ERROR} (error page, broken content). \code{BODY\_EVIDENCE\_ONLY} is only a quality flag: the posting was kept on its content, its title has no Data/AI term.
+
+\textbf{C.9 Other quality flags.} \code{SENIORITY\_REMOVED}, \code{TECH\_SUFFIX\_REMOVED}, \code{RECRUITMENT\_NOISE\_REMOVED} (the part was removed from the normalised title); \code{AMBIGUOUS\_TITLE} (two roles in one title); \code{TITLE\_TOO\_SHORT} ($<$ 3 characters), \code{TITLE\_TOO\_LONG} ($>$ 100 characters); \code{DESCRIPTION\_TOO\_SHORT} (description $<$ 50 characters); \code{DUPLICATE\_EXACT}, \code{DUPLICATE\_NEAR}, \code{DUPLICATE\_CROSS\_SOURCE}, \code{SENIORITY\_VARIANT}; \code{MULTI\_LOCATION}; \code{SCRAPER\_FIELD\_MISMATCH} (the crawler put the work mode into the experience field).
+
+\textbf{C.10 Warning thresholds.} More than 10\% of postings missing both text fields: stop. More than 20\% missing requirements, more than 30\% missing location, more than 15\% flagged duplicate: log a warning and check the crawler.
+
+% =====================================================================
+\section{Code and reproduction}
+\label{app:code}
+% =====================================================================
+Repository: \url{https://github.com/DuongXD-27/occupational-skill-structure-mining} (Python 3.10). Raw and processed data are not in the repository, per the data-use terms; it contains the code, configuration, taxonomy, role labels, skill answers, the hashes of the frozen dataset and 357 automated tests. \code{README.md} walks through every step and points to the output file behind each number in the report.
+
+\textbf{Layout.} \code{src/crawler} (the four crawlers), \code{src/cleaner} (cleaning, deduplication, filter, title statistics), \code{src/parser} (taxonomy, extraction, extractor scoring), \code{src/tasks} (the three tasks), \code{src/analysis} (quality checks, skill, title and clustering analyses), \code{src/pipeline} (runner and data contracts), \code{app} (Skill Navigator), \code{scripts} (merging crawl batches, checking the freeze, extra figures), \code{tests}.
+
+\textbf{Main commands} (run from the repository root, in order):
+\begin{Verbatim}
+pip install -r requirements.txt
+python -m pytest -q
+
+# 1. Clean and extract skills (raw data in data/raw/)
+python -m src.pipeline --config config/pipeline.json --stage clean
+python -m src.pipeline --config config/pipeline.json --stage extract
+python scripts/freeze_data.py --check
+
+# 2. Score the extractor on the held-out part
+python -m src.parser evaluate --gold data/evaluation/gold_jobs.reviewed.jsonl \
+    --subset holdout --output-dir reports/skill_extraction/holdout
+
+# 3. The three tasks, the analysis set and the app bundle
+python -m src.tasks --config config/pipeline.json
+
+# 4. Market analysis on the analysis set
+python -m src.pipeline --config config/pipeline_analysis_set.json --stage rq1
+python -m src.pipeline --config config/pipeline_analysis_set.json --stage analysis
+python scripts/rq4_role_recovery.py
+python scripts/eda_figures.py
+
+# 5. The app at http://127.0.0.1:8765
+python -m app.server
+\end{Verbatim}
+
+The three tasks take about 2.5 minutes and the market analysis about 2 minutes. Every step uses fixed seeds, so reruns give exactly the numbers in the report.
+
+% =====================================================================
+\section{Member contributions}
+\label{app:assign}
+% =====================================================================
+\begin{table}[H]
+\centering
+\caption{Main work of each member}
+\label{tab:assign}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} X}
+\toprule
+\textbf{Member} & \textbf{Work} \\
+\midrule
+Nguyễn Tuấn Dương (leader) & Scope, schema and quality rules; pipeline runner and data contracts; relevance filter and review of excluded postings; role guideline and the 300 role labels; independent labelling for the skill-answer kappa; the three tasks and the app; assembling the report \\
+Hoàng Quốc Cường & Taxonomy and skill extractor; reviewing the skill answers and filling in requirement levels; independent labelling for the role-label kappa; scoring the extractor \\
+Phạm Minh Đức & Cleaning and normalisation, deduplication, title statistics; exploratory analysis; checking the role identification and requirement-level code \\
+Hồ Nhật Triều & Skill analysis, title consistency and clustering; checking the skill-profile and recommendation code \\
+Bùi Tuấn Đạt & The four crawlers and data collection; testing the app and the demo script \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+
+\begin{thebibliography}{99}
+
+\bibitem{blei2003lda}
+D.~M.~Blei, A.~Y.~Ng and M.~I.~Jordan.
+\newblock ``Latent Dirichlet Allocation.''
+\newblock \emph{Journal of Machine Learning Research}, 3:993--1022, 2003.
+
+\bibitem{blondel2008louvain}
+V.~D.~Blondel, J.-L.~Guillaume, R.~Lambiotte and E.~Lefebvre.
+\newblock ``Fast unfolding of communities in large networks.''
+\newblock \emph{Journal of Statistical Mechanics: Theory and Experiment}, P10008, 2008.
+
+\bibitem{bouma2009npmi}
+G.~Bouma.
+\newblock ``Normalized (Pointwise) Mutual Information in Collocation Extraction.''
+\newblock \emph{Proceedings of GSCL}, 2009.
+
+\bibitem{cohen1960kappa}
+J.~Cohen.
+\newblock ``A Coefficient of Agreement for Nominal Scales.''
+\newblock \emph{Educational and Psychological Measurement}, 20(1):37--46, 1960.
+
+\bibitem{davies1979db}
+D.~L.~Davies and D.~W.~Bouldin.
+\newblock ``A Cluster Separation Measure.''
+\newblock \emph{IEEE Transactions on Pattern Analysis and Machine Intelligence}, 1(2):224--227, 1979.
+
+\bibitem{efron1979bootstrap}
+B.~Efron.
+\newblock ``Bootstrap Methods: Another Look at the Jackknife.''
+\newblock \emph{The Annals of Statistics}, 7(1):1--26, 1979.
+
+\bibitem{hubert1985ari}
+L.~Hubert and P.~Arabie.
+\newblock ``Comparing Partitions.''
+\newblock \emph{Journal of Classification}, 2(1):193--218, 1985.
+
+\bibitem{landis1977kappa}
+J.~R.~Landis and G.~G.~Koch.
+\newblock ``The Measurement of Observer Agreement for Categorical Data.''
+\newblock \emph{Biometrics}, 33(1):159--174, 1977.
+
+\bibitem{lange2004stability}
+T.~Lange, V.~Roth, M.~L.~Braun and J.~M.~Buhmann.
+\newblock ``Stability-Based Validation of Clustering Solutions.''
+\newblock \emph{Neural Computation}, 16(6):1299--1323, 2004.
+
+\bibitem{esco}
+European Commission.
+\newblock \emph{ESCO -- European Skills, Competences, Qualifications and Occupations}, entries ``data engineer'', ``data scientist'', ``artificial intelligence engineer'' (mapped to ISCO-08 2511). Accessed 09/11/2026.
+
+\bibitem{onet}
+U.S. Department of Labor / National Center for O*NET Development.
+\newblock \emph{O*NET OnLine}, 15-2051.00 Data Scientists and 15-2051.01 Business Intelligence Analysts. \url{https://www.onetonline.org}. Accessed 09/11/2026.
+
+\bibitem{rousseeuw1987silhouette}
+P.~J.~Rousseeuw.
+\newblock ``Silhouettes: A Graphical Aid to the Interpretation and Validation of Cluster Analysis.''
+\newblock \emph{Journal of Computational and Applied Mathematics}, 20:53--65, 1987.
+
+\end{thebibliography}
+
+\end{document}
