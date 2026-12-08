@@ -1,4 +1,4 @@
-"""Lọc thẻ tin theo chức danh ở trang tìm kiếm của các trang đa ngành."""
+"""Title gate on search cards of general job boards."""
 from src.crawler import careerviet, jobsgo
 
 
@@ -37,7 +37,7 @@ def test_jobsgo_skips_off_topic_cards_and_stops_on_fallback_pages():
     got = [t for _, _, t in crawler.iter_job_targets()]
     assert got == ["Data Scientist"]
     assert crawler.total_off_topic_skipped == 5
-    assert seed + "?p=4" not in f.calls          # dừng sau 2 trang lệch chủ đề liên tiếp
+    assert seed + "?p=4" not in f.calls          # stops after 2 off-topic pages in a row
 
 
 def test_jobsgo_gate_can_be_disabled():
