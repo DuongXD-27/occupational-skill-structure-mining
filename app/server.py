@@ -1,13 +1,12 @@
-"""Skill Navigator — ứng dụng web chạy trên máy, chỉ dùng thư viện chuẩn của Python.
+"""Skill Navigator: local web app, Python standard library only.
 
-    python -m src.tasks --config config/pipeline_itviec.json     # tạo reports/tasks/app_bundle.pkl
-    python -m app.server                                         # mở http://127.0.0.1:8765
+    python -m src.tasks --config config/pipeline.json   # builds reports/tasks/app_bundle.pkl
+    python -m app.server                                # opens http://127.0.0.1:8765
 
-Ba chức năng (report/main.tex, Phát biểu bài toán):
-  1. Dán một tin: vai trò thật theo nội dung, kỹ năng bắt buộc/ưu tiên của tin, so với kỹ năng cốt lõi của vai trò.
-  2. Chọn một vai trò: kỹ năng cốt lõi, "có thì tốt", đặc trưng và các chức danh thường gặp.
-  3. Nhập kỹ năng của mình: hợp vai trò nào, còn thiếu kỹ năng cốt lõi nào, nên học gì tiếp.
-Mọi con số lấy từ gói app_bundle.pkl do ``python -m src.tasks`` tạo; ứng dụng không đọc dữ liệu thô.
+1. Paste a posting: role by content, required/preferred skills, comparison with the role's core skills.
+2. Pick a role: core, nice-to-have and distinctive skills, common titles.
+3. Enter your skills: matching roles, missing core skills, what to learn next.
+All numbers come from app_bundle.pkl; the app never reads raw data.
 """
 from __future__ import annotations
 
@@ -35,7 +34,7 @@ MAX_BODY = 200_000
 
 
 def _clean(o):
-    """Đổi NaN/inf thành None để JSON hợp lệ."""
+    """NaN/inf -> None so the JSON is valid."""
     if isinstance(o, float):
         return None if (math.isnan(o) or math.isinf(o)) else round(o, 4)
     if isinstance(o, dict):
@@ -62,7 +61,7 @@ class Navigator:
         self.table = self.b["role_skills"]
         self.core = self.b["core_summary"]
 
-    # ---------------------------------------------------------------- 0. thông tin chung
+    # ---------------------------------------------------------------- 0. metadata
     def meta(self) -> dict:
         b = self.b
         sizes = b["role_sizes"]
@@ -77,7 +76,7 @@ class Navigator:
             "task3": {m: v["recall_at_k"] for m, v in b["task3"]["methods"].items()},
         }
 
-    # ---------------------------------------------------------------- 1. phân tích một tin
+    # ---------------------------------------------------------------- 1. analyse a posting
     def analyze(self, title: str, text: str, requirements: str = "") -> dict:
         doc = rl.make_document("input", title or "", text or "", requirements or "")
         mentions = rl.add_context(doc, self.finder.find(doc))
@@ -113,7 +112,7 @@ class Navigator:
             "level_method": self.b["level_method"],
         }
 
-    # ---------------------------------------------------------------- 2. một vai trò
+    # ---------------------------------------------------------------- 2. one role
     def role(self, code: str) -> dict:
         b = self.b
         if code not in b["data_roles"]:
@@ -134,7 +133,7 @@ class Navigator:
             "sources": b["sources"].get(code, {}),
         }
 
-    # ---------------------------------------------------------------- 3. kỹ năng của tôi
+    # ---------------------------------------------------------------- 3. my skills
     def match(self, skills: list[str]) -> dict:
         known = [s for s in skills if s in set(self.skill_names)]
         unknown = [s for s in skills if s not in set(self.skill_names)]
@@ -156,7 +155,7 @@ def make_handler(nav: Navigator):
     class Handler(BaseHTTPRequestHandler):
         server_version = "SkillNavigator/1"
 
-        def log_message(self, fmt, *args):  # yên lặng, trừ lỗi
+        def log_message(self, fmt, *args):  # quiet except errors
             pass
 
         def _send(self, code, body: bytes, ctype: str):
@@ -180,15 +179,15 @@ def make_handler(nav: Navigator):
                 if path.startswith("/api/role/"):
                     return self._json(nav.role(path.rsplit("/", 1)[-1].upper()))
             except KeyError:
-                return self._json({"error": "không có vai trò này"}, HTTPStatus.NOT_FOUND)
-            except Exception as e:  # lỗi bất ngờ: báo về trang, không làm sập máy chủ
+                return self._json({"error": "unknown role"}, HTTPStatus.NOT_FOUND)
+            except Exception as e:  # report unexpected errors to the page instead of crashing
                 return self._json({"error": str(e)}, HTTPStatus.INTERNAL_SERVER_ERROR)
-            self._json({"error": "không tìm thấy"}, HTTPStatus.NOT_FOUND)
+            self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
         def do_POST(self):
             n = int(self.headers.get("Content-Length") or 0)
             if n > MAX_BODY:
-                return self._json({"error": "nội dung quá dài"}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+                return self._json({"error": "text too long"}, HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
             try:
                 data = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
                 if self.path == "/api/analyze":
@@ -199,7 +198,7 @@ def make_handler(nav: Navigator):
                     return self._json(nav.match(skills))
             except Exception as e:
                 return self._json({"error": str(e)}, HTTPStatus.BAD_REQUEST)
-            self._json({"error": "không tìm thấy"}, HTTPStatus.NOT_FOUND)
+            self._json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
     return Handler
 
@@ -212,11 +211,11 @@ def main(argv=None) -> None:
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args(argv)
     if not Path(a.bundle).exists():
-        raise SystemExit(f"Chưa có {a.bundle}. Chạy trước: python -m src.tasks --config config/pipeline_itviec.json")
+        raise SystemExit(f"{a.bundle} not found. Run first: python -m src.tasks --config config/pipeline.json")
     nav = Navigator(Path(a.bundle))
     httpd = ThreadingHTTPServer((a.host, a.port), make_handler(nav))
     url = f"http://{a.host}:{a.port}/"
-    print(f"Skill Navigator đang chạy ở {url} (Ctrl+C để dừng)")
+    print(f"Skill Navigator running at {url} (Ctrl+C to stop)")
     if not a.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:
