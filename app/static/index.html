@@ -235,7 +235,7 @@ td.ev{font-size:.84rem;color:var(--ink-2);font-weight:400;line-height:1.5}
     <div id="m-out" class="hidden">
       <div class="grid2">
         <div class="card glass"><h2>Roles that fit you</h2><div id="m-rank"></div></div>
-        <div class="card glass"><h2>Learn next</h2><div id="m-next" class="chips"></div><div class="note" id="m-next-note"></div></div>
+        <div class="card glass"><h2>Learn next</h2><div id="m-next" class="chips"></div></div>
       </div>
     </div>
   </section>
@@ -397,9 +397,6 @@ $("m-go").onclick = async () => {
       rk.append(d);
     }
     const nx = $("m-next"); chips(nx, r.next_skills, "pref");
-    const t3 = META.task3 || {};
-    $("m-next-note").textContent = "Based on skills that often go with yours and on the profile of your best-fitting role." +
-      (t3.role_aware != null ? ` Hiding 2 skills of each test posting, it recovers ${pct(t3.role_aware)} of them (most-popular baseline: ${pct(t3.popularity)}).` : "");
     $("m-out").classList.remove("hidden");
   } catch (e) { $("m-err").textContent = e.message; }
 };
